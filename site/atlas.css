@@ -163,3 +163,5 @@ body[data-tab=kipu] #flip{display:flex}@media(min-width:1001px){#flip{left:calc(
 #labels b{position:absolute;left:0;top:0;width:0;height:0;font:600 14px/20px var(--ui,inherit);color:#ffd9a8;white-space:nowrap;text-indent:calc(var(--r) + 8px);line-height:0;text-shadow:0 0 4px #06191b,0 0 9px #06191b,0 1px 2px #06191b}
 #labels b::before{content:'';position:absolute;left:calc(-1*var(--r));top:calc(-1*var(--r));width:calc(2*var(--r));height:calc(2*var(--r));box-sizing:border-box;border:2px solid #ffd9a8;border-radius:50%;box-shadow:0 0 0 1px rgba(6,25,27,.7),inset 0 0 0 1px rgba(6,25,27,.5)}
 #labels b.vas{direction:rtl}
+
+.kbars{display:grid;gap:10px;margin:6px 0 14px}.kbars>div{display:grid;grid-template-columns:1fr auto auto;gap:0 10px;align-items:baseline;font-size:15px}.kbars b{color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums}.kbars i{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}.kbars u{grid-column:1/-1;height:9px;margin-top:4px;text-decoration:none;background:linear-gradient(var(--hot),var(--hot)) 0 0/var(--a) 4px no-repeat,linear-gradient(#7f9795,#7f9795) 0 100%/var(--b) 3px no-repeat}

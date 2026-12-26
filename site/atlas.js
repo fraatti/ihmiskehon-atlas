@@ -281,7 +281,7 @@ function labels() {
   shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [];
   pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
     const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); let o = m.n; if (keep.some(k => Math.abs(k[1]-y) < 20 && Math.abs(k[0]-x) < 160)) o = ''; else if (o) keep.push([x, y]);
-    if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', x + o.length*7.5 + 40 > innerWidth - q.r); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
+    o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', x + o.length*7.5 + 40 > innerWidth - q.r); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
   for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
   const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([x, y]) => [x - 20, y - 14, x + 170, y + 14]);
   if (names && ready) {
@@ -374,7 +374,7 @@ $('q').oninput = e => {
   const u = $('hits'), typed = fold(e.target.value).replace(/[^a-z0-9. -]/g, ' ').trim(), w = typed.split(/\s+/).filter(Boolean).map(x => LATIN[x] || x); u.replaceChildren();
   const find = w => P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length).slice(0, 30);
   hits = w.length ? find(w) : []; for (let n = 1; !hits.length && n < 4 && w.length; n++) {const s = w.map(x => x.length > n + 3 ? x.slice(0, -n) : x); hits = find(s);} // a slip at the end of a word
-  const root = x => x.length > 7 ? x.slice(0, -2) : x, more = w.length ? [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', go:() => {if (F.tab !== 'rakenne') F.go('rakenne'); setView(k);}})), ...F?.finds || []].filter(o => w.every(x => fold(o.n).includes(root(x)))).slice(0, 6).map(o => ({...o, lab:o.n})) : [];
+  const root = x => x.length > 7 ? x.slice(0, -2) : x, more = w.length ? [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', go:() => {if (F.tab !== 'rakenne') F.go('rakenne'); setView(k);}})), ...F?.finds || []].filter(o => w.every(x => fold(o.n + ' ' + (o.q || '')).includes(root(x)))).slice(0, 6).map(o => ({...o, lab:o.n})) : [];
   hits.splice(Math.min(4, hits.length), 0, ...more); const same = o => fold(o.n) === typed ? 0 : 1; hits.sort((a, b) => same(a) - same(b)); // an exact name comes first
   for (const p of hits) {const l = html('li'), b = button('', () => pick(p)), i = html('i'); b.textContent = p.lab; i.textContent = p.l; b.append(i); l.append(b); u.append(l);}
   if (w.length && !hits.length) {const l = html('li'); l.textContent = 'Ei osumia. Kokeile lyhyempää sanaa, esimerkiksi polvi.'; l.style.padding = '8px 10px'; u.append(l);}
