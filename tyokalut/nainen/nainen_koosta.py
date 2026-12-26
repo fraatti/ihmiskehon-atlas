@@ -6,6 +6,7 @@ import trimesh;from trimesh.ray.ray_pyembree import RayMeshIntersector as RM
 rng=np.random.default_rng(1)
 S=rng.normal(size=(4000,3));S/=np.linalg.norm(S,axis=1,keepdims=True)
 import scipy.sparse as sp
+sys.path.insert(0,R+'/osat_viimeistely/skriptit');import sovitus
 LUMPY={o['id'] for o in json.load(open(R+'/osat_ylalihakset/osat.json'))} if os.path.exists(R+'/osat_ylalihakset/osat.json') else set()
 REMADE={o['id'] for o in json.load(open(R+'/osat_mallinnetut/osat.json'))} if os.path.exists(R+'/osat_mallinnetut/osat.json') else set()
 def fn(v,f):return np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
@@ -52,11 +53,9 @@ def oikaise(P): # <folder of corrections>/<id>_oikaistu.npz: "d" for every point
         i=os.path.basename(q)[:-13]
         if i not in RAW:varo('oikaisu ilman osaa',i);continue
         D[i]=pura(np.load(q,allow_pickle=False),RAW[i][0])
-    if D.get('N_iho') is not None and os.path.exists(K+'/syvat_siirrot.npz'):
-        z=np.load(K+'/syvat_siirrot.npz',allow_pickle=False)
-        for i in z.files:
-            if i not in RAW:varo('syvä siirto ilman osaa',i)
-            else:D[i]=z[i].astype(float) if z[i].shape==RAW[i][0].shape else None
+    if D.get('N_iho') is not None: # muscles and fat under the corrected skin: the same smooth field, worked out here for the present meshes
+        for i,d in sovitus.syva(P,RAW['N_iho'][0],D['N_iho']).items():
+            k=next(k for k,p in enumerate(P) if p[0]['id']==i);o,v,f=P[k];ALT[i]=v.copy();P[k]=(o,v+d,f);D.pop(i,None)
     for i,d in D.items():
         if d is None:varo('siirto ei vastaa verkkoa, osa jää kuvattuun muotoon:',i,len(RAW[i][0]),'pistettä; aja osat_korjaus/skriptit/syvat.py uudelleen');continue
         k=next(k for k,p in enumerate(P) if p[0]['id']==i);o,v,f=P[k];e,j=cKDTree(RAW[i][0]).query(v);assert e.max()<.01,i
@@ -114,11 +113,12 @@ def tulos(m,r,span): # the rule of kat/viitteet/yhteenveto.md: inside 2 standard
 LUKU=lambda x:isinstance(x,(int,float)) and not isinstance(x,bool)
 def rivit(i,L,oma): # checked rows of one part; if the part has been made anew since the check, its own number is the current one and the result is worked out again
     out=[];M={};NIMI=lambda t:re.sub(r'\W+',' ',re.sub(r'\(.*?\)|levytilan',' ',str(t or '').lower())).split()
-    own=[oma] if isinstance(oma,dict) else list(oma or []);same=len(own)==len(L) # the checked rows are in the order of the part's own rows, with better wording
+    own=[o for o in ([oma] if isinstance(oma,dict) else list(oma or [])) if not (isinstance(o,dict) and str(o.get('suure')).startswith('valokuvaraja'))];same=len(own)==len(L) # the checked rows are in the order of the part's own rows, with better wording
     for o in own:
         if isinstance(o,dict) and LUKU(o.get('malli_arvo')):M[' '.join(NIMI(o.get('suure')))]=o['malli_arvo']
     for k,o in enumerate(L):
         if o.get('viite_arvo') is None and not o.get('viite_vaihtelu') or 'kesken' in str(o.get('viite_tila')):continue
+        if i in LUMPY and 'osuus TT-kuvassa' in str(o.get('suure')):continue # her own CT also set the edge of these muscles: not an independent comparison
         o=dict(o);n=own[k].get('malli_arvo') if same and isinstance(own[k],dict) and LUKU(own[k].get('malli_arvo')) else M.get(' '.join(NIMI(o.get('suure'))))
         if n is None and M and not same and i in LUMPY|REMADE and o.get('malli_arvo') not in M.values():print('rivi jätetty pois, osa on tehty uudelleen eikä mittaa ole:',i,o['suure']);continue
         if n is not None and LUKU(o.get('malli_arvo')) and abs(n-o['malli_arvo'])>1e-6:
@@ -179,7 +179,7 @@ def load():
                 if g:gone.append(siisti(g))
     for i in [i for i in V if not any(p[0]['id']==i for p in P)]:print('viite osalle, jota ei ole:',i)
     if pois:print('korvattu toisilla osilla',sorted(pois));P=[p for p in P if p[0]['id'] not in pois]
-    siirrot(P);oikaise(P);return P,gone
+    siirrot(P);sovitus.jalat(P,LUMPY);sovitus.ihon_alle(P);oikaise(P);return P,gone
 def testi():
     D=pickle.load(open(R+'/data/hra.pkl','rb'));T=lambda v:np.stack([1000*v[:,0],-1000*v[:,2]-60,1000*v[:,1]+795],1);P=[]
     for k,s in(('3d-vh-f-skin','skin'),('VH_F_Pelvis','bone'),('VH_F_Uterus','uro'),('3d-vh-f-mammary-gland-l','uro'),('3d-vh-f-mammary-gland-r','uro'),('VH_F_Knee_L','bone'),('VH_F_Knee_R','bone'),('VH_F_Liver','digest')):
