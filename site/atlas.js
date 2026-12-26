@@ -159,7 +159,7 @@ const VIEWS = {
 };
 if (nainen.on) {nainen.views(VIEWS); LOOKS.NAIS = 1; OWN.unshift(...nainen.OWN); SURF.unshift(...nainen.SURF);}
 const show = () => {hidden.clear(); faint.clear();};
-const st = p => hidden.has(p.k) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : mode[sysOf(p.s).k];
+const st = p => hidden.has(p.k) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
 const live = () => P.filter(p => p.m && st(p) === 2);
 
 function apply() { // recompute the exploded layout after a visibility change
@@ -176,7 +176,7 @@ const FAR = {bone:.08, tooth:.4, cart:.12, heart:.45, artery:.35, vein:.45, nerv
 let axisC = {}, stale = true;
 function layout() {
   settled = 0; stale = !ex && !exNow; if (stale) return; // nothing is apart: worked out when the slider moves
-  const L = live(); if (!L.length) return; const tight = innerWidth < innerHeight*.8; // an upright phone has no room sideways: the parts stay closer, so that they stay large
+  const L = live(); if (!L.length) return; for (const p of P) if (p.m && faint.has(p.k)) p.to.set(0,0,0); const tight = innerWidth < innerHeight*.8; // an upright phone has no room sideways: the parts stay closer, so that they stay large
   if (scope) {
     const C = new T.Vector3(), sz = new T.Vector3(); const b = centre(L); b.getCenter(C); b.getSize(sz);
     if (joint && sel) C.copy(sel.rc);
@@ -275,8 +275,11 @@ function lights(L) {if (F?.block) L = [{box:new T.Box3().setFromObject(F.block.g
   key.target.position.copy(C); key.position.copy(C).add(new T.Vector3(...(F?.valo || [-.75,.95,1.1])).normalize().multiplyScalar(R*2.2));
   Object.assign(key.shadow.camera, {left:-R, right:R, top:R, bottom:-R, near:R*.8, far:R*3.6}); key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = R*.0028; key.shadow.radius = 2.5;
-  rim.target.position.copy(C); rim.position.copy(C).add(new T.Vector3(1.1,.45,-1.2)); rim2.target.position.copy(C); rim2.position.copy(C).add(new T.Vector3(-1.2,-.1,-.9));
+  rim.target.position.copy(C); rim.position.copy(C).add(new T.Vector3(1.1,.45,-1.2)); rim2.target.position.copy(C); rim2.position.copy(C).add(new T.Vector3(-1.2,-.1,-.9)); under();
 }
+
+// looked at from below, such as the sole of the foot, one of the back lights comes from the viewer's side
+function under() {const d = cam.position.clone().sub(ctl.target).normalize(), k = T.MathUtils.smoothstep(-d.y, .3, .75); if (k) rim2.position.copy(rim2.target.position).add(new T.Vector3(-1.2,-.1,-.9).lerp(d.add(new T.Vector3(-.35,.1,.1)), k)); return k;}
 
 /* ---------- joint lines ---------- */
 const lineG = new T.BufferGeometry(), lines = new T.LineSegments(lineG, new T.LineBasicMaterial({color:'#ffd9a8', transparent:true, opacity:.75, depthTest:false}));
@@ -293,33 +296,50 @@ function drawLines() {
 /* ---------- labels ---------- */
 const pool = []; let room = null, roomAt = 0; const roomy = () => {const t = performance.now(); if (!room || t - roomAt > 250) {room = pads(); roomAt = t;} return room;}; // reading the page layout every frame is slow
 let shown = []; // names on screen; once the picture rests, those whose part is hidden behind another are taken off one by one
-const masked = new Set(); let look = 0, rounds = 0; // parts found covered, until the picture changes; their places go to names of parts in sight
+const masked = new Set(), clear = new Set(), aside = new Map(); let look = 0, rounds = 0, again = false; // parts found covered, until the picture changes; their places go to names of parts in sight
+function inSight(o) { // the middle of a large part is covered: some other place of it that shows, as an offset on the screen
+  const b = o.p.box, v = new T.Vector3(), q = roomy(); let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (let i = 0; i < 8; i++) {v.set(i&1 ? b.max.x : b.min.x, i&2 ? b.max.y : b.min.y, i&4 ? b.max.z : b.min.z).add(o.p.off).project(cam); const x = (v.x+1)/2*innerWidth, y = (1-v.y)/2*innerHeight; a = Math.min(a, x); c = Math.max(c, x); d = Math.min(d, y); e = Math.max(e, y);}
+  if (Math.min(c - a, e - d) < 50) return null; for (const [i, j] of [[.3,.35],[.7,.35],[.5,.25],[.3,.65],[.7,.65],[.5,.75],[.2,.5],[.8,.5]]) {const x = a + (c-a)*i, y = d + (e-d)*j; if (x > q.l && x < innerWidth - q.r && y > q.t && y < innerHeight - q.b && core.pick(cam, x, y, p => st(p) === 2)?.p === o.p) return [x - o.x, y - o.y];} return null;
+}
 function sight() { // one name per resting frame
   if (F?.tab !== 'rakenne' || rounds > 5 || !shown.length) return; const o = shown[look++];
-  if (o) {if (!o.e.hidden && o.p !== sel) {const h = core.pick(cam, o.x, o.y, p => st(p) === 2); if (h?.p && h.p !== o.p) {masked.add(o.p.k); o.e.hidden = true;}} return;}
-  look = 0; if (shown.some(o => masked.has(o.p.k))) {rounds++; labels(1);} else rounds = 9;
+  if (o) {if (!o.gone && o.p !== sel && !clear.has(o.p.k)) {const h = core.pick(cam, o.x, o.y, p => st(p) === 2); if (h?.p !== o.p && (h?.p || aside.has(o.p.k))) {const s = aside.has(o.p.k) || THIN[o.p.s] ? null : inSight(o); if (s) {aside.set(o.p.k, s); clear.add(o.p.k);} else masked.add(o.p.k); o.gone = o.e.hidden = again = true;} else {clear.add(o.p.k); o.e.hidden = false;}} return;}
+  look = 0; if (again) {again = false; rounds++; labels(1);} else rounds = 9;
+}
+const THIN = {nerve:.35, nervep:.3, vein:.3, artery:.35, lymf:.3}; // long and thin: a large box, little to see
+/* a name beside its dot: on the right, on the left when the right edge is near, on two lines when neither side has room. The dot stays on the part. */
+function put(n, text, x, y, used, q, must, side) {
+  const w = innerWidth, tw = text.length*6.7 + 6, R = w - q.r - x - 10, L = x - 10 - Math.max(8, q.l - 6); let left = !!(tw > R && L > R || side && tw <= L), room = left ? L : R, k = Math.ceil(tw*(tw > room ? 1.15 : 1)/room); if (room < 90 || k > (must ? 4 : 2)) return null;
+  const at = l => {const m = Math.min(tw, l ? L : R); return [l ? x - 10 - m : x - 4, y - 9, l ? x + 4 : x + 10 + m, y - 9 + 17*k];}, hit = r => used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]); let r = at(left);
+  if (hit(r)) {if (k > 1 || tw > (left ? R : L)) return null; left = !left; r = at(left); if (hit(r)) return null;} used.push(r);
+  const e = pool[n] || (pool[n] = $('labels').appendChild(html('span'))); if (e.textContent !== text) e.textContent = text; e.classList.toggle('v', left); e.classList.toggle('w', k > 1); e.classList.toggle('b', !!F?.block); e.style.maxWidth = k > 1 ? (left ? L : R) + 'px' : '';
+  e.style.transform = left ? `translate(calc(${x - 10 | 0}px - 100%),${y - 9 | 0}px)` : `translate(${x + 10 | 0}px,${y - 9 | 0}px)`; e.style.color = ''; e.hidden = false; return e;
+}
+const LAYERS = ['sarveiskerros', 'orvaskesi', 'verinahka', 'ihonalaiskudos', 'karvatuppi', 'talirauhanen', 'hikirauhanen', 'karvankohottajalihas', 'hiussuonet', 'hermopaate', 'karva', 'hikitiehyt', 'pintapunos', 'nystykerros', 'pacini', 'meissner', 'valtimo', 'laskimo', 'hermo']; // names on the cross-section of the skin, the ones explained in the text first
+function layers(used) {
+  const q = roomy(), g = F.block.group, D = F.block.parts, mz = Math.max(...D.map(d => d.anchor.z)), eye = g.worldToLocal(cam.position.clone()), v = new T.Vector3(); let n = 0; g.updateMatrixWorld();
+  for (const id of LAYERS) {const d = D.find(d => d.id === id); if (!d || n >= (small ? 9 : 14) || /^karva$|tuppi|kohottaja/.test(id) && F.block.want?.hair < .3) continue; const a = d.anchor, front = a.z > mz - .45; if ((front ? eye.z - a.z : (eye.x - a.x)*Math.sign(a.x)) < .3) continue; // this face of the block is turned away
+    v.copy(a); g.localToWorld(v).project(cam); const x = (v.x+1)/2*innerWidth, y = (1-v.y)/2*innerHeight; if (x < q.l || x > innerWidth - q.r || y < q.t || y > innerHeight - q.b) continue; if (put(n, d.n, x, y, used, q, false, /^(orvaskesi|tali|karvatuppi)/.test(id))) n++;}
+  return n;
 }
 const pinE = []; // rings on the affected spots of the open condition
 function labels(rest) {
-  if (!rest) {masked.clear(); look = rounds = 0;}
+  if (!rest) {masked.clear(); clear.clear(); aside.clear(); again = false; look = rounds = 0;}
   shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [], rings = [], spot = fly ? [] : pins.map(m => {pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, r = Math.min(m.bare === 2 ? 9 : m.bare ? 40 : 26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); return [x - r, y - r, x + r, y + r];}); // a name keeps clear of the other rings while there is room
   pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
     const r = Math.min(m.bare === 2 ? 9 : m.bare ? 40 : 26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); rings.push([x - r, y - r, x + r, y + r]); let o = m.n || '', way = ''; const w = o.length*7.5, dx = Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x));
     for (const free of [1, 0]) if (o && !way) {const hit = (a, y) => keep.some(k => Math.abs(k[2] - y) < 20 && a < k[1] && a + w > k[0]) || free && spot.some((k, j) => j !== i && a < k[2] && a + w > k[0] && y + 9 > k[1] && y - 9 < k[3]); way = (m.side !== 'vas' || x - r - 8 - w < 6) && m.side !== 'ala' && x + w + 40 <= innerWidth - q.r && !hit(x + r + 8, y) ? 'r' : m.side !== 'ala' && x - r - 8 - w > Math.max(6, q.l - 60) && !hit(x - r - 8 - w, y) ? 'vas' : !hit(x + dx, y + r + 14) ? 'ala' : ''; if (!way) {if (!free) o = '';} else keep.push(way === 'r' ? [x + r + 8, x + r + 8 + w, y] : way === 'vas' ? [x - r - 8 - w, x - r - 8, y] : [x + dx, x + dx + w, y + r + 14]);}
     o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('paljas', !!(m.bare === 2 || m.bare && r > 11)); e.classList.toggle('vas', way === 'vas'); e.classList.toggle('ala', way === 'ala'); e.style.setProperty('--dx', dx + 'px'); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
   for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
-  const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([a, b, y]) => [a - 4, y - 11, b + 4, y + 11]).concat(rings, roomy().ob.map(o => [o.left - 4, o.top - 4, o.right + 4, o.bottom + 4]));
-  if (names && ready) {
-    const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .6) && !F?.quiet && !(F?.few && F.tab === 'vaivat' && exNow < .6);
+  let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([a, b, y]) => [a - 4, y - 11, b + 4, y + 11]).concat(rings, roomy().ob.map(o => [o.left - 4, o.top - 4, o.right + 4, o.bottom + 4]));
+  if (names && ready && !fly && F?.block?.group.visible) n = layers(used); else if (names && ready) {
+    const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .12) && !F?.quiet && !(F?.few && F.tab === 'vaivat' && exNow < .12);
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
     const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : 22;
-    const c = L.filter(p => !masked.has(p.k)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth; v.copy(p.c).add(p.off).project(cam); return {p, x:(v.x+1)/2*w, y:(1-v.y)/2*h, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
-      .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05)(o.p)).sort((a,b) => b.s - a.s);
+    const c = L.filter(p => !masked.has(p.k)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
+      .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05*(THIN[o.p.s] || 1))(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
-      if (n >= limit) break; const tw = o.p.lab.length*6.7 + 6, x = Math.min(o.x + 10, w - q.r - tw), r = [x, o.y - 9, x + tw, o.y + 9];
-      if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r);
-      const e = pool[n] || (pool[n] = box.appendChild(html('span'))); if (e.textContent !== o.p.lab) e.textContent = o.p.lab;
-      e.style.transform = `translate(${x|0}px,${r[1]|0}px)`; e.style.color = o.p === sel ? '#ffd9a8' : ''; e.hidden = false; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++;
+      if (n >= limit) break; const e = put(n, o.p.lab, o.x, o.y, used, q, o.p === sel); if (!e) continue; if (o.p === sel) e.style.color = '#ffd9a8'; if (rest && o.p !== sel && !clear.has(o.p.k)) e.hidden = true; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
     }
   }
   for (; n < pool.length; n++) pool[n].hidden = true;
@@ -328,11 +348,12 @@ function labels(rest) {
 /* ---------- actions ---------- */
 const CUTDIR = {pysty:[1,.1,.35], etu:[.2,.1,1], poikki:[.2,1,.6]}; // look at the cut face
 function setView(k, quiet) {
-  if (!VIEWS[k]) k = 'koko'; view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1);
+  if (!VIEWS[k]) k = 'koko'; if (plane && view !== k) setPlane(null); view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1); // a cut belongs to the view it was made in
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.off ? 0 : y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = nainen.on ? nainen.near(k, live()) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
+  const limb = k === 'kasi' || k === 'jalkatera'; if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'kasi' ? 1.9 : 3)) faint.add(p.k); // what reaches far up the limb is only an outline
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -373,8 +394,9 @@ SYS.forEach(y => {
 });
 Object.entries(VIEWS).forEach(([k, v]) => {const b = button(v[0], () => setView(k)); b.dataset.k = k; $('views').append(b);});
 [['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k) frame(k === 'poikki' && view === 'rasva' ? P.filter(p => p.m && p.s === 'fatv') : live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
+let chip = null; // the view whose button was last brought into sight
 function ui() {
-  [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === view));
+  [...$('views').children].forEach(b => {const on = b.dataset.k === view; b.setAttribute('aria-pressed', on); if (on && chip !== view && $('views').clientWidth) {chip = view; $('views').scrollLeft = b.offsetLeft - ($('views').clientWidth - b.offsetWidth)/2;}});
   SYS.forEach(y => {const L = scope && P.filter(p => p.m && y.s.includes(p.s) && scope.has(p.k)), v = scope ? Math.max(0, ...L.map(st)) : mode[y.k]; y.b.forEach((b, i) => {b.setAttribute('aria-pressed', v === 2 - i); b.disabled = scope && !L.length;});});
   $('unhide').hidden = !hidden.size; $('unhide').textContent = `Näytä piilotetut (${hidden.size})`;
 }
@@ -460,7 +482,7 @@ ctl.addEventListener('change', () => {dirty = Math.max(dirty, 2); moveAt = perfo
 
 /* ---------- loop ---------- */
 function size() {sharp = performance.now() - moveAt > 700; gl.setPixelRatio(sharp ? maxRatio : ratio); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; setShift(); wake();}
-let wide = innerWidth; addEventListener('resize', () => {size(); if (!ready) return; if (ex) layout(); if (innerWidth !== wide || innerWidth > 1000) frame(F?.tab === 'liike' && framed.length ? framed : live(), null, 1); else nudge(); wide = innerWidth;}); // a phone keyboard or address bar must not reset the zoom
+let wide = innerWidth; addEventListener('resize', () => {size(); if (!ready) return; if (ex) layout(); if (innerWidth !== wide || innerWidth > 1000) frame(F && F.tab !== 'rakenne' && framed.length ? framed : live(), null, 1); else nudge(); wide = innerWidth;}); // a phone keyboard or address bar must not reset the zoom
 let last = performance.now(), slow = 0, settled = 0, heavy = 0, odd = false, moveAt = 0; const warm = new Set();
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
 function tick(now) {
@@ -494,7 +516,7 @@ function tick(now) {
   veil = !scope && mode.iho === 2 && !plane && !exNow && !dis.iho.value && !P.some(p => hidden.has(p.k) && p.en === 'skin'); // whole skin on: leave out what it covers (nothing pokes through, far less to draw)
   core.whole = ready && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : st, fading);
   if (shadowDirty && (!F?.playing || slow < 20 || (odd = !odd))) {lights(live()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
-  const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk; // seen from behind, the back lights take over as the main light
+  const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
   sky.visible = false; scene.environmentIntensity = ENV; drawLines(); const q = timer.begin(); gl.render(scene, cam); timer.end(q); labels();
   if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > 42 || ms > 24; if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); timer.ms = 0; size();}}
 }
@@ -509,7 +531,7 @@ const timer = {ms:0, n:0, x:gl.getContext().getExtension('EXT_disjoint_timer_que
 const ENV = .62, sky = new T.DirectionalLight('#e6f1ee', 1.5); let acc = 0, aRT = null, quad = null; sky.castShadow = true; sky.shadow.mapSize.setScalar(1024); sky.shadow.bias = -.0006; sky.visible = false; scene.add(sky, sky.target);
 const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : 48;
 function still() {
-  if (ready && !document.hidden && !F?.playing && !fly) sight();
+  if (ready && !document.hidden && !F?.playing && !fly) {const t = performance.now(); do sight(); while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
   if (!ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
   const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) seen.copy(cam.matrixWorld); else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
   if (!aRT || aRT.width !== W || aRT.height !== H) {aRT?.dispose(); aRT = new T.WebGLRenderTarget(W, H, {type:T.HalfFloatType, samples:small ? 0 : 2}); aRT.sum?.dispose(); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];

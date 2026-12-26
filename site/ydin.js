@@ -52,7 +52,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     float s=1.-.15*uHb.y*wv-.10*uHb.x*wa+.04*uHb.x*wv;float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 rr=r*cos(th)+cross(ax,r)*sin(th)+ax*a*(1.-cos(th));p+=rr*s-r;
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
-  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*3.6-g.g*3.2)*uFx.y;}
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow>.22&&flow<.64?1.2:3.6)-g.g*3.2)*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   if(t6.x>9.5){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
@@ -302,7 +302,7 @@ export function ghostMaterial() {
     vertexShader:HEAD + '\nuniform float uFront;varying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;if(uFront>0.&&PT(5).x<.5)q.xyz*=1.-uFront/length(q.xyz);gl_Position=projectionMatrix*q;}', // uFront: a see-through skin is drawn this much nearer (0.1 = 1 cm), so that a bone that reaches the surface of the scan stays behind it
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
       vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=pow(f,3.)*g.a+g.a*.03;a=min(a+PF(0).w*.25,1.);
-      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=q.r*uFx.y;c=mix(c,mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*1.15,w);a=mix(a,.5+.3*(1.-f),w);}
+      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=smoothstep(.02,.45,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
       vec4 s1=PF(9),s2=PF(10),s3=PF(11);float lit=1.; if(uSev>0.||s2.w>0.){vec3 N=normalize(vN);lit=.60+.75*max(0.,dot(N,normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))))+.25*f*f;}
       if(s2.w>0.){c=mix(c,PF(1).rgb,.75)*lit;a=max(a,s2.w*(.75+.6*f));}
       if(uSev>0.&&s1.a>0.){float w=span(s3,vAF.z)*s1.a*uSev*(s3.y>s3.x?1.:1.-.8*f);c=mix(c,s1.rgb*lit,w);if(s3.y>s3.x)a=mix(a,.95,min(1.,w*1.3));else a=mix(a,a*(1.-.45*f),w);}
@@ -313,6 +313,10 @@ export function ghostMaterial() {
       vec3 e=flowGlow(t6.x,vAF.z,t5.w);c+=e;a=min(1.,a+max(e.r,e.b)*.6);
       gl_FragColor=vec4(c,a);}`};
   return new T.ShaderMaterial(s);
+}
+function foodDepth() { // drawn before the see-through parts: a filled loop hides the filled loops behind it
+  return new T.ShaderMaterial({uniforms:{...U}, transparent:true, colorWrite:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2, defines:{CUTS:1}, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+    fragmentShader:FHEAD + `\nvoid main(){${DISC}\n vec4 t6=PF(6);if(t6.x<2.5||t6.x>3.5||texture2D(tG,vec2(vAF.z,.5)).r*uFx.y<.16)discard;gl_FragColor=vec4(1.);}`});
 }
 function depthMaterial() {
   const m = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:T.DoubleSide}); m.defines = {CUTS:1};
@@ -371,6 +375,7 @@ export class Core {
     const N = this.P.length, dm = depthMaterial(); this.solid = [];
     for (let k = 0; k < KINDS; k++) {const b = new Batch(g, tissue(k, false), N); b.plain = b.material; b.customDepthMaterial = dm; b.castShadow = b.receiveShadow = true; b.renderOrder = [0, -1, 0, -2, 0][k]; /* skin, then muscles: what they cover is never shaded */ this.solid.push(b); this.scene.add(b);}
     this.ghost = new Batch(g, ghostMaterial(), N); this.ghost.renderOrder = 5; this.scene.add(this.ghost);
+    const gh = this.ghost, fd = this.food = new Batch(g, foodDepth(), 0); fd._multiDrawStarts = gh._multiDrawStarts; fd._multiDrawCounts = gh._multiDrawCounts; Object.defineProperty(fd, '_multiDrawCount', {get:() => gh._multiDrawCount}); fd.renderOrder = 4; fd.visible = false; this.scene.add(fd);
     this.pickB = new Batch(g, pickMaterial(), N); this.pickS = new T.Scene(); this.pickS.add(this.pickB); this.rt = new T.WebGLRenderTarget(1, 1); this.px = new Uint8Array(4);
   }
   cuts(on) {for (const b of this.solid) {const m = on ? (b.cutm ||= tissue(b.plain.defines.KIND, true)) : b.plain; if (b.material !== m) b.material = m;}}
@@ -389,7 +394,7 @@ export class Core {
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
     U.uRest.value = this.posed ? 0 : 1; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; this.ghost._multiDrawCount = 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; this.ghost._multiDrawCount = 0; this.food.visible = U.uFx.value.y > 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     for (const p of this.P) {
       if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); const solid = s === 2 && !p.glass;
       if (solid) {const h = this.solid[p.kind].sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1;}

@@ -35,7 +35,7 @@ export async function start(A) {
     scan = first ? job(ref, plain, ref, key) : job(key, clip, ref); clearTimeout(scanAt); scanAt = setTimeout(phase, 250); if (clip.virhe) versus();}
   const job = (key, c, ref, next) => ({key, c, ref, next, id:++scanId, i:0, n:0, v:GROUPS.map(() => 0), J:{sFE:0, hF:0, kF:0}, done:false});
   function phase() {if (!scan || scan.done || !clip) return; const c = scan.c; do {const m = {...solveAsk(scan.n++/SCAN*(c.f - (c.loop ? 0 : 1)), c)[1], scan:scan.id}; if (worker) worker.postMessage(m); else scanned(here(m));} while (worker && scan.n < SCAN && scan.n % 6);}
-  function scanned(r) {if (!scan || r.scan !== scan.id) return; GROUPS.forEach((g, k) => {scan.v[k] = Math.max(scan.v[k], share(g, r.u));}); for (const k in scan.J) for (const s of k === 'sFE' ? [''] : 'LR') scan.J[k] = Math.max(scan.J[k], Math.abs(r.joint?.[k+s] || 0));
+  function scanned(r) {if (!scan || r.scan !== scan.id) return; const sure = !(r.out > 60); /* the recorded body would fall over here: a phase the forces cannot be read from */ if (sure) GROUPS.forEach((g, k) => {scan.v[k] = Math.max(scan.v[k], share(g, r.u));}); if (sure) for (const k in scan.J) for (const s of k === 'sFE' ? [''] : 'LR') scan.J[k] = Math.max(scan.J[k], Math.abs(r.joint?.[k+s] || 0));
     if (++scan.i < SCAN) {if (worker) {if (scan.i === scan.n) phase();} else scanAt = setTimeout(phase, 30); return;}
     if (!scan.c.virhe) sound.set(scan.ref, scan); if (scan.next) {scan = job(scan.next, clip, scan.ref); phase(); return;} scan.done = true; metAt = 0; if (F.tab === 'liike') meters(); versus();}
   function result(r) {
@@ -59,7 +59,13 @@ export async function start(A) {
   function grab(q) {q.ote = null; if (!(load > 0)) return; const back = at === 'back'; hold(q, faced = face(), back || at === 'hand' ? 'RL' : at.slice(-1), back);}
   const frameAt = (c, x) => {const n = c.k.length, N = c.f; if (c.loop) x = ((x%N) + N)%N; x = clamp(x, 0, N-1); const i = Math.floor(x), j = c.loop ? (i+1)%N : Math.min(N-1, i+1), w = x-i, q = {...body.rest}; for (let k = 0; k < n; k++) q[c.k[k]] = (c.q[i*n+k]*(1-w) + c.q[j*n+k]*w)*D/10;
     const r = [0,1,2,3,4,5].map(k => c.r[i*6+k]*(1-w) + c.r[j*6+k]*w), th = Math.hypot(r[0], r[1], r[2])/1000, R = th < 1e-6 ? M.id() : M.rot([r[0]/th/1000, r[1]/th/1000, r[2]/th/1000], th, [0,0,0]); R[3] = r[3]; R[7] = r[4]; R[11] = r[5]; return {q, root:R};};
-  const solveAsk = (x, c = clip) => {const s = frameAt(c, x), h = 3, vs = Math.max(speed, .05), nb = frameAt(c, x-h), na = frameAt(c, x+h); for (const f of [s, nb, na]) grab(f.q); return [s, {q:s.q, root:s.root, load, at:c.id === 'maastaveto' ? 'bar' : at, stand:!c.vesi, near:{before:nb, after:na, h:h/c.fps0/vs, on:c.vesi || c.maassa ? [] : undefined}}];};
+  // which feet carry and how much the floor pushes, read once from the whole clip (phases in the air included)
+  function floor(c, x, vs) {
+    if (c.vesi || c.maassa) return {on:[]}; const key = [load, at, vs.toFixed(2)].join(); let T = c.askel;
+    if (T?.key !== key) {const l0 = body.load, a0 = body.at; body.load = load; body.at = c.id === 'maastaveto' ? 'bar' : at; T = c.askel = {key, ...body.tour(i => {const s = frameAt(c, i); grab(s.q); return s;}, c.f, c.loop, vs, 1/c.fps0)}; body.load = l0; body.at = a0;}
+    if (c.loop) x = ((x%c.f) + c.f)%c.f; x = clamp(x, 0, c.f-1); const i = Math.floor(x), j = c.loop ? (i+1)%c.f : Math.min(c.f-1, i+1), w = x-i, on = T.on[w < .5 ? i : j]; return {on, fz:!T.fz ? undefined : on.length ? T.fz[i]*(1-w) + T.fz[j]*w : 0};
+  }
+  const solveAsk = (x, c = clip) => {const s = frameAt(c, x), h = 3, vs = Math.max(speed, .05), nb = frameAt(c, x-h), na = frameAt(c, x+h); for (const f of [s, nb, na]) grab(f.q); return [s, {q:s.q, root:s.root, load, at:c.id === 'maastaveto' ? 'bar' : at, stand:!c.vesi, near:{before:nb, after:na, h:h/c.fps0/vs, ...floor(c, x, vs)}}];};
   function poseClip(solve) {
     const [s, m] = solveAsk(t*clip.fps0); Object.assign(body.q, s.q); body.root = s.root; show(body.fk(body.q));
     if (clip.free) follow();
@@ -83,16 +89,19 @@ export async function start(A) {
     return any;
   }
   function gym() { // barbell and dumbbells
-    const g = new T.Group(), steel = new T.MeshStandardMaterial({color:'#cfd6d6', metalness:.95, roughness:.22}), iron = new T.MeshStandardMaterial({color:'#15191b', metalness:.4, roughness:.5}), cyl = (r, l, m) => {const c = new T.Mesh(new T.CylinderGeometry(r, r, l, 40), m); c.castShadow = c.receiveShadow = true; return c;};
+    const g = new T.Group(), steel = new T.MeshStandardMaterial({color:'#cfd6d6', metalness:.95, roughness:.22}), iron = new T.MeshStandardMaterial({color:'#15191b', metalness:.4, roughness:.5}), disc = iron.clone(), cyl = (r, l, m) => {const c = new T.Mesh(new T.CylinderGeometry(r, r, l, 40), m); c.castShadow = c.receiveShadow = true; return c;};
     // Olympic bar: 28 mm shaft, 1310 mm between the collars, 50 mm sleeves, and bumper discs that add up to the chosen weight
     const long = new T.Group(), prof = new T.LatheGeometry([[.12,-.36],[.30,-.36],[.33,-.30],[.80,-.30],[.84,-.5],[.985,-.5],[1,-.42],[1,.42],[.985,.5],[.84,.5],[.80,.30],[.33,.30],[.30,.36],[.12,.36]].map(([x, y]) => new T.Vector2(x, y)), 64), plates = []; let set = -1; long.add(cyl(BAR.r*.01, BAR.collar*.02, steel));
     for (const s of [-1, 1]) {const sl = cyl(BAR.sleeve*.01, (BAR.end - BAR.collar)*.01, steel), co = cyl(.37, .3, steel); sl.position.y = s*(BAR.end + BAR.collar)*.005; co.position.y = s*(BAR.collar + 15)*.01; long.add(sl, co);}
-    const rack = kg => {if (kg === set) return; set = kg; let i = 0, y = BAR.collar + 31; for (const k of discs(kg)) {const [r, w] = DISC[k]; for (const s of [-1, 1]) {const m = plates[i] ||= long.add(new T.Mesh(prof, iron)).children.at(-1); i++; m.castShadow = m.receiveShadow = m.visible = true; m.scale.set(r*.01, w*.01, r*.01); m.position.y = s*(y + w/2)*.01;} y += w + 1;} for (; i < plates.length; i++) plates[i].visible = false;};
+    const rack = kg => {if (kg === set) return; set = kg; let i = 0, y = BAR.collar + 31; for (const k of discs(kg)) {const [r, w] = DISC[k]; for (const s of [-1, 1]) {const m = plates[i] ||= long.add(new T.Mesh(prof, disc)).children.at(-1); i++; m.castShadow = m.receiveShadow = m.visible = true; m.scale.set(r*.01, w*.01, r*.01); m.position.y = s*(y + w/2)*.01;} y += w + 1;} for (; i < plates.length; i++) plates[i].visible = false;};
     const db = [0, 1].map(() => {const d = new T.Group(); d.add(cyl(BAR.r*.01, 1.7, steel)); for (const s of [-1, 1]) {const c = cyl(.62, .75, iron); c.position.y = s*1.05; d.add(c);} return d;}); g.add(long, ...db); g.visible = false; A.scene.add(g);
     const up = new T.Vector3(0,1,0), w = (G, i, p) => new T.Vector3(...zup(M.pt(G[i], p))).multiplyScalar(.01);
     const grip = (G, s) => {const i = body.ix['hand'+s], h = handle(faced, s, at === 'back'), p = w(G, i, h.p); return {p, ax:w(G, i, h.p.map((v, k) => v + 100*h.ax[k])).sub(p).normalize()};};
     const put = (o, p, ax) => {o.position.copy(p); o.quaternion.setFromUnitVectors(up, ax);};
-    return {g, hide() {g.visible = false;}, place(G) {
+    const eye = new T.Vector3(), axis = new T.Vector3();
+    return {g, hide() {g.visible = false;}, clear() { // seen along the bar the discs would hide the trunk: they turn to glass
+      if (!g.visible || !long.visible) return; const c = Math.abs(eye.copy(cam.position).sub(long.position).normalize().dot(axis.copy(up).applyQuaternion(long.quaternion))), o = 1 - .74*smooth(.90, .97, c); if (Math.abs(o - disc.opacity) < .004) return; if (disc.transparent !== o < 1) {disc.transparent = o < 1; disc.needsUpdate = true;} disc.opacity = o; disc.depthWrite = o === 1;
+    }, place(G) {
       g.visible = load > 0 && !!posed; if (!g.visible) return; const back = at === 'back', two = back || at === 'hand' && (clip?.id === 'maastaveto' || !clip && load >= 20); long.visible = two; if (two) rack(load); else for (const d of db) for (const h of d.children.slice(1)) h.scale.setScalar(clamp(Math.cbrt(load/(at === 'hand' ? 2 : 1)/13), .6, 1.1)); /* iron heads of 13 kg are drawn at size 1 */ const L = back ? null : grip(G, 'L'), R = back ? null : grip(G, 'R');
       if (back) {const c = body.ix.chest; const [y, z] = OTE[faced].back.bar; put(long, w(G, c, [0, y, z]), w(G, c, [100, y, z]).sub(w(G, c, [-100, y, z])).normalize());} else if (two) put(long, L.p.clone().add(R.p).multiplyScalar(.5), L.p.clone().sub(R.p).normalize());
       db[0].visible = !two && at !== 'handR'; db[1].visible = !two && at !== 'handL'; if (!two) {put(db[0], L.p, L.ax); put(db[1], R.p, R.ax);} }};
@@ -150,8 +159,8 @@ export async function start(A) {
   let drink = null, voids = []; const uri = food?.virtsa || {}, bladder = P.find(p => p.en === 'urinary bladder');
   const jet = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0, 6.99, 1.8), new T.Vector3(0, 6.5, 2.5), new T.Vector3(0, 4.4, 2.8)), 40, .022, 8), new T.MeshPhysicalMaterial({color:'#f0d667', roughness:.08, transmission:0, transparent:true, opacity:.75, clearcoat:1})); jet.visible = false; A.scene.add(jet);
   function pour(d) {drink = d; voids = [[0, 0]]; const one = mans(uri.kertamaara_ml) || 305; for (const [t, ml] of d.kertyma) {const [t0, m0] = voids[voids.length-1], n = Math.max(1, Math.round((ml-m0)/one)); for (let i = 1; i <= n; i++) voids.push([t0 + (t-t0)*i/n, m0 + (ml-m0)*i/n]);}}
-  function urine(m) {const K = voids; let ml = 0, tot = K[K.length-1][1], flow = false; for (let i = 1; i < K.length; i++) if (m <= K[i][0]) {const g = (m - K[i-1][0])/(K[i][0] - K[i-1][0]); flow = g > .88; tot = K[i-1][1] + (K[i][1] - K[i-1][1])*Math.min(1, g/.88); ml = (K[i][1] - K[i-1][1])*(flow ? .88*(1 - (g-.88)/.12) : g); break;}
-    const V = mans(uri.rakko_kapasiteetti_ml) || 500; core.set1(bladder, 5, 2, clamp(Math.cbrt((ml + 60)/(V*.6)) - .55, -.2, .75)); jet.visible = flow && ml > 2; return `${clock(m/60)} · ${flow ? 'virtsaaminen' : `rakossa ${fi(ml)} ml`} · kertynyt yhteensä ${fi(tot)} ml`;}
+  function urine(m) {const K = voids; let ml = 0, tot = K[K.length-1][1], flow = false; for (let i = 1; i < K.length; i++) if (m <= K[i][0]) {const g = (m - K[i-1][0])/(K[i][0] - K[i-1][0]); flow = g > .88 && g < .985; tot = K[i-1][1] + (K[i][1] - K[i-1][1])*Math.min(1, g/.88); ml = (K[i][1] - K[i-1][1])*(g > .88 ? .88*(1 - (g-.88)/.12) : g); break;}
+    const V = mans(uri.rakko_kapasiteetti_ml) || 500; core.set1(bladder, 5, 2, clamp(Math.cbrt((ml + 60)/(V*.6)) - .55, -.2, .75)); jet.visible = flow; return `${clock(m/60)} · ${flow ? 'virtsaaminen' : `rakossa ${fi(ml)} ml`} · kertynyt yhteensä ${fi(tot)} ml`;}
   function reset() {document.body.classList.remove('ends'); endOn = false; Object.assign(vital, base, {stomach:1, bowel:1}); poo.visible = jet.visible = false; if (block) block.group.visible = false; F.block = null; U.uAge.value.set(0,0,0,0); U.uAge2.value.x = U.uAge2.value.z = 0; agePlay = 0; chart = null; if (bladder) core.set1(bladder, 5, 2, 0); U.uFx.value.set(0,0,0,0); U.uAir.value.set(0,0,0,0); U.uBr.value = 0; U.uHb.value.set(0,0,0,0); U.uTau.value.set(9,9,7000,0); U.uSev.value = 0; for (const p of P) {if (p.lm) {p.lm = 0; core.set1(p, 5, 3, 0);} if (p.sav) {p.sav = 0; for (const k of [9, 10, 11]) core.put(p, k, 0, 0, 0, 0);}} U.uMk.value.forEach(v => v.set(0,0,0,1)); U.uMc.value.forEach(v => v.set(0,0,0,0)); F.ghosts.clear(); F.see = null; F.pins = null; F.valo = null; F.few = false; bands(null); if (compD) paintKoos(false); for (const r of rocks) r.visible = false;}
   const MK = {kasvain:1, kuolio:2, tulehdus:3, verenvuoto:5, tukos:5, plakki:6, haava:7, kuluma:8}; // kinds of finding the shader paints as tissue
   function paint(S) { // sav: a disease that takes the whole part. c, t tint and strength; turvotus swelling mm; kyhmy, koko nodules mm; peitto opacity when see-through; vali from-to along the vessel (mm) or gut (0..1); mutka winding mm; reuna softness of the ends
@@ -174,7 +183,7 @@ export async function start(A) {
   /* ---------- playback ---------- */
   let wall = 0, x01 = 0, ageFn = null;
   function tick(dt, now) {
-    let act = 0; facing(); const run = F.playing; // 1: the picture changes, 2: shapes move, so the shadows do too
+    let act = 0; facing(); bar.clear(); const run = F.playing; // 1: the picture changes, 2: shapes move, so the shadows do too
     if (run) wall += dt*speed;
     if (clip && run) {t += dt*speed; const T_ = clip.f/clip.fps0; if (t >= T_) t = clip.loop ? t%T_ : 0; const s = now - solveAt > 90; if (s) solveAt = now; poseClip(s); act = 2; $('scrub').value = t/T_; pct($('scrub'));}
     if (posed && load > 0 && faced !== face()) {if (clip) {if (!run) poseClip(false);} else dirtyPose = true;} // skin was put on or taken off: the grip follows the visible surface
@@ -268,6 +277,9 @@ export async function start(A) {
     room = null; setTimeout(() => clip === c && A.frame([sweep(c)], DIRS[c.id] || [.75,.08,1]), 0);
   }
   const DIRS = {};
+  // where a fault is seen best: knees from the front, the trunk from the side, turned enough that the discs do not cover it
+  const seen = (c, v) => v.id === 'pihti' ? [.1,.06,1] : v.id === 'matala' ? [.75,.08,1] : at === 'back' || c.id === 'maastaveto' ? [1,.07,.6] : [1,.07,.28];
+  const worst = c => {const v = c.virhe, m = v.k.length; let b = -1, f = 0; for (let i = 0; i < c.f; i++) {let s = 0; for (let k = 0; k < m; k++) s += Math.abs(v.q[i*m+k]); if (s > b) {b = s; f = i;}} return f;}; // the phase where the technique is furthest off
   /* technique faults: the correct movement plus measured-size differences, data/virheet.json */
   let plain = null;
   function faultBox(c) {
@@ -278,7 +290,8 @@ export async function start(A) {
   function setFault(c, v, b) {
     clip = v ? wrong(c, v) : c; if (v) for (const k of ['fps0', 'vesi', 'maassa', 'noForce', 'free']) clip[k] = c[k]; F.pins = null; U.uSev.value = v ? 1 : 0; b.replaceChildren(); $('runn').textContent = v ? `${c.n}: ${low(v.n)}` : c.n; if (v) {
       const m = el('div'); m.id = 'vs'; b.append(el('p', '', v.t), el('h4', '', 'Mallin laskema muutos'), m); if (v.malli) b.append(el('p', 'k', v.malli)); b.append(el('h4', '', 'Mitattu tutkimuksessa')); if (v.mitattu.length) {const u = el('ul'); for (const x of v.mitattu) {const li = el('li', '', x.t); li.append(el('i', '', x.n)); u.append(li);} b.append(u);} else b.append(el('p', '', 'Mittausta ei löytynyt.')); b.append(el('h4', '', 'Näytön vahvuus'), el('p', '', v.naytto)); if (v.src.length) b.append(srcs(v.src));}
-    anew(); poseClip(true); versus(); A.wake(1);
+    if (v) {t = (F.playing ? Math.max(0, worst(clip) - 12) : worst(clip))/clip.fps0; $('scrub').value = t*clip.fps0/clip.f; pct($('scrub'));}
+    anew(); poseClip(true); versus(); if (v) A.frame([room || sweep(c)], seen(c, v)); A.wake(1);
   }
   function versus() { // peak load of each muscle group and joint, faulty against correct
     const h = $('vs'); if (!h || !clip?.virhe) return; const a = scan && sound.get(scan.ref); if (!scan?.done || !scan.c.virhe || !a) {h.replaceChildren(el('p', 'k', 'Lasketaan…')); return;}
@@ -329,12 +342,16 @@ export async function start(A) {
   /* dragging limbs: damped least squares on the joint angles */
   let drag = null; const canvas = A.gl.domElement;
   const chainOf = g => {const L = []; const G = body.g; let i = g, leaf = G[g].n; while (i >= 0) {for (const j of G[i].j) if (!L.includes(j.d) && !(MID.includes(j.d) && !/chest|neck|head|^L\d/.test(leaf)) && !/^(fF|tF|wD|pS)/.test(j.d)) L.push(j.d); i = G[i].p;} return L;};
-  canvas.addEventListener('pointerdown', e => {if (F.tab !== 'liike' || clip || !posed || e.button) return; const h = A.hit(e, null, true); if (!h) return; const d = chainOf(h.p.dom); if (!d.length) return; e.stopImmediatePropagation(); ctl.enabled = false; canvas.setPointerCapture(e.pointerId);
+  canvas.addEventListener('pointerdown', e => {if (F.tab !== 'liike' || clip || !posed || e.button) return; const h = A.hit(e, null, true); if (!h) return; const d = chainOf(h.p.dom); if (!d.length) return; e.stopImmediatePropagation(); $('tip').hidden = true; ctl.enabled = false; canvas.setPointerCapture(e.pointerId);
     const w = new T.Vector3(...zup(M.pt(body.fk(body.q)[h.p.dom], h.rest))).multiplyScalar(.01), n = cam.getWorldDirection(new T.Vector3()); drag = {g:h.p.dom, r:h.rest, d, pl:new T.Plane().setFromNormalAndCoplanarPoint(n, w), id:e.pointerId}; A.select(null);}, true);
   addEventListener('pointermove', e => {if (!drag || e.pointerId !== drag.id) return; const ray = new T.Raycaster(); ray.setFromCamera({x:e.clientX/innerWidth*2-1, y:1-e.clientY/innerHeight*2}, cam); const w = ray.ray.intersectPlane(drag.pl, new T.Vector3()); if (!w) return; pull([w.x*100, -w.z*100, w.y*100]); sync(); dirtyPose = true; A.wake(1);});
   const drop = () => {if (drag) {drag = null; ctl.enabled = true;}}; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-  function pull(to) {const q = body.q; for (let it = 0; it < 6; it++) {const p0 = M.pt(body.fk(q)[drag.g], drag.r), e = to.map((v, i) => clamp(v - p0[i], -60, 60)); if (Math.hypot(...e) < 3) break; const J = drag.d.map(k => {const v = q[k]; q[k] = v + .01; const p = M.pt(body.fk(q)[drag.g], drag.r); q[k] = v; return p.map((x, i) => (x - p0[i])/.01);});
-    const A3 = [0,1,2].map(r => [0,1,2].map(c => J.reduce((s, j) => s + j[r]*j[c], 0) + (r === c ? 9000 : 0))), y = solve3(A3, e); drag.d.forEach((k, i) => {body.set(k, q[k] + clamp(J[i][0]*y[0] + J[i][1]*y[1] + J[i][2]*y[2], -.25, .25)); manual[k] = body.q[k];});}}
+  const ease = {hA:.25, hR:.25}, w8 = k => ease[k.slice(0, -1)] || 1; // the leg swings sideways less willingly than it bends
+  function pull(to) {const q = body.q; for (const s of 'RL') for (const [b, up, a] of [['kF', 'hF', .3], ['eF', 'aP', .15]]) if (drag.d.includes(b + s) && q[b+s] < a*.6) { // a straight limb has no direction to bend in: when it is pulled shorter, it starts slightly bent
+      const G = body.fk(q), j = body.g.flatMap((g, i) => g.j.filter(j => j.d === up + s).map(j => M.pt(G[g.p], j.p)))[0]; if (j && Math.hypot(...to.map((v, i) => v - j[i])) < Math.hypot(...M.pt(G[drag.g], drag.r).map((v, i) => v - j[i])) - 8) {body.set(b + s, a); if (b === 'kF') body.set(up + s, q[up+s] + a*.5);}}
+    for (let it = 0; it < 6; it++) {const p0 = M.pt(body.fk(q)[drag.g], drag.r), e = to.map((v, i) => clamp(v - p0[i], -60, 60)); if (Math.hypot(...e) < 3) break; const J = drag.d.map(k => {const v = q[k]; q[k] = v + .01; const p = M.pt(body.fk(q)[drag.g], drag.r); q[k] = v; return p.map((x, i) => (x - p0[i])/.01);});
+    const A3 = [0,1,2].map(r => [0,1,2].map(c => J.reduce((s, j, i) => s + w8(drag.d[i])*j[r]*j[c], 0) + (r === c ? 9000 : 0))), y = solve3(A3, e); drag.d.forEach((k, i) => {body.set(k, q[k] + clamp(w8(k)*(J[i][0]*y[0] + J[i][1]*y[1] + J[i][2]*y[2]), -.25, .25));});
+    for (const s of 'RL') if (drag.d.includes('hF' + s)) body.set('hF' + s, Math.min(q['hF'+s], 80*D + .45*Math.max(0, q['kF'+s]))); drag.d.forEach(k => {manual[k] = q[k];});}} // the hamstrings stop a straight leg at about 80 degrees
   const solve3 = (m, b) => {const d = (a, b, c) => a[0]*(b[1]*c[2]-b[2]*c[1]) - a[1]*(b[0]*c[2]-b[2]*c[0]) + a[2]*(b[0]*c[1]-b[1]*c[0]), D0 = d(...m), col = i => m.map((r, k) => r.map((v, j) => j === i ? b[k] : v)); return [0,1,2].map(i => d(...col(i))/D0);};
 
   /* ---------- body functions panel ---------- */
@@ -351,7 +368,7 @@ export async function start(A) {
     if (cut.length) {chart = plot({title:'Osuus mahassa ajan mukaan', series:cut.map(o => ({n:o.n, p:known2(o)})), x:hm, y:v => fi(v*100) + ' %', max:1}); box.append(el('h3', '', 'Mahassa jäljellä'), chart);} for (const o of m.osat) if (o.t50) box.append(el('p', '', `${m.osat.length > 1 ? o.n + ': puolet' : 'Puolet'} poistui mahasta ${hm(o.t50)} kohdalla.`));
     const K = kul, row = (t, k, u) => K[k] ? `${t} ${u(K[k].v)}${K[k].vali ? ` (${u(K[k].vali[0])}–${u(K[k].vali[1])})` : ''}` : null, sc = v => fi(v, 1) + ' s';
     const ul = food.uloste || {}, u2 = [ul.kerrat_vrk && `Tavallisesti ${fi(ul.kerrat_vrk?.v ?? ul.kerrat_vrk, 1)} kertaa vuorokaudessa`, ul.maara_g_vrk && `noin ${fi(ul.maara_g_vrk?.v ?? ul.maara_g_vrk)} g vuorokaudessa`, ul.kesto_s && `kesto noin ${fi(ul.kesto_s?.v ?? ul.kesto_s)} s`].filter(Boolean).join(', ');
-    note({n:m.n, rows:[['', box], ['Matka muualla suolistossa', [row('Ruokatorvi, neste', 'ruokatorvi_neste_s', sc), row('Ruokatorvi, kiinteä', 'ruokatorvi_kiintea_s', sc), row('Ohutsuoli', 'ohutsuoli_min', hm), row('Paksusuoli', 'paksusuoli_min', hm), row('Koko matka', 'koko_min', hm)].filter(Boolean)], ['Lopuksi', m.dry ? 'Neste imeytyy pääosin ohutsuolesta, eikä pelkästä juomasta synny ulostetta. Virtsan kertyminen näkyy kohdassa Virtsa.' : u2 ? u2 + '.' + '' : '']], src:[...srcOf(food, m.src), ...srcOf(food, Object.values(K).flatMap(v => v?.src || [])), ...srcOf(food, ul.src)].filter((x, i, a) => a.findIndex(y => y.u === x.u) === i), k:'Mahan tyhjenemisen luvut ovat tästä ateriasta. Ohut- ja paksusuolen ajat on mitattu kapselilla 66 terveeltä aikuiselta, eivät tästä ateriasta. Mittausten välissä teksti näyttää, minkä lukujen välissä ollaan, ja liike on piirretty tasaisena.'});
+    note({n:m.n, rows:[['', box], ['Matka muualla suolistossa', (m.dry ? [row('Ruokatorvi, neste', 'ruokatorvi_neste_s', sc), row('Ohutsuoli', 'ohutsuoli_min', hm), K.veden_imeytyminen && `Vesi imeytyi kokonaan ${K.veden_imeytyminen.imeytynyt_kokonaan_min.map(v => fi(v)).join('–')} minuutissa, kun juotiin ${fi(K.veden_imeytyminen.juotu_ml)} ml (laskettu mittauksista)`] : [row('Ruokatorvi, neste', 'ruokatorvi_neste_s', sc), row('Ruokatorvi, kiinteä', 'ruokatorvi_kiintea_s', sc), row('Ohutsuoli', 'ohutsuoli_min', hm), row('Paksusuoli', 'paksusuoli_min', hm), row('Koko matka', 'koko_min', hm)]).filter(Boolean)], ['Lopuksi', m.dry ? 'Neste imeytyy pääosin ohutsuolesta, eikä pelkästä juomasta synny ulostetta. Virtsan kertyminen näkyy kohdassa Virtsa.' : u2 ? u2 + '.' + '' : '']], src:[...srcOf(food, m.src), ...srcOf(food, Object.values(K).flatMap(v => v?.src || [])), ...srcOf(food, ul.src)].filter((x, i, a) => a.findIndex(y => y.u === x.u) === i), k:`Mahan tyhjenemisen luvut ovat tästä ateriasta. ${m.dry ? 'Ohutsuolen aika on mitattu kapselilla 66 terveeltä aikuiselta, ei tästä juomasta.' : 'Ohut- ja paksusuolen ajat on mitattu kapselilla 66 terveeltä aikuiselta, eivät tästä ateriasta.'} Mittausten välissä teksti näyttää, minkä lukujen välissä ollaan, ja liike on piirretty tasaisena.`});
   }
   function urineNote(o) {
     const d = drink, box = el('div'), v = mans; box.append(pick1([['Juomat', DRINKS]], d.id, id => {drinkId = id; pour(DRINKS.find(z => z.id === id)); x01 = 0; play(true); urineNote(o);}, 'Mitä juodaan'), el('p', '', `Juotu ${fi(d.juotu_ml || d.juotu_vetta_ml)} ml. ${d.kertyma.map(([t, ml]) => `Virtsaa kertyi ${hm(t)} aikana keskimäärin ${fi(ml)} ml`).join(', ')}${d.n_hlo ? ` (${d.n_hlo} ihmistä)` : ''}. Mukana on muutakin kuin juoman vesi.`));

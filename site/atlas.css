@@ -214,7 +214,17 @@ details.warn{color:inherit}.warn summary{list-style:none;padding:0;min-height:44
 @media(max-height:500px) and (max-width:1000px){
  body::before{height:76px}body[data-tab=rakenne]::before{height:112px}
  /* beside an open card the strip is a narrow column, so that the body fits between them */
- body:has(#note:not([hidden])) #run{width:min(244px,30%)}body:has(#note:not([hidden])) #run .r1{flex-wrap:wrap}body:has(#note:not([hidden])) #run #scrub{order:9;flex:1 1 100%}body:has(#note:not([hidden])) #run .r2 label{flex:1 1 100%}
+ body:has(#note:not([hidden])) #run{width:min(244px,30%)}body:has(#note:not([hidden])) #run .r1{flex-wrap:wrap}body:has(#note:not([hidden])) #run #scrub{order:9;flex:1 1 100%}body:has(#note:not([hidden])) #run .r2 label{flex:1 1 100%}body:has(#note:not([hidden])) #run .r2{flex-wrap:wrap}
  body:has(#note:not([hidden])) #run :is(#runn,#stop),body:has(#note:not([hidden])) #run.still .r1,body:has(#note:not([hidden])) #run.bare{display:none}
  #note .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#note .chips button{flex:none}
+}
+/* a name on the left of its dot, or on two lines when there is little room */
+#labels span.v{text-align:right}#labels span.v::before{left:auto;right:-9px}#labels span.b{background:rgba(6,25,27,.78);border-radius:6px;padding:1px 5px;margin:-1px 0 0 -2px}#labels span.w{white-space:normal;width:max-content;line-height:17px}
+#note .chips:not(:has(button:nth-child(4))){flex-wrap:wrap}
+@media(min-width:641px) and (max-width:1250px) and (min-height:501px){#run .r1{flex-wrap:wrap}#run #runn{flex:1 1 0}#run #stop{order:2}#run #scrub{order:4;flex:1 1 100%;margin:0 8px}}
+@media(min-width:1001px) and (max-width:1250px){#run #now:not([hidden]){order:3;flex:1 1 100%;padding-left:8px}}
+@media(min-width:641px) and (max-width:1000px) and (min-height:501px){body:has(#run:not([hidden])) :is(#info,#note){max-height:calc(100% - 256px - var(--run,150px))}}
+@media(max-height:500px) and (max-width:1000px){
+ #run .r1{flex-wrap:wrap}#run #runn{flex:1 1 0;font-size:16px;line-height:1.2}#run #scrub{order:9;flex:1 1 100%;margin:0 8px}
+ body:has(#run:not([hidden])) #hint{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:auto!important;top:60px;transform:none;max-width:52%}
 }

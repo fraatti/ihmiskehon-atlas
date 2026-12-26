@@ -106,28 +106,43 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
     const an = ['R','L'].map(s => M.pt(G[ix['foot'+s]], g0(this.g[ix['foot'+s]]))), p = an[0].map((v, i) => (v + an[1][i])/2), R = M.rot([dir[1], -dir[0], 0], e, p), move = x => ({q:{...x.q, nFR:x.q.nFR - e, nFL:x.q.nFL - e}, root:M.mul(R, x.root)}), n = move({q:this.q, root:this.root});
     return {w, q:n.q, root:n.root, near:{...near, before:move(near.before), after:move(near.after)}};
   }
+  /* A whole recorded movement seen once, before its single poses are solved: which foot is on the floor when, and how hard the floor pushes.
+     Accelerations at one moment are smeared over a fifth of a second, which lets floor force leak into the flight phases of running and jumping. Nothing pushes on a body in the air, so the leaked push is returned to the contacts beside it: the total over the movement stays what the recording says.
+     pose(i) gives {q, root} of frame i, s the playback speed as a multiple of the recorded one, dt seconds between frames. Returns {on:[feet per frame], fz:[floor force in body weights] or null when a foot is always down}. */
+  tour(pose, n, loop, s, dt) {
+    const pts = this.points(), keep = this.root, ix = this.ix, C = [], Z = [], B = [], X = i => loop ? (i + n)%n : Math.max(0, Math.min(n-1, i)); let m = 0; for (const p of pts) m += p[2];
+    for (let i = 0; i < n; i++) {const x = pose(i); this.root = x.root; const G = this.fk(x.q); C.push(pts.reduce((v, [k, p, w]) => v + M.pt(G[k], p)[2]*w, 0)/m); Z.push(['R','L'].map(z => lowest(this, G, z))); B.push(['R','L'].map(z => M.pt(G[ix['foot'+z]], this.sole[z][1])));} this.root = keep;
+    const h = 2, raw = C.map((c, i) => !loop && (i < h || i >= n-h) ? 1 : Math.max(0, 1 + s*s*(C[X(i+h)] - 2*c + C[X(i-h)])*1e-3/(h*h*dt*dt)/G9)), real = s > .9 ? raw : C.map((c, i) => 1 + (C[X(i+h)] - 2*c + C[X(i-h)])*1e-3/(h*h*dt*dt)/G9);
+    const on = Z.map((z, i) => {let o = ['R','L'].filter((_, k) => {const v = Math.abs(Z[X(i+1)][k] - Z[X(i-1)][k])*1e-3/(2*dt); return z[k] < 30 && (v < .35 || z[k] < 5);});
+      if (o.length === 2) {const v = [0,1].map(k => [0,1].map(j => (B[X(i+1)][k][j] - B[X(i-1)][k][j])*1e-3/(2*dt))); if (Math.max(...z) > 6 && Math.hypot(v[0][0]-v[1][0], v[0][1]-v[1][1]) > .6) o = [z[0] < z[1] ? 'R' : 'L'];} // two feet that slide past each other cannot both be planted: the higher one is swinging by
+      if (!o.length && real[i] > .45) {const v = [0,1].map(k => Math.hypot(...[0,1,2].map(j => B[X(i+1)][k][j] - B[X(i-1)][k][j]))); o = [(Math.min(...z) < 30 ? z[0] < z[1] : v[0] < v[1]) ? 'R' : 'L'];} // no free fall, so something carries the body: the foot at the floor, or the one at rest on a stair
+      return o;}); if (on.every(o => o.length)) return {on, fz:null};
+    const fz = raw.map((v, i) => on[i].length ? v : 0), leak = raw.map((v, i) => on[i].length ? 0 : v);
+    if (s > .9) for (let i = 0; i < n; i++) if (leak[i]) for (const d of [-1, 1]) for (let k = 1; k < n; k++) {const j = X(i + d*k); if (on[j].length) {const g = []; for (let e = 0; e < n && on[X(j + d*e)].length && g.length < 8; e++) g.push(X(j + d*e)); const S = g.reduce((v, x) => v + fz[x], 0) || 1, w = g.map(x => fz[x]/S); g.forEach((x, e) => {fz[x] += .5*leak[i]*w[e];}); break;} if (!loop && (j === 0 || j === n-1)) break;}
+    return {on, fz};
+  }
   // Muscle forces for the current pose. near = {before:{q,root}, after:{q,root}, h} adds inertia from a recorded movement.
   solve(near) {
     const g = this.g, ix = this.ix, pts = this.points(), root0 = this.root; if (!near && this.stand) this.plant(); let q = this.q; const calm = near ? this.sway(near, pts) : {w:0}; if (calm.q) {q = calm.q; near = calm.near; this.root = calm.root;} const G = this.G = this.fk(q);
     const W = pts.map(([i, p]) => M.pt(G[i], p)); let A0 = W.map(() => [0,0,0]);
     if (near) {const keep = this.root, at = x => {this.root = x.root; const H = this.fk(x.q); return pts.map(([i, p]) => M.pt(H[i], p));}, a = at(near.before), b = at(near.after); this.root = keep; A0 = W.map((w, i) => w.map((v, k) => (a[i][k] - 2*v + b[i][k])/(near.h*near.h)*1e-3));}
     let mt = 0; const c = [0,0,0], F = [0,0,0]; W.forEach((w, i) => {const m = pts[i][2]; mt += m; for (let k = 0; k < 3; k++) {c[k] += w[k]*m; F[k] += m*(A0[i][k] + (k === 2 ? G9 : 0));}}); this.com = c.map(v => v/mt); this.total = mt;
-    const low = {}; for (const s of 'RL') low[s] = Math.min(...this.sole[s].map(p => M.pt(G[ix['foot'+s]], p)[2]), M.pt(G[ix['toes'+s]], [s === 'L' ? 84 : -84,-239,4])[2]);
+    const low = {}; for (const s of 'RL') low[s] = lowest(this, G, s);
     const knee = {}; if (near) for (const s of 'RL') {const p = [s === 'L' ? 76 : -76,-128,395], w = M.pt(G[ix['shin'+s]], p); if (w[2] < 30) knee[s] = {p, w};} // a knee on the floor carries its share
     const on = near ? near.on || ['R','L'].filter(s => low[s] < 30) : this.stand ? this.on : []; this.feet = on; this.grfz = F[2]; let cop = {}; this.out = 0;
-    const support = () => {const cop = {}; let far = 0;
-      const z = [0,0]; W.forEach((w, i) => {const m = pts[i][2]; for (const k of [0,1]) z[k] += m*((A0[i][2] + G9)*w[k] - A0[i][k]*w[2]);}); z[0] /= F[2]; z[1] /= F[2];
-      const mid = s => {const H = G[ix['foot'+s]]; let a = M.pt(H, this.sole[s][0]), b = M.pt(H, this.sole[s][1]); if (knee[s]) a = knee[s].w; return [a, b, [(a[0]+b[0])/2, (a[1]+b[1])/2], knee[s] ? -20 : a[2] - b[2] > 40 ? 25 - Math.hypot(b[0]-a[0], b[1]-a[1]) : 45];}; const T = on.map(mid); let h = [1], base = T[0][2];
-      if (on.length === 2) {const a = T[0][2], b = T[1][2], d = [b[0]-a[0], b[1]-a[1]], t = Math.max(0, Math.min(1, ((z[0]-a[0])*d[0] + (z[1]-a[1])*d[1])/(d[0]*d[0]+d[1]*d[1] || 1))); h = [1-t, t]; base = [a[0]+d[0]*t, a[1]+d[1]*t];}
-      const r = [z[0]-base[0], z[1]-base[1]];
-      on.forEach((s, i) => {const [a, b, m, back] = T[i], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, u = [(b[0]-a[0])/L, (b[1]-a[1])/L], along = r[0]*u[0]+r[1]*u[1], side = -r[0]*u[1]+r[1]*u[0], A = Math.max(-L/2-back, Math.min(L/2+22, along)), S = Math.max(-34, Math.min(34, side)); far = Math.max(far, Math.hypot(along-A, side-S));
-        cop[s] = {f:F.map(v => v*h[i]), p:M.pt(M.inv(G[ix['foot'+s]]), [m[0]+u[0]*A-u[1]*S, m[1]+u[1]*A+u[0]*S, 0])};
-        if (knee[s]) {const t = Math.max(0, Math.min(1, .5 + A/L)), f = cop[s].f; cop[s] = {f:f.map(v => v*t), p:this.sole[s][1], k:{f:f.map(v => v*(1-t)), p:knee[s].p}};}});
-      return [far, cop];};
+    const push = d => {A0 = A0.map(a => a.map((v, k) => v + d[k])); for (let k = 0; k < 3; k++) F[k] += mt*d[k];}; if (near && near.fz !== undefined) {push([0, 0, (near.fz*G9 - F[2]/mt)]); if (!near.fz) push([-F[0]/mt, -F[1]/mt, 0]); this.grfz = F[2];}
     if (on.length && F[2] > 20) {
-      // Accelerations come from differences of recorded poses and are the least certain input. When they would put the pressure point outside the feet, only the part of them that the feet can carry is kept.
-      let best = support(); const A1 = A0, F1 = [...F]; for (let k = 9; k >= 0 && best[0] > 10; k--) {const l = k/10, A2 = A1.map(a => a.map(v => v*l)); A0 = A2; for (let j = 0; j < 3; j++) F[j] = F1[j]*l + (j === 2 ? mt*G9*(1-l) : 0); const o = support(); if (o[0] < best[0] - 1) {best = o; best.A = A2; best.F = [...F];}}
-      A0 = best.A || A1; (best.F || F1).forEach((v, k) => {F[k] = v;}); this.grfz = F[2]; [this.out, cop] = best;
+      // Where the floor pushes. The point follows from the accelerations, and they are the least certain input: an error of 1 m/s2 moves it by 10 cm. So the further they carry it from under the centre of mass, the less they are believed (30 % error against the 4 cm by which the pressure point wanders under a foot; 2 degrees of doubt in the pose, 3 cm at the hips, count too, see sway); the rest comes from how a foot is used, further back when the body is behind it, further forward when the body has passed it.
+      const step = Math.min(...on.map(s => low[s])), fl = step > 30 ? step : 0, z = [0,0]; W.forEach((w, i) => {const m = pts[i][2]; for (const k of [0,1]) z[k] += m*((A0[i][2] + G9)*w[k] - A0[i][k]*(w[2] - fl));}); z[0] /= F[2]; z[1] /= F[2];
+      const cm = this.com, trust = near ? 1600/(1600 + 1000*(1 - (calm.w || 0)) + (.3*Math.hypot(z[0]-cm[0], z[1]-cm[1]))**2) : 1, y = [0,1].map(k => cm[k] + (z[k]-cm[k])*trust);
+      const T = on.map(s => {const H = G[ix['foot'+s]], b = M.pt(H, this.sole[s][1]), a = knee[s] ? knee[s].w : M.pt(H, this.sole[s][0]), up = a[2] - b[2]; const e = knee[s] ? .5 : .5 + .5*(Math.max(0, Math.min(1, (up-10)/30)) - Math.max(0, Math.min(1, (-up-10)/30))); return {a, b, m:[(a[0]+b[0])/2, (a[1]+b[1])/2], c:[0,1].map(k => a[k] + (b[k]-a[k])*e), up:knee[s] ? 0 : up};});
+      let h = [1], base = T[0].c; if (on.length === 2) {const a = T[0].c, b = T[1].c, /* the ball of a foot whose heel is up */ d = [b[0]-a[0], b[1]-a[1]], t = Math.max(0, Math.min(1, ((y[0]-a[0])*d[0] + (y[1]-a[1])*d[1])/(d[0]*d[0]+d[1]*d[1] || 1))); h = [1-t, t]; base = [a[0]+d[0]*t, a[1]+d[1]*t];}
+      const P = [0,0]; on.forEach((s, i) => {const {a, b, m, up} = T[i], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, u = [(b[0]-a[0])/L, (b[1]-a[1])/L], ax = v => v[0]*u[0] + v[1]*u[1], r = [y[0]-base[0] + T[i].c[0]-m[0], y[1]-base[1] + T[i].c[1]-m[1]], g = on.length === 1 ? ax([cm[0]-m[0], cm[1]-m[1]]) : ax([y[0]-base[0], y[1]-base[1]]), use = Math.tanh(g/250)*L/4 /* under a flat foot the point stays in the middle half (Cavanagh and Lafortune 1980); the ends are reached with the heel or the toes up */, ramp = (p, q, x) => Math.max(0, Math.min(1, (x-p)/(q-p)));
+        // the skin of the heel touches the floor 15 mm behind the heel point, the toes carry to 30 mm in front of the ball; a raised heel or raised toes carry nothing
+        const lo = -L/2 - (knee[s] ? 20 : 12) + (L + 12 - 25)*ramp(10, 40, up), hi = L/2 + 30 - (L + 30 - 30)*ramp(10, 40, -up), raw = Math.max(lo, Math.min(hi, ax(r))), sure = near ? trust*1600/(1600 + (ax(r) - raw)**2) : 1 /* a point outside the foot is an error in itself */, A = Math.max(lo, Math.min(hi, raw*sure + use*(1-sure))), S = Math.max(-34, Math.min(34, -r[0]*u[1] + r[1]*u[0])), p = [m[0]+u[0]*A-u[1]*S, m[1]+u[1]*A+u[0]*S, fl]; P[0] += p[0]*h[i]; P[1] += p[1]*h[i]; cop[s] = {p, A, L};});
+      // The same correction goes back to the accelerations: the body as a whole gets the sideways push that keeps the floor force and the movement in balance, as far as friction allows.
+      const lim = .5*F[2], d = [0,1].map(k => (z[k]-P[k])*F[2]/(cm[2]-fl)), H = [F[0]+d[0], F[1]+d[1]], l = Math.hypot(...H), n = l > lim ? H.map(v => v*lim/l) : H; push([(n[0]-F[0])/mt, (n[1]-F[1])/mt, 0]); this.out = Math.hypot(H[0]-n[0], H[1]-n[1])*(cm[2]-fl)/F[2]; this.grfz = F[2];
+      on.forEach((s, i) => {const {p, A, L} = cop[s], f = F.map(v => v*h[i]); if (knee[s]) {const t = Math.max(0, Math.min(1, .5 + A/L)); cop[s] = {f:f.map(v => v*t), p:this.sole[s][1], k:{f:f.map(v => v*(1-t)), p:knee[s].p}};} else cop[s] = {f, p:M.pt(M.inv(G[ix['foot'+s]]), p)};});
     }
     this.grf = cop; const act = on.filter(s => cop[s]);
     const res = {}; this.joint = {}; const turn = {};
@@ -149,7 +164,8 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
       // Standing with a load, the trunk is held in balance over the pelvis: shifting it by up to 3 cm replaces muscle work, so neither belly nor back has to hold a small leftover torque.
       if (ch === 'trunk' && calm.w) {const c = G[ix.chest], lean = Math.acos(Math.max(-1, Math.min(1, c[10]))), t = Math.max(0, Math.min(1, (30*D - lean)/(15*D))), up = pts.reduce((v, [i, , m]) => this.kids[ix.chest].has(i) ? v + m : v, 0), band = calm.w*t*up*G9*.03; Q[0] -= Math.sign(Q[0])*Math.min(band, Math.abs(Q[0]));}
       const U = this.unit.filter(u => u.ch === ch + s), A = U.map(u => {
-        const [L, dL] = this.len(u, q), nl = Math.max(/^(LAT|PEC)/.test(u.b) ? .6 : -9, u.r0 + (L-u.lt)/u.l0) /* the fitted paths of these fans leave some bundles slacker than they can be, which switched the upper latissimus off */, r = ks.map(k => {const i = u.k.indexOf(k); return i < 0 ? 0 : -dL[i]*.95*(k[1] === 'E' && ch === 'arm' && /^PEC/.test(u.b) ? .75 : 1);}); u.L = L; u.ratio = Math.max(.3, u.r0 + (L-u.lt)/u.l0)/Math.max(.3, u.r0 + (u.len0-u.lt)/u.l0); u.act = u.F*Body.fl(nl, u.lmin, u.lmax); u.pas = (ch === 'arm' ? .25 : 1)*u.F*Body.fp(nl - Math.max(0, u.r0 + (u.len0-u.lt)/u.l0 - 1.05), u.lmax, u.fp); /* no resting muscle is taut when standing */ u.r = r; r.forEach((x, i) => {Q[i] += x*u.pas;}); return r.map(x => x*u.act);});
+        const [L, dL] = this.len(u, q), nl = Math.max(/^(LAT|PEC)/.test(u.b) ? .6 : -9, u.r0 + (L-u.lt)/u.l0) /* the fitted paths of these fans leave some bundles slacker than they can be, which switched the upper latissimus off */, r = ks.map(k => {const i = u.k.indexOf(k); return i < 0 ? 0 : -dL[i]*.95*(k[1] === 'E' && ch === 'arm' && /^PEC/.test(u.b) ? .75 : 1);}); u.L = L; u.ratio = Math.max(.3, u.r0 + (L-u.lt)/u.l0)/Math.max(.3, u.r0 + (u.len0-u.lt)/u.l0); u.act = u.F*Body.fl(nl, u.lmin, u.lmax); u.pas = (ch === 'arm' ? .25 : 1)*u.F*Body.fp(nl - Math.max(0, u.r0 + (u.len0-u.lt)/u.l0 - 1.05), u.lmax, u.fp); /* no resting muscle is taut when standing */ u.r = r; return r.map(x => x*u.act);});
+      if (ch !== 'arm' && near) relaxed(U, Q, ks); for (const u of U) u.r.forEach((x, i) => {Q[i] += x*u.pas;});
       const {a, R, y} = optimise(A, Q, ks.map(k => SLACK[k.slice(0, 2)] ?? .4), this.stops(ch, s, q, G, ks), this.dual?.[ch+s]); (this.dual ||= {})[ch+s] = y;
       if (rests) a.fill(0);
       U.forEach((u, i) => {u.a0 = u.a = a[i]; u.force = a[i]*u.act + u.pas;}); ks.forEach((k, i) => {res[k] = R[i];});
@@ -187,6 +203,14 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
     for (const u of U) {F += u.F; f += u.force; a += u.a*u.F; r += u.ratio*u.F; L += u.L; L0 += u.len0;} return {F, f, a:a/F, ratio:r/F, len:L/L0};
   }
 }
+/* Passive tension of stretched muscle can help to carry a joint, but in a recorded pose it cannot be more than the joint needs: the person got there and stayed there without pulling against his own hamstrings or calves. Where the model says more, this person's muscles are longer than the model's, and their tension is lowered until it just carries the joint. Q is the torque to balance, u.r the lever arms. */
+function relaxed(U, Q, ks) {
+  const main = ks.map((k, i) => k[1] === 'F' ? i : -1).filter(i => i >= 0), helps = (u, i) => main.some(l => l !== i && Math.abs(Q[l]) > 10 && u.r[l]*Q[l] < 0); // a hamstring that carries the hip may well tighten the knee
+  for (let t = 0; t < 12; t++) {let worst = .5, j = -1, P = 0, L = null;
+    for (const i of main) for (const d of [-1, 1]) {const with_ = d*Q[i] < 0, V = U.filter(u => u.r[i]*d > 0 && u.pas > 0 && (with_ || !helps(u, i))), p = V.reduce((v, u) => v + u.r[i]*u.pas*d, 0), over = with_ ? p - Math.abs(Q[i]) : p; if (over > worst) {worst = over; j = i; P = p; L = V;}}
+    if (j < 0) return; for (const u of L) u.pas *= 1 - worst/P;}
+}
+const lowest = (b, G, s) => Math.min(...b.sole[s].map(p => M.pt(G[b.ix['foot'+s]], p)[2]), M.pt(G[b.ix['toes'+s]], [s === 'L' ? 84 : -84,-239,4])[2]);
 const g0 = g => g.j[0]?.p || [0,0,0];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot3 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], unit3 = a => {const l = Math.hypot(...a) || 1; return a.map(v => v/l);};
 // Where the fitted muscle paths can be trusted, in units of the fit. Near their ends the curves bend away from measured lever arms: hip extensors lose theirs beyond 65 degrees of flexion (known for this model, Catelli 2019; compare Nemeth and Ohlsen 1985). Outside, the last good lever arm is kept.
