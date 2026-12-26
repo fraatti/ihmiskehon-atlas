@@ -52,7 +52,9 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
     else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
-  if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
+  if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){
+    if(uMc[i].w>799.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
+    else p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
 }
 centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
 void body(out vec3 P,out vec3 N){
@@ -76,6 +78,11 @@ float vn(vec3 x){vec3 i=floor(x),f=x-i;return texture(tN,(i+f*f*(3.-2.*f)+.5)/64
 vec4 vd(vec3 x){vec3 i=floor(x),f=x-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);ivec3 I=ivec3(i);vec4 A=texelFetch(tN,I&63,0),B=texelFetch(tN,(I+ivec3(1,0,0))&63,0),D=B-A;
  vec2 y=vec2(1.-u.y,u.y),z=vec2(1.-u.z,u.z);vec4 w=vec4(y*z.x,y*z.y),M=A+D*u.x;
  return vec4(dot(M,w),d*vec3(dot(D,w),(M.y-M.x)*z.x+(M.w-M.z)*z.y,(M.z-M.x)*y.x+(M.w-M.y)*y.y));}
+float tri(float x){return abs(fract(x)-.5)-.25;}
+float crack(vec3 e,vec3 N,float r,float px,out float halo){ // jagged break where the plane through the mark cuts the bone; e = offset from the mark, N = along the bone
+ float g=clamp(r/30.,.25,1.),R=length(e)/r;vec3 A=normalize(cross(N,vec3(.31,.22,1.))),B=cross(N,A);vec2 u=vec2(dot(e,A),dot(e,B))/g;
+ float s=abs(dot(e,N)+g*(tri(u.x*.071+u.y*.018)*11.+tri(u.x*.043-u.y*.088+.3)*9.+tri(u.x*.23+u.y*.19)*3.4)),w=max((.18+.62*uSev)*(.35+.65*g),px*.75),f=(1.-smoothstep(.86,1.,R))*min(1.,uSev*3.);
+ halo=(1.-smoothstep(w,w+4.*g,s))*f;return (1.-smoothstep(w,w+max(px,.12),s))*f;}
 const mat3 RO=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // turns the noise lattice away from the body axes
 float brow(vec3 p,float far){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(max(fwidth(v),far*.045)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
 float line(float n,float w){float a=max(fwidth(n),1e-4);return (1.-smoothstep(w,w+a*1.5,abs(n-.5)))*min(1.,w*2.2/a);} // thin vessel-like line that fades instead of flickering
@@ -197,7 +204,9 @@ export function tissue(kind, cuts) {
             else cA=mix(cA,C*(.95+.1*m1),W*(.25+.65*uSev));}
         }
         #else
-        if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w<=0.)continue;float w=1.-smoothstep(.45,1.,(distance(vRest,k.xyz)/k.w)+(vn(vRest*.35)-.5)*.35);cA=mix(cA,uMc[i].rgb,w*.92*uSev);mkw=max(mkw,w*uSev);}
+        if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w<=0.)continue;
+          if(uMc[i].a>799.){if(t8.y>5.5&&t8.y<6.5){float hl,cr=crack(vRest-k.xyz,uMc[i].rgb,k.w,length(fwidth(vRest)),hl);cA=mix(cA,vec3(.42,.085,.06),hl*.55);cA=mix(cA,vec3(.022,.006,.005),cr);rgh+=.3*cr;}continue;}
+          float w=1.-smoothstep(.45,1.,(distance(vRest,k.xyz)/k.w)+(vn(vRest*.35)-.5)*.35);cA=mix(cA,uMc[i].rgb,w*.92*uSev);mkw=max(mkw,w*uSev);}
         #endif
         
         #if KIND==3
@@ -260,7 +269,7 @@ export function ghostMaterial() {
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
       vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=pow(f,3.)*g.a+g.a*.03;a=min(a+PF(0).w*.25,1.);
       if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=q.r*uFx.y;c=mix(c,mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*1.15,w);a=mix(a,.5+.3*(1.-f),w);}
-      if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=(1.-smoothstep(.3,1.,distance(vRest,k.xyz)/k.w))*uSev;c=mix(c,uMc[i].rgb,w);a=mix(a,.78,w);}
+      if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(uMc[i].a>799.)continue;float w=(1.-smoothstep(.3,1.,distance(vRest,k.xyz)/k.w))*uSev;c=mix(c,uMc[i].rgb,w);a=mix(a,.78,w);}
       if(PF(8).y>11.5&&PF(8).y<12.5){vec3 L=normalize(mat3(viewMatrix)*vec3(-.62,.75,1.1)),V=normalize(vV),N=normalize(mat3(viewMatrix)*(vRest-PF(4).xyz+vec3(0.,0.,6.5)));f=1.-abs(dot(N,V));a=pow(f,4.)*.5+.02;vec3 H=normalize(L+V);vec3 s=abs(H-N*dot(H,N)),u=normalize(cross(N,vec3(0.,1.,.01)));float gx=abs(dot(H-N*dot(H,N),u)),gy=length(s);float w=(1.-smoothstep(.07,.11,gx))*(1.-smoothstep(.09,.14,gy));c=mix(c,vec3(1.6),w);a=max(a*.6,w*.85);} // window reflected in the wet cornea
       if(PF(8).y>14.5&&PF(8).y<15.5){c=vec3(.004,.004,.005);a=.97;} // the lens seen through the iris is a black pupil
       vec3 e=flowGlow(t6.x,vAF.z,t5.w);c+=e;a=min(1.,a+max(e.r,e.b)*.6);
