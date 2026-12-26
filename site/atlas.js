@@ -1,8 +1,9 @@
 // Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.bin (meshopt-packed meshes).
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {Core, U} from './ydin.js';
+import {Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
+import * as nainen from './nainen.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -129,7 +130,7 @@ function region(c, x) { // c in mm, x = side of the body
 }
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 function build(p, D, buf) {
-  p.k2 = p.k_; core.fill(p, D, buf); p.mid = p.rc.clone().multiplyScalar(100); p.r = region(p.mid); dress(p);
+  p.k2 = p.k_; core.fill(p, D, buf); if (p.alt) nainen.keep(p, D, buf); p.mid = p.rc.clone().multiplyScalar(100); p.r ||= region(p.mid); dress(p);
   p.lab = p.n + (/^(Keuhkovaltimorunko|Alaonttolaskimo|Yläonttolaskimo|Porttilaskimo)/.test(p.n) ? '' : p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : ''); p.q = fold(p.lab + ' ' + p.l + (/calcane/i.test(p.l) && p.s === 'lig' ? ' akillesjänne achilles' : /Nivelkierukka|nivelkierukka/.test(p.n) ? ' polven kierukka meniski' : ''));
 }
 
@@ -152,6 +153,7 @@ const VIEWS = {
   verenkierto:['Verenkierto', p => ['heart','artery','vein'].includes(p.s)],
   hermosto:['Hermosto', p => ['nerve','nervep','sense'].includes(p.s) && p.en !== 'ear'],
 };
+if (nainen.on) {nainen.views(VIEWS); LOOKS.NAIS = 1; OWN.unshift(...nainen.OWN); SURF.unshift(...nainen.SURF);}
 const show = () => {hidden.clear(); faint.clear();};
 const st = p => hidden.has(p.k) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : mode[sysOf(p.s).k];
 const live = () => P.filter(p => p.m && st(p) === 2);
@@ -205,7 +207,7 @@ function layout() {
 
 /* ---------- framing ---------- */
 let fly = null;
-const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]};
+const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) DIR.lantionelimet = [1,.12,.3];
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
@@ -242,9 +244,10 @@ function hint(t) {$('hint').textContent = t || ''; $('hint').hidden = !t;}
 
 /* ---------- address: every view, part, movement and condition has its own link, and Back works ---------- */
 let routing = true, here = location.hash; const slug = s => s.replace(/[^A-Za-z0-9]+/g, '-'); // only plain #names survive in a shared link
-function link(h) {h = '#' + slug(h); if (routing || location.hash === h || h === '#' && !location.hash) return; here = h === '#' ? '' : h; try {location.hash = h;} catch {}}
+function link(h) {h = '#' + nainen.full(slug(h)); if (routing || location.hash === h || h === '#' && !location.hash) return; here = h === '#' ? '' : h; try {location.hash = h;} catch {}}
 function route() {
-  const h = location.hash.slice(1), i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), end = h.endsWith('-liitos'), id = i < 0 ? '' : h.slice(i + 1, end ? -7 : undefined); let p; routing = true; here = location.hash;
+  if (nainen.other(location.hash)) return location.reload();
+  const h = nainen.plain(location.hash.slice(1)), i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), end = h.endsWith('-liitos'), id = i < 0 ? '' : h.slice(i + 1, end ? -7 : undefined); let p; routing = true; here = location.hash;
   try {
     if (F.tabs.includes(k)) F.go(k, 0, F.realId(id));
     else {if (F.tab !== 'rakenne') F.go('rakenne'); if (k === 'osa' && (p = P.find(p => p.m && slug(p.id) === id))) isolate(p, end); else setView(h || 'koko', 1);}
@@ -307,7 +310,7 @@ function setView(k, quiet) {
   if (!VIEWS[k]) k = 'koko'; view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1);
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -359,7 +362,7 @@ function info() {
   h.textContent = p.n; la.className = 'la'; la.textContent = p.l; k.className = 'k';
   const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
   k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
-  e.append(x, h, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); F?.card?.(p, e);
+  e.append(x, h, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on) nainen.source(p, e, html); nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
   if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {F.go('rakenne'); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
   if (p.c3.length) a.append(button('Näytä liitokset', () => isolate(p, 1), 'p'));
@@ -490,11 +493,11 @@ function still() {
   size(); cam.position.set(9, 10, 40); ctl.target.set(0, 8.3, 0);
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
-    const [m, rig, mus, buried, D] = await Promise.all([json('osat'), json('luusto'), json('lihasmalli'), json('piilossa').catch(() => []), decoder()]);
+    const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]);
     P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length); core.start(); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
     // Each part appears as soon as its bytes are here. The bones come first, so that there is a skeleton to turn while the rest arrives.
     const load = async (c, g) => {
-      const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.o + p.b[0] + p.b[1] + p.b[2] + p.b[3]; let i = 0;
+      const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
       await stream(c.f, c.n, async (buf, have, n) => {
         done += n; $('loadb').style.transform = `scaleX(${Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); $('loadt').textContent = `Ladataan kehoa, ${(done/1e6).toLocaleString('fi', {maximumFractionDigits:1})} / ${(total/1e6).toLocaleString('fi', {maximumFractionDigits:1})} Mt`;
         while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (performance.now() - t > 14) {if (t - shade > Math.max(400, 8*heavy)) {shade = t; dirty = 1; shadowDirty = true;} await new Promise(r => setTimeout(r)); t = performance.now();}}
@@ -504,7 +507,8 @@ function still() {
     await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    F = await features({T, core, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint});
+    F = await features({T, core, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, nainen:nainen.on && nainen.conditions});
+    nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
     routing = false; if (!d.view && location.hash.length > 1) route();

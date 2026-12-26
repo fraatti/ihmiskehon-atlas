@@ -168,3 +168,15 @@ body[data-tab=kipu] #flip{display:flex}@media(min-width:1001px){#flip{left:calc(
 #labels b.ala{text-indent:var(--dx);padding-top:calc(var(--r) + 14px)}
 
 .kbars{display:grid;gap:10px;margin:6px 0 14px}.kbars>div{display:grid;grid-template-columns:1fr auto auto;gap:0 10px;align-items:baseline;font-size:15px}.kbars b{color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums}.kbars i{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}.kbars u{grid-column:1/-1;height:9px;margin-top:4px;text-decoration:none;background:linear-gradient(var(--hot),var(--hot)) 0 0/var(--a) 4px no-repeat,linear-gradient(#7f9795,#7f9795) 0 100%/var(--b) 3px no-repeat}
+/* Mies / Nainen */.sy[hidden]{display:none}.act .q{grid-column:1/-1}
+#keho{display:flex;padding:3px;margin:0 0 10px;border:1px solid var(--line);border-radius:25px;background:var(--panel)}#keho button{flex:1 0 auto;min-height:42px;padding:0 14px;border-radius:21px;color:var(--dim)}#keho [aria-pressed=true]{background:var(--ink);color:#0b2b2d;font-weight:600}
+#layers .puute{font-size:14px;line-height:1.4;color:var(--dim);margin:0 6px 10px}.puute button{display:inline;min-height:0;padding:4px 0;color:var(--hot);border-radius:4px;font-size:14px}
+body:not([data-tab=rakenne]) #keho{display:none}
+@media(max-width:1000px){#keho{position:fixed;right:16px;top:158px;margin:0;z-index:4}body.sheet #keho,body:has(:is(#info,#note):not([hidden])) #keho{display:none}}
+@media(max-width:640px){#keho{top:auto;right:10px;bottom:calc(118px + env(safe-area-inset-bottom))}#keho button{padding:0 14px;min-height:44px}}
+@media(max-height:500px) and (max-width:1000px){#keho{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:70px}}
+body:not([data-tab=vaivat]) .vain{display:none}
+#t-vaivat>.chips:first-child:has(button:only-child){display:none}
+.tehty{display:inline-block;font:500 12px/1.6 Figtree,sans-serif;padding:0 8px;border:1px solid var(--line);border-radius:10px;color:var(--dim);vertical-align:middle}
+.vert{margin:6px 0 12px;font-size:15px}.vert summary{cursor:pointer;min-height:36px;display:list-item;padding:7px 0;color:var(--hot)}.vert p{margin:0 0 3px}.vert .su{font-weight:600;margin-top:8px}.vert a{color:inherit;overflow-wrap:anywhere}
+@media(max-width:1000px){body[data-tab=rakenne]:has(#note:not([hidden])) #menu{display:none}}

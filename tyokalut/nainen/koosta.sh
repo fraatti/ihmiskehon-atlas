@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/453578437598/scratchpad/kat/nainen; python3 skriptit/nainen_koosta.py > data/koosta.log 2>&1; node skriptit/nainen_pakkaa.mjs ${1:-1} >> data/koosta.log 2>&1; echo valmis >> data/koosta.log

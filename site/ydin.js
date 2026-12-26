@@ -111,8 +111,9 @@ const vert = src => (HEAD + '\n' + src).replace('#include <batching_pars_vertex>
   .replace('#include <begin_vertex>', 'vec3 transformed=gP;').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(gP,1.);gl_Position=projectionMatrix*mvPosition;')
   .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(gP,1.);');
 
+export const LOOKS = {}; // extra shader defines; NAIS: the female body, whose face and hands are not where the painted details of the male skin are
 export function tissue(kind, cuts) {
-  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:kind}; if (cuts) m.defines.CUTS = 1;
+  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1;
   m.onBeforeCompile = s => {
     share(s); s.vertexShader = vert(s.vertexShader);
     s.fragmentShader = FHEAD + '\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
@@ -145,6 +146,7 @@ export function tissue(kind, cuts) {
           vec3 a=vec3(abs(vRest.x),vRest.yz);float hd=smoothstep(1405.,1440.,a.y);
           float mot=vn(vRest*.021+2.),blo=vn(vRest*.16+5.);
           cA=mix(cA,uB,clamp((1.-big)*.55+(blo-.5)*.35+(n1-.5)*.40*kf+(g2.x-.5)*.35*k2,0.,1.));
+          #ifndef NAIS
           float red=smoothstep(.5,.9,mot)*.25+(blo-.5)*.12; // blood shows through on cheeks, nose, ears, knees, hands and feet
           vec3 e=a-vec3(42.,1500.,166.);red+=.6*exp(-dot(e,e)/480.);e=a-vec3(0.,1499.,206.);red+=.75*exp(-dot(e,e)/190.);
           e=a-vec3(84.,415.,115.);red+=.55*exp(-dot(e,e)/1500.);red+=.45*smoothstep(800.,690.,a.y)*smoothstep(165.,200.,a.x)+.40*smoothstep(45.,8.,a.y);
@@ -155,6 +157,7 @@ export function tissue(kind, cuts) {
             {float bx=a.x-31.,by=a.y-(1549.5-bx*bx*.006),tp=1.-.55*smoothstep(0.,22.,bx),m=smoothstep(25.,17.,abs(bx))*step(140.,a.z)*step(abs(by),8.);if(m>0.){float s=brow(vRest,length(vViewPosition));m*=1.-smoothstep(1.6,5.2,abs(by)/tp+(1.-s)*1.6);cA=mix(cA,mix(vec3(.060,.034,.022),vec3(.30,.28,.25),clamp(uAge.z*.7,0.,1.)),m*(.42+.50*s));}} // hair roots under the eyebrow
             float ed=distance(a,vec3(28.6,1527.6,157.));float up=smoothstep(1525.,1530.,a.y);cA=mix(cA,vec3(.09,.055,.045),(1.-smoothstep(13.1,14.8+up*.8,ed+(n1-.5)*.8))*(.30+.6*up));}
           vec3 cc=vRest/27.,ci=floor(cc);float mr=h3(ci+9.);if(mr>.90){vec3 o=.25+.5*fract(mr*vec3(173.,391.,947.));float d=length((cc-ci-o)*27.);cA=mix(cA,vec3(.30,.16,.10),(1.-smoothstep(.5,1.1+fract(mr*61.)*1.3,d))*.62);} // a few moles
+          #endif
           rgh+=(n1-.5)*.10*kf+(big-.5)*.10;
           if(vEx<-.004){ // roots of the hair on the scalp, a thin down where it has gone
             float rt=-vEx,ed=smoothstep(.02,.36,rt+(blo-.5)*.12),ha=uAge.w>0.?smoothstep(-.30,.05,rt-.35-.65*uAge.w+(blo-.5)*.10):1.,gy=clamp(uAge.z,0.,1.);
