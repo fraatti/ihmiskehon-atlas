@@ -1,7 +1,7 @@
 // Movement and muscle-force model. Units: mm, degrees in the UI, radians inside. Axes: +x body left, -y front, +z up.
 // Joint axes, couplings, masses, muscle paths and strengths come from MyoSim (Apache-2.0), registered onto this body.
 export const G9 = 9.81;
-export const BACK = [0,22,1398]; // where a bar carried on the back presses on the trunk (rest pose, mm)
+export const BACK = [0,28,1360]; // where a bar carried on the back presses on the trunk (rest pose, mm)
 const M = { // 3x4 row-major affine helpers
   id: () => [1,0,0,0, 0,1,0,0, 0,0,1,0],
   mul(a, b) {const o = new Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r*4+c] = a[r*4]*b[c] + a[r*4+1]*b[4+c] + a[r*4+2]*b[8+c] + (c === 3 ? a[r*4+3] : 0); return o;},
@@ -26,7 +26,7 @@ export class Body {
   constructor(rig, mus) {
     // a positive toe angle lifts the toes, as in a heel raise; the source file has it the other way round
     this.g = rig.groups.map(g => /^toes/.test(g.n) ? {...g, j:g.j.map(j => ({...j, c:j.c.map(v => -v), z:-j.z}))} : g); this.ix = Object.fromEntries(this.g.map((g, i) => [g.n, i])); this.mus = mus; this.rest = {};
-    for (const k of Object.keys(DOF)) for (const s of MID.includes(k) ? [''] : ['R','L']) this.rest[k+s] = rig.rest[k] || 0;
+    for (const k of Object.keys(DOF)) for (const s of MID.includes(k) ? [''] : ['R','L']) this.rest[k+s] = rig.rest[k] || 0; this.rest.ote = null; // no grip
     this.q = {...this.rest}; const tot = this.g.reduce((a, g) => a + g.m, 0); this.g.forEach(g => {g.m *= 70/tot; g.j.forEach(j => {j.z = poly(j.c, this.rest[j.d]);});}); this.mass = 70;
     this.load = 0; this.at = 'hand'; this.root = M.id(); this.stand = true; this.balance = true; this.G = this.fk(this.q); this.prep();
   }
@@ -36,6 +36,8 @@ export class Body {
     const o = [], all = q;
     for (const g of this.g) {q = girdle && /^(clav|scap)/.test(g.n) ? girdle : all;
       let t = g.p < 0 ? this.root : o[g.p];
+      const own = all.ote?.[g.n]; if (own) { // a grip solved beforehand (ote.js): a finger bone gets its own angle, collar bone and thumb root an extra turn
+        if (own.t) t = M.mul(t, M.rot(own.x, own.t, g.j[0].p)); if (own.a !== undefined) {o.push(M.mul(t, M.rot(g.j[0].a, own.a, g.j[0].p))); continue;}}
       for (const j of g.j) {const v = poly(j.c, q[j.d]) - j.z; if (Math.abs(v) < 1e-7) continue; t = M.mul(t, j.t === 'r' ? M.rot(j.a, v, j.p) : [1,0,0,j.a[0]*v, 0,1,0,j.a[1]*v, 0,0,1,j.a[2]*v]);}
       o.push(t);
     } return o;

@@ -1,6 +1,7 @@
 // Everything that moves or explains: poses, measured movements, body functions, conditions, the pain map and the quiz.
 import {Body, DOF, MID, MAP, M} from './liike.js';
 import {MARKS} from './ydin.js';
+import {OTE, BAR, DISC, discs, hold, handle} from './ote.js';
 import {plot} from './kuvaaja.js';
 import {SYN, PLACES} from './haku.js';
 
@@ -48,9 +49,9 @@ export async function start(A) {
     Object.assign(body.q, body.rest); for (const k in manual) body.set(k, manual[k]); body.load = load; body.at = at; grab(body.q); body.stand = true; body.balance = true; body.plant(); show(body.fk(body.q)); A.wake(1);
     const near = null; asked = {q:{...body.q}, root:body.root, load, at, stand:true, on:body.on, near}; redo = 6; ask(asked);
   }
-  /* hands on the load: fingers close; with a bar on the back the arms take the one posture, solved from the joint limits, where both hands wrap the bar and the elbows point down */
-  const GRIP = {y:32, z:1388}, HOLD = {aE:28, aP:-63, aR:-80, eF:132, pS:1, wF:-45, wD:25};
-  function grab(q) {if (!(load > 0)) return; const back = at === 'back'; for (const s of back || at === 'hand' ? 'RL' : at.slice(-1)) {q['fF'+s] = back ? .82 : .88; if (back) for (const k in HOLD) q[k+s] = HOLD[k]*D;}}
+  /* hands on the load: the grip and the place of the bar come from ote.js, one set for the muscle surface and one for the skin */
+  const face = () => A.mode.iho === 2 ? 'skin' : 'muscle'; let faced = 'muscle';
+  function grab(q) {q.ote = null; if (!(load > 0)) return; const back = at === 'back'; hold(q, faced = face(), back || at === 'hand' ? 'RL' : at.slice(-1), back);}
   const frameAt = (c, x) => {const n = c.k.length, N = c.f; if (c.loop) x = ((x%N) + N)%N; x = clamp(x, 0, N-1); const i = Math.floor(x), j = c.loop ? (i+1)%N : Math.min(N-1, i+1), w = x-i, q = {...body.rest}; for (let k = 0; k < n; k++) q[c.k[k]] = (c.q[i*n+k]*(1-w) + c.q[j*n+k]*w)*D/10;
     const r = [0,1,2,3,4,5].map(k => c.r[i*6+k]*(1-w) + c.r[j*6+k]*w), th = Math.hypot(r[0], r[1], r[2])/1000, R = th < 1e-6 ? M.id() : M.rot([r[0]/th/1000, r[1]/th/1000, r[2]/th/1000], th, [0,0,0]); R[3] = r[3]; R[7] = r[4]; R[11] = r[5]; return {q, root:R};};
   const solveAsk = x => {const s = frameAt(clip, x), h = 3, vs = Math.max(speed, .05), nb = frameAt(clip, x-h), na = frameAt(clip, x+h); for (const f of [s, nb, na]) grab(f.q); return [s, {q:s.q, root:s.root, load, at:clip.id === 'maastaveto' ? 'bar' : at, stand:!clip.vesi, near:{before:nb, after:na, h:h/clip.fps0/vs, on:clip.vesi || clip.maassa ? [] : undefined}}];};
@@ -67,7 +68,7 @@ export async function start(A) {
     for (let i = 0; i < N; i++) {const s = frameAt(c, i/(N-1)*(c.f-1)); body.root = s.root; const G = body.fk(s.q), pv = M.pt(G[0], [0,-60,930]); p0 ||= pv; if (c.free) o = [p0[0] - pv[0], p0[1] - pv[1]];
       for (const p of B) for (let k = 0; k < 8; k++) put(M.pt(G[p.dom], [(k&1 ? p.rbox.max.x : p.rbox.min.x)*100, -(k&2 ? p.rbox.max.z : p.rbox.min.z)*100, (k&4 ? p.rbox.max.y : p.rbox.min.y)*100]), 0);
       const L = M.pt(G[body.ix.handL], body.palm.L), R = M.pt(G[body.ix.handR], body.palm.R); if (!c.vesi) {put(L, 1.3); put(R, 1.3);}
-      if (long) {const m = at === 'back' ? M.pt(G[body.ix.chest], [0, GRIP.y, GRIP.z]) : L.map((x, k) => (x + R[k])/2), a = at === 'back' ? M.pt(G[body.ix.chest], [100, GRIP.y, GRIP.z]).map((x, k) => x - m[k]) : L.map((x, k) => x - R[k]), l = Math.hypot(...a); for (const e of [-1, 1]) {put(m.map((x, k) => x + a[k]/l*e*1060), .2); put(m.map((x, k) => x + a[k]/l*e*790), 2.25);}}}
+      if (long) {const [by, bz] = OTE[faced].back.bar, m = at === 'back' ? M.pt(G[body.ix.chest], [0, by, bz]) : L.map((x, k) => (x + R[k])/2), a = at === 'back' ? M.pt(G[body.ix.chest], [100, by, bz]).map((x, k) => x - m[k]) : L.map((x, k) => x - R[k]), l = Math.hypot(...a); for (const e of [-1, 1]) {put(m.map((x, k) => x + a[k]/l*e*1060), .2); put(m.map((x, k) => x + a[k]/l*e*790), 2.25);}}}
     body.root = r0; return room = {pts:S, at:new T.Vector3(), box:b, rbox:0, to:new T.Vector3(), dom:0};
   }
   let pel = null; function follow() {const G = body.fk(body.q)[0], p = new T.Vector3(...zup(M.pt(G, [0, -60, 930]))).multiplyScalar(.01); p.y = 0; if (pel) {const d = p.clone().sub(pel); if (d.length() < 6) {cam.position.add(d); ctl.target.add(d); A.slide(d); if (room) {room.box.translate(d); room.at.add(d);}}} pel = p;}
@@ -78,14 +79,17 @@ export async function start(A) {
   }
   function gym() { // barbell and dumbbells
     const g = new T.Group(), steel = new T.MeshStandardMaterial({color:'#cfd6d6', metalness:.95, roughness:.22}), iron = new T.MeshStandardMaterial({color:'#15191b', metalness:.4, roughness:.5}), cyl = (r, l, m) => {const c = new T.Mesh(new T.CylinderGeometry(r, r, l, 40), m); c.castShadow = c.receiveShadow = true; return c;};
-    const long = new T.Group(); long.add(cyl(.14, 21, steel)); for (const s of [-1, 1]) for (const [r, w, y] of [[2.25, .45, 7.3], [1.6, .35, 7.75]]) {const c = cyl(r, w, iron); c.position.y = s*y; long.add(c);}
-    const db = [0, 1].map(() => {const d = new T.Group(); d.add(cyl(.15, 1.7, steel)); for (const s of [-1, 1]) {const c = cyl(.62, .75, iron); c.position.y = s*1.05; d.add(c);} return d;}); g.add(long, ...db); g.visible = false; A.scene.add(g);
-    const up = new T.Vector3(0,1,0), w = (G, i, p) => new T.Vector3(...zup(M.pt(G[i], p))).multiplyScalar(.01), kn = s => {const J = d => body.g[body.ix[d+'a'+s]].j[0].p; return {a:J('d2'), b:J('d5')};}, K = {L:kn('L'), R:kn('R')};
-    const grip = (G, s) => {const i = body.ix['hand'+s], a = w(G, i, K[s].a), b = w(G, i, K[s].b), wr = w(G, i, [246*(s === 'L' ? 1 : -1), -115, 815]), c = a.clone().add(b).multiplyScalar(.5), ax = a.clone().sub(b).normalize(), f = c.clone().sub(wr).normalize(), pn = new T.Vector3().crossVectors(f, ax).multiplyScalar(s === 'L' ? 1 : -1).normalize(); return {p:c.addScaledVector(f, -.10).addScaledVector(pn, .21), ax};};
+    // Olympic bar: 28 mm shaft, 1310 mm between the collars, 50 mm sleeves, and bumper discs that add up to the chosen weight
+    const long = new T.Group(), prof = new T.LatheGeometry([[.12,-.36],[.30,-.36],[.33,-.30],[.80,-.30],[.84,-.5],[.985,-.5],[1,-.42],[1,.42],[.985,.5],[.84,.5],[.80,.30],[.33,.30],[.30,.36],[.12,.36]].map(([x, y]) => new T.Vector2(x, y)), 64), plates = []; let set = -1; long.add(cyl(BAR.r*.01, BAR.collar*.02, steel));
+    for (const s of [-1, 1]) {const sl = cyl(BAR.sleeve*.01, (BAR.end - BAR.collar)*.01, steel), co = cyl(.37, .3, steel); sl.position.y = s*(BAR.end + BAR.collar)*.005; co.position.y = s*(BAR.collar + 15)*.01; long.add(sl, co);}
+    const rack = kg => {if (kg === set) return; set = kg; let i = 0, y = BAR.collar + 31; for (const k of discs(kg)) {const [r, w] = DISC[k]; for (const s of [-1, 1]) {const m = plates[i] ||= long.add(new T.Mesh(prof, iron)).children.at(-1); i++; m.castShadow = m.receiveShadow = m.visible = true; m.scale.set(r*.01, w*.01, r*.01); m.position.y = s*(y + w/2)*.01;} y += w + 1;} for (; i < plates.length; i++) plates[i].visible = false;};
+    const db = [0, 1].map(() => {const d = new T.Group(); d.add(cyl(BAR.r*.01, 1.7, steel)); for (const s of [-1, 1]) {const c = cyl(.62, .75, iron); c.position.y = s*1.05; d.add(c);} return d;}); g.add(long, ...db); g.visible = false; A.scene.add(g);
+    const up = new T.Vector3(0,1,0), w = (G, i, p) => new T.Vector3(...zup(M.pt(G[i], p))).multiplyScalar(.01);
+    const grip = (G, s) => {const i = body.ix['hand'+s], h = handle(faced, s, at === 'back'), p = w(G, i, h.p); return {p, ax:w(G, i, h.p.map((v, k) => v + 100*h.ax[k])).sub(p).normalize()};};
     const put = (o, p, ax) => {o.position.copy(p); o.quaternion.setFromUnitVectors(up, ax);};
     return {g, hide() {g.visible = false;}, place(G) {
-      g.visible = load > 0 && !!posed; if (!g.visible) return; const back = at === 'back', two = back || at === 'hand' && (clip?.id === 'maastaveto' || !clip && load >= 20); long.visible = two; const L = back ? null : grip(G, 'L'), R = back ? null : grip(G, 'R');
-      if (back) {const c = body.ix.chest; put(long, w(G, c, [0, GRIP.y, GRIP.z]), w(G, c, [100,40,1392]).sub(w(G, c, [-100,40,1392])).normalize());} else if (two) put(long, L.p.clone().add(R.p).multiplyScalar(.5), L.p.clone().sub(R.p).normalize());
+      g.visible = load > 0 && !!posed; if (!g.visible) return; const back = at === 'back', two = back || at === 'hand' && (clip?.id === 'maastaveto' || !clip && load >= 20); long.visible = two; if (two) rack(load); else for (const d of db) for (const h of d.children.slice(1)) h.scale.setScalar(clamp(Math.cbrt(load/(at === 'hand' ? 2 : 1)/13), .6, 1.1)); /* iron heads of 13 kg are drawn at size 1 */ const L = back ? null : grip(G, 'L'), R = back ? null : grip(G, 'R');
+      if (back) {const c = body.ix.chest; const [y, z] = OTE[faced].back.bar; put(long, w(G, c, [0, y, z]), w(G, c, [100, y, z]).sub(w(G, c, [-100, y, z])).normalize());} else if (two) put(long, L.p.clone().add(R.p).multiplyScalar(.5), L.p.clone().sub(R.p).normalize());
       db[0].visible = !two && at !== 'handR'; db[1].visible = !two && at !== 'handL'; if (!two) {put(db[0], L.p, L.ax); put(db[1], R.p, R.ax);} }};
   }
 
@@ -168,6 +172,7 @@ export async function start(A) {
     let act = 0; facing(); const run = F.playing; // 1: the picture changes, 2: shapes move, so the shadows do too
     if (run) wall += dt*speed;
     if (clip && run) {t += dt*speed; const T_ = clip.f/clip.fps0; if (t >= T_) t = clip.loop ? t%T_ : 0; const s = now - solveAt > 90; if (s) solveAt = now; poseClip(s); act = 2; $('scrub').value = t/T_; pct($('scrub'));}
+    if (posed && load > 0 && faced !== face()) {if (clip) {if (!run) poseClip(false);} else dirtyPose = true;} // skin was put on or taken off: the grip follows the visible surface
     if (dirtyPose) {dirtyPose = false; posePlain(); act = 2;}
     if (posed || want) act = swell(dt) ? 2 : act;
     if (agePlay && demo?.age && !drag) {if (age < 85) {setAge(Math.min(85, age + dt*6)); act = 2;} else agePlay = 0;}
