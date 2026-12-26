@@ -59,7 +59,7 @@ export function tabs(F, {button, html, names, select}) { // the other tabs need 
   };
   const mark = k => [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   for (const b of $('modes').children) {const k = b.dataset.k, f = b.onclick; b.onclick = OPEN.includes(k) ? () => {$('note').hidden = true; mark(k); f();} : () => ask(k);}
-  F.finds = F.finds.filter(o => o.l === 'Sairaus'); F.tabs = ['vaivat']; $('t-vaivat').before(Object.assign(html('p'), {className:'k vain', textContent:'Näissä sairauksissa on naisen elimet. Muut sairaudet ja vammat löytyvät miehen mallista.'})); return ask;
+  F.finds = F.finds.filter(o => o.l === 'Sairaus'); F.tabs = ['vaivat']; $('t-vaivat').before(Object.assign(html('p'), {className:'k vain', textContent:'Nämä sairaudet voi näyttää naisen mallissa. Muut sairaudet ja vammat löytyvät miehen mallista.'})); return ask;
 }
 export function panel({button, html}) { // the switch on top of the layers panel
   const g = html('div'); g.id = 'keho'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Keho');
@@ -72,10 +72,10 @@ let man = null;
 export function compared(p, e, html) { // a part's shape against published measurements; works for either body, wherever the part record has `vertailu`
   const L = [p.vertailu || []].flat(); if (!L.length && !p.mo) return;
   const d = html('details'), s = html('summary'), put = (t, c, to = d) => {const x = html('p'); x.textContent = t; if (c) x.className = c; to.append(x); return x;}, val = v => v == null ? '' : typeof v === 'number' ? v.toLocaleString('fi', {maximumFractionDigits:2}) : Array.isArray(v) ? v.map(val).join('–') : String(v);
-  d.className = 'vert'; s.textContent = 'Vertailu mitattuun'; d.append(s); if (!L.length) put('Ei viitettä.', 'k');
+  d.className = 'vert'; s.textContent = 'Vertailu mitattuun'; d.append(s); if (!L.length) put('Vertailuarvoa ei löytynyt.', 'k');
   for (const o of L) {
     put(o.suure || 'Mitta', 'su'); if (val(o.malli_arvo)) put('Mallissa: ' + val(o.malli_arvo)); const ref = val(o.viite_arvo), span = val(o.viite_vaihtelu);
-    put(ref || span ? 'Mitattu: ' + [ref, span && (ref ? `(${/^[\d−-]/.test(span) ? 'vaihtelu ' : ''}${span})` : span)].filter(Boolean).join(' ') + (o.ryhma ? `, ${val(o.ryhma)}` : '') : 'Ei viitettä.'); if (o.tulos) put(val(o.tulos));
+    put(ref || span ? 'Mitattu: ' + [ref, span && (ref ? `(${/^[\d−-]/.test(span) ? 'vaihtelu ' : ''}${span})` : span)].filter(Boolean).join(' ') + (o.ryhma ? `, ${val(o.ryhma)}` : '') : 'Vertailuarvoa ei löytynyt.'); if (o.tulos) put(val(o.tulos));
     for (const q of [o.src || []].flat()) {const t = typeof q === 'string' ? q : q.t || q.u || '', u = (typeof q === 'string' ? q : q.u || '').match(/https?:\/\/[^\s,;)]+/)?.[0] || (/\b10\.\d{4,}\/[^\s,;)]+/.exec(t) ? 'https://doi.org/' + /\b10\.\d{4,}\/[^\s,;)]+/.exec(t)[0] : ''), x = put('Lähde: ', 'k'); if (/^https:/.test(u)) {const a = html('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.replace(u, '').trim().replace(/[,:;(]+$/, '') || u.replace('https://', ''); x.append(a);} else x.append(t);}
   }
   e.append(d);
@@ -87,7 +87,7 @@ export function about(m, html) { // the honest part: whose anatomy this is and w
   const p = t => {const e = html('p'); e.textContent = t; box.append(e); return e;}, h = t => {const e = html('h3'); e.textContent = t; box.append(e);}, list = L => {const u = html('ul'); u.className = 'lic'; for (const t of L) {const l = html('li'), [, a, url] = t.match(/^(.*?)\s*(https:\S+)?$/s); l.textContent = a; if (url) {const k = html('a'); k.href = url; k.textContent = url.replace('https://', ''); l.append(' ', k);} u.append(l);} box.append(u);};
   p(m.alku || 'Kaikki osat perustuvat naisten kuvantamis- ja leikeaineistoihin. Mitään ei ole venytetty miehen osista eikä veistetty mielikuvan mukaan.'); if (m.tarkkuus) p(m.tarkkuus); {const k = m.parts.filter(p => p.mo === 'mitoista').length; if (k) p(`Osista ${k} on mallinnettu julkaistuista mitoista, koska niitä ei saanut hänen kuvistaan. Niiden nimen perässä lukee ”mallinnettu”.`);} if (m.parts.some(p => p.alt)) p('Makuulla painunut selkäpuoli on oikaistu arvioimalla. Kuvattu muoto näkyy valinnalla ”Kuvattu makuulla”.'); p('Malli on opetuskäyttöön, ei diagnoosiin tai hoidon suunnitteluun.');
   if (m.puuttuu?.length) {h('Naiskehosta puuttuu vielä'); list(m.puuttuu.map(t => t[0].toUpperCase() + t.slice(1))); p('Näitä ei erottunut hänen kuvistaan luotettavasti, eikä oikeasta naisesta tehtyä avointa mallia löytynyt. Miehen osia ei käytetty paikkana.');}
-  if (m.src?.length) {h('Osien alkuperä'); list(m.src.filter(Boolean));}
+  if (m.src?.length) {h('Osien alkuperä'); list([...new Set(m.src.filter(Boolean))]);}
   if (m.lic?.length) {h('Aineistot ja lisenssit'); list(m.lic);}
   p('Tämä muokattu malli jaetaan lisenssillä CC BY-SA 4.0.');
   const n = html('p'); n.className = 'puute'; n.textContent = [m.lyhyt, m.paa?.length ? 'Naiskehosta puuttuu vielä muun muassa ' + (m.paa.length > 1 ? m.paa.slice(0, -1).join(', ') + ' ja ' : '') + m.paa.at(-1) + '.' : ''].filter(Boolean).join(' '); if (n.textContent) {const b = html('button'); b.type = 'button'; b.textContent = 'Lue lisää'; b.onclick = () => {box.open = true; box.scrollIntoView({block:'start'});}; n.append(' ', b); $('t-rakenne').querySelector('#sys').before(n);}
