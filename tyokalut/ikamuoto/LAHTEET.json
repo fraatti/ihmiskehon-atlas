@@ -1,0 +1,42 @@
+[
+ {
+  "t": "MakeHuman/MPFB2 base mesh ja kohteet (young/old male), Anny-paketista",
+  "u": "https://github.com/naver/anny",
+  "lisenssi": "Data CC0 1.0 Universal (src/anny/data/mpfb2/LICENSE.md); koodi Apache-2.0"
+ },
+ {
+  "t": "MakeHuman, assets",
+  "u": "https://github.com/makehumancommunity/makehuman",
+  "lisenssi": "CC0 1.0 Universal (LICENSE.ASSETS.md)"
+ },
+ {
+  "t": "NHANES 1999-2006, Patel ym. koottu aineisto: reisi, pohje, vyötärö",
+  "u": "https://github.com/chiragjp/nhanes_scidata",
+  "lisenssi": "NHANES on Yhdysvaltain liittovaltion julkinen aineisto; koosterepossa ei lisenssitiedostoa"
+ },
+ {
+  "t": "Fryar ym. 2021, Anthropometric Reference Data 2015-2018, Vital Health Stat 3(46): olkavarsi, vyötärö",
+  "u": "https://pubmed.ncbi.nlm.nih.gov/33541517/",
+  "lisenssi": "Public domain (\"All material appearing in this report is in the public domain\")"
+ },
+ {
+  "t": "NHANES 2013-2023 mittaustiedostot (peilattu): lantio, olkavarsi, vyötärö",
+  "u": "https://github.com/dkettchen/trans_standard_sizing",
+  "lisenssi": "NHANES on Yhdysvaltain liittovaltion julkinen aineisto"
+ },
+ {
+  "t": "Three-dimensional analysis of modeled facial aging and sexual dimorphism, Sci Rep 2022, taulukko 3",
+  "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9759541/",
+  "lisenssi": "CC BY 4.0"
+ },
+ {
+  "t": "Niemitz ym. 2007, Human ears grow throughout the entire lifetime (tiivistelmä)",
+  "u": "https://pubmed.ncbi.nlm.nih.gov/18196763/",
+  "lisenssi": "Vain mittaluvut käytetty"
+ },
+ {
+  "t": "Norwood 1975, Male pattern baldness: classification and incidence",
+  "u": "https://pubmed.ncbi.nlm.nih.gov/1188424/",
+  "lisenssi": "Vain luokittelun järjestys käytetty"
+ }
+]
