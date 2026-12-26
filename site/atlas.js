@@ -130,7 +130,7 @@ function region(c, x) { // c in mm, x = side of the body
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 function build(p, D, buf) {
   p.k2 = p.k_; core.fill(p, D, buf); p.mid = p.rc.clone().multiplyScalar(100); p.r = region(p.mid); dress(p);
-  p.lab = p.n + (p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : ''); p.q = fold(p.lab + ' ' + p.l + (/calcane/i.test(p.l) && p.s === 'lig' ? ' akillesjänne achilles' : /Nivelkierukka|nivelkierukka/.test(p.n) ? ' polven kierukka meniski' : ''));
+  p.lab = p.n + (/^(Keuhkovaltimorunko|Alaonttolaskimo|Yläonttolaskimo|Porttilaskimo)/.test(p.n) ? '' : p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : ''); p.q = fold(p.lab + ' ' + p.l + (/calcane/i.test(p.l) && p.s === 'lig' ? ' akillesjänne achilles' : /Nivelkierukka|nivelkierukka/.test(p.n) ? ' polven kierukka meniski' : ''));
 }
 
 /* ---------- views ---------- */
@@ -281,7 +281,7 @@ function labels() {
   shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [];
   pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
     const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); let o = m.n; if (keep.some(k => Math.abs(k[1]-y) < 20 && Math.abs(k[0]-x) < 160)) o = ''; else if (o) keep.push([x, y]);
-    o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', x + o.length*7.5 + 40 > innerWidth - q.r); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
+    o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; {const w = o.length*7.5, right = x + w + 40 <= innerWidth - q.r, left = x - r - 8 - w > 6; e.classList.toggle('vas', !right && left); e.classList.toggle('ala', !right && !left); e.style.setProperty('--dx', Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x)) + 'px');} e.style.transform = `translate(${x|0}px,${y|0}px)`;});
   for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
   const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([x, y]) => [x - 20, y - 14, x + 170, y + 14]);
   if (names && ready) {
@@ -357,7 +357,7 @@ function info() {
   const h = html('h2'), la = html('p'), k = html('p'), x = button('×', () => select(null), 'x'); x.setAttribute('aria-label', 'Sulje');
   h.textContent = p.n; la.className = 'la'; la.textContent = p.l; k.className = 'k';
   const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
-  k.textContent = [sysOf(p.s).n, p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
+  k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
   e.append(x, h, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
   if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {F.go('rakenne'); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
