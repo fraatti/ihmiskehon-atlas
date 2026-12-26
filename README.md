@@ -1,6 +1,6 @@
 # Ihmiskehon atlas
 
-Suomenkielinen kolmiulotteinen anatomian atlas selaimeen. Miehen ja naisen keho, joiden rakenteet voi räjäyttää, leikata ja eristää. Miehen mallissa on yli 1 200 rakennetta. Sen raajoja voi liikuttaa, ja lihasten kuormitus lasketaan liikkeen aikana. Mukana on mitattuja liikkeitä, elintoimintoja, vammoja ja murtumia, sairauksia, syöpiä, kiellettyjen aineiden vaikutuksia, ihon rakenne, ikääntyminen, kipukartta ja visa.
+Suomenkielinen kolmiulotteinen anatomian atlas selaimeen. Miehen ja naisen keho, joiden rakenteet voi räjäyttää, leikata ja eristää. Miehen mallissa on lähes 1 300 rakennetta. Sen raajoja voi liikuttaa, ja lihasten kuormitus lasketaan liikkeen aikana. Mukana on mitattuja liikkeitä, elintoimintoja, vammoja ja murtumia, sairauksia, syöpiä, kiellettyjen aineiden vaikutuksia, ihon rakenne, ikääntyminen, kipukartta ja visa.
 
 Naisen malli perustuu yhden 59-vuotiaan naisen kuviin (Visible Human Female). Mitään ei ole otettu miehen mallista.
 
