@@ -371,7 +371,7 @@ function ui() {
 function info() {
   const e = $('info'), p = sel; e.hidden = !p; if (!p) return; e.replaceChildren(); e.scrollTop = 0;
   const h = html('h2'), la = html('p'), k = html('p'), x = button('×', () => select(null), 'x'); x.setAttribute('aria-label', 'Sulje');
-  h.textContent = p.n; la.className = 'la'; la.textContent = p.l; k.className = 'k';
+  h.textContent = p.n; h.className = /[^\s-]{21}/.test(p.n) ? 'pit2' : /[^\s-]{16}/.test(p.n) ? 'pit' : ''; la.className = 'la'; la.textContent = p.l; k.className = 'k';
   const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
   k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
   const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on) nainen.source(p, e, html); nainen.compared(p, e, html); F?.card?.(p, e);

@@ -2,6 +2,11 @@
 
 - **BodyParts3D**, © The Database Center for Life Science, CC BY-SA 2.1 Japan. https://lifesciencedb.jp/bp3d/
 - **Anatomo** (BodyParts3D 4.0, Open3DModel, Z-Anatomy), CC BY-SA 4.0. https://github.com/AnatomoOrg/anatomo-models
+- **Z-Anatomy**, suonten, hermojen ja imusolmukkeiden kulku, CC BY-SA 4.0. https://github.com/Z-Anatomy
+- **Visible Human Female**, U.S. National Library of Medicine. Courtesy of the U.S. National Library of Medicine. Aineisto ei välttämättä ole uusin versio, eikä NLM ole hyväksynyt tätä työtä. https://www.nlm.nih.gov/research/visible/visible_human.html
+- **VHP-WholeBody-Volumes** (Fedorov, Imaging Data Commons), CC BY 4.0. https://doi.org/10.5281/zenodo.24544425
+- **Andreassen ym. 2023**, University of Denver, naisen luut ja lihakset, CC BY 4.0, kevennetty ja siirretty. https://doi.org/10.1038/s41597-022-01905-2, aineisto https://doi.org/10.56902/COB.vh.2022.0
+- **HuBMAP Human Reference Atlas**, naisen elimiä, CC BY 4.0, siirretty. https://humanatlas.io
 - **MyoSim**, Apache-2.0. https://github.com/MyoHub/myo_sim
 - **OpenSim-mallit** ja kävely- ja juoksuaineistot. https://github.com/opensim-org/opensim-models
 - **OpenCap**, Apache-2.0. https://github.com/stanfordnmbl/opencap-processing

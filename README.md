@@ -1,6 +1,8 @@
 # Ihmiskehon atlas
 
-Suomenkielinen kolmiulotteinen anatomian atlas selaimeen. Yli 1 200 rakennetta, jotka voi räjäyttää, leikata ja eristää. Raajoja voi liikuttaa, ja lihasten kuormitus lasketaan liikkeen aikana. Mukana on mitattuja liikkeitä, elintoimintoja, urheiluvammoja, sairauksia, ihon rakenne, ikääntyminen, kipukartta ja visa.
+Suomenkielinen kolmiulotteinen anatomian atlas selaimeen. Miehen ja naisen keho, joiden rakenteet voi räjäyttää, leikata ja eristää. Miehen mallissa on yli 1 200 rakennetta. Sen raajoja voi liikuttaa, ja lihasten kuormitus lasketaan liikkeen aikana. Mukana on mitattuja liikkeitä, elintoimintoja, vammoja ja murtumia, sairauksia, syöpiä, kiellettyjen aineiden vaikutuksia, ihon rakenne, ikääntyminen, kipukartta ja visa.
+
+Naisen malli perustuu yhden 59-vuotiaan naisen kuviin (Visible Human Female). Mitään ei ole otettu miehen mallista.
 
 Opetuskäyttöön, ei diagnoosiin.
 
@@ -20,6 +22,9 @@ npx serve site
 | `site/ydin.js` | piirto: varjostimet, luurangon taivutus, aineiston purku |
 | `site/toiminnot.js` | liike, elintoiminnot, vammat, kipu, ikääntyminen, visa |
 | `site/liike.js` | tuki- ja liikuntaelinmalli ja lihasvoimien ratkaisu |
+| `site/ote.js` | käsien ote ja tangon paikka |
+| `site/nainen.js` | naisen malli, sen lähteet ja vertailu mittauksiin |
+| `site/haku.js` | haun arkisanat |
 | `site/laskuri.js` | ratkaisun ajo taustasäikeessä |
 | `site/ihopala.js` | ihon leikkausmalli |
 | `site/kuvaaja.js` | mittauskäyrät |
@@ -31,7 +36,9 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 ## Mitattua ja mallinnettua
 
 - Mitatuiksi merkityt liikkeet on tallennettu ihmisiltä ja sovitettu tähän kehoon.
-- Lihasten kuormitus on laskettu arvio, ei mittaus.
+- Lihasten kuormitus on laskettu arvio, ei mittaus. Laskentaa on sovitettu julkaistuihin lihassähkömittauksiin (`site/data/emg.json`).
+- Mitoista rakennetut osat on merkitty sanalla "mallinnettu". Niiden mitat on verrattu julkaistuihin mittauksiin, ja myös poikkeamat näkyvät sivulla.
+- Naisen selkä on kuvattu makuulla. Oikaistu muoto on laskettu, ja alkuperäisen saa näkyviin kytkimestä.
 - Ruoansulatuksen ajat ja virtsan määrät ovat julkaistuista mittauksista. Lukujen välissä liike on piirretty tasaisena.
 - Rypyt, harmaantumisen eteneminen, ryhti ja vaivojen kuvat ovat havainnollistuksia.
 
