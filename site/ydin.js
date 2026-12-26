@@ -47,7 +47,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   if(t6.x>9.5&&uAge.x>0.){float hd=smoothstep(1400.,1450.,q.y),ws=smoothstep(770.,1000.,q.y)*(1.-smoothstep(1080.,1290.,q.y))*(1.-smoothstep(150.,175.,abs(q.x)));p+=zup(sg(fb.xyz))*127.*uAge2.y*mix(mix(uAgeW.x,uAgeW.y,ws),uAge.x,hd);} // limbs, waist and head follow their own measured curves
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
-  if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){p+=n*mod(uMc[i].w,100.)*w*uSev;mk=max(mk,w);}}
+  if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
 }
 centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
 void body(out vec3 P,out vec3 N){

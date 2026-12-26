@@ -127,9 +127,10 @@ function region(c, x) { // c in mm, x = side of the body
   if (y < 68 && a > 30) return 'jalkatera'; if (y < 815 && a > 165) return 'kasi'; if (a > 143 && y < 1365) return 'kasivarsi';
   if (y < 800 && a > 25) return 'jalka'; if (y < 965) return 'lantio'; if (y < 1165) return 'vatsa'; if (y < 1372) return 'rinta'; return y < 1462 ? 'kaula' : 'paa';
 }
+const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 function build(p, D, buf) {
   p.k2 = p.k_; core.fill(p, D, buf); p.mid = p.rc.clone().multiplyScalar(100); p.r = region(p.mid); dress(p);
-  p.lab = p.n + (p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : ''); p.q = (p.lab + ' ' + p.l).toLowerCase();
+  p.lab = p.n + (p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : ''); p.q = fold(p.lab + ' ' + p.l + (/calcane/i.test(p.l) && p.s === 'lig' ? ' akillesjänne achilles' : /Nivelkierukka|nivelkierukka/.test(p.n) ? ' polven kierukka meniski' : ''));
 }
 
 /* ---------- views ---------- */
@@ -142,7 +143,7 @@ const VIEWS = {
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
   sydan:['Sydän', heartish],
   vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aorta|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
-  lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en)],
+  lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäkkeen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
   polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && /^(Eturisti|Takaristi|Polv|Sisempi nivelk|Ulompi nivelk)/.test(p.n)],
@@ -158,7 +159,7 @@ const live = () => P.filter(p => p.m && st(p) === 2);
 function apply() { // recompute the exploded layout after a visibility change
   for (const y of SYS) if (scope) dis[y.k].value = 0;
   for (const p of P) if (p.m && /^Mykiö/.test(p.n)) {const i = P.find(q => q.m && /^Värikalvo/.test(q.n) && q.rc.x*p.rc.x > 0); core.set1(p, 8, 1, i && st(i) === 2 ? 15 : 13);}
-  layout(); ui(); wake(1);
+  layout(); ui(); if (plane) cutAt(); if (ready) $('ex').disabled = live().length < 2; wake(1);
 }
 const surface = p => p.out ??= p.s === 'skin' || p.en === 'ear' || /^(Värikalvo|Kovakalvo \(s|Sarveiskalvo|Mykiö|Huulet)/.test(p.n) || p.s === 'uro' && p.rbox.max.y < 8.2;
 const fading = p => !scope && mode[sysOf(p.s).k] === 0 && dis[sysOf(p.s).k].value > 0 && dis[sysOf(p.s).k].value < 1 && !hidden.has(p.k) && !calm;
@@ -273,34 +274,43 @@ function drawLines() {
 
 /* ---------- labels ---------- */
 const pool = []; let room = null, roomAt = 0; const roomy = () => {const t = performance.now(); if (!room || t - roomAt > 250) {room = pads(); roomAt = t;} return room;}; // reading the page layout every frame is slow
+let shown = []; // names on screen; once the picture rests, those whose part is hidden behind another are taken off one by one
+function seenLabel(i) {const o = shown[i]; if (!o || o.e.hidden || o.p === sel || F?.tab !== 'rakenne') return; const h = core.pick(cam, o.x, o.y, p => st(p) === 2); if (h?.p && h.p !== o.p) o.e.hidden = true;}
+const pinE = []; // rings on the affected spots of the open condition
 function labels() {
-  const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = [];
+  shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [];
+  pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
+    const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); let o = m.n; if (keep.some(k => Math.abs(k[1]-y) < 20 && Math.abs(k[0]-x) < 160)) o = ''; else if (o) keep.push([x, y]);
+    if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', x + o.length*7.5 + 40 > innerWidth - q.r); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
+  for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
+  const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([x, y]) => [x - 20, y - 14, x + 170, y + 14]);
   if (names && ready) {
     const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .6) && !F?.quiet;
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
-    const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 14 : 34;
+    const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : 22;
     const c = L.map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth; v.copy(p.c).add(p.off).project(cam); return {p, x:(v.x+1)/2*w, y:(1-v.y)/2*h, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
-      .filter(o => o.z < 1 && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05)(o.p)).sort((a,b) => b.s - a.s);
+      .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05)(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
       if (n >= limit) break; const tw = o.p.lab.length*6.7 + 6, x = Math.min(o.x + 10, w - q.r - tw), r = [x, o.y - 9, x + tw, o.y + 9];
       if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) continue; used.push(r);
       const e = pool[n] || (pool[n] = box.appendChild(html('span'))); if (e.textContent !== o.p.lab) e.textContent = o.p.lab;
-      e.style.transform = `translate(${x|0}px,${r[1]|0}px)`; e.style.color = o.p === sel ? '#ffd9a8' : ''; e.hidden = false; n++;
+      e.style.transform = `translate(${x|0}px,${r[1]|0}px)`; e.style.color = o.p === sel ? '#ffd9a8' : ''; e.hidden = false; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++;
     }
   }
   for (; n < pool.length; n++) pool[n].hidden = true;
 }
 
 /* ---------- actions ---------- */
+const CUTDIR = {pysty:[1,.1,.35], etu:[.2,.1,1], poikki:[.2,1,.6]}; // look at the cut face
 function setView(k, quiet) {
   if (!VIEWS[k]) k = 'koko'; view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1);
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
-  if (!quiet) hint(); setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); frame(live(), DIR[k] || DIR.koko);
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
-  const had = !!sel; sel = p; if (!p) joint = false; info(); if (p) $('say').textContent = p.lab; if (!quiet) {ui(); if (had !== !!p && innerWidth <= 700) nudge();} wake();
+  const had = !!sel; sel = p; if (!p) joint = false; info(); if (p) $('say').textContent = p.lab; if (!quiet) {ui(); if (had !== !!p && innerWidth <= 1250) nudge();} wake();
 }
 function setEx(v) {ex = +v; if (ex && stale) layout(); $('ex').value = ex; $('ex').style.setProperty('--p', ex*100 + '%'); wake(1);}
 function isolate(p, withN) {
@@ -331,12 +341,12 @@ const WORD = {2:'näkyvissä', 1:'läpikuultava', 0:'piilossa'};
 function button(t, f, c) {const b = html('button'); b.type = 'button'; b.textContent = t; if (c) b.className = c; b.onclick = f; return b;}
 SYS.forEach(y => {
   const r = html('div'); r.className = 'sy'; r.style.setProperty('--c', y.c);
-  const only = button(y.n, () => {scope = null; view = 'koko'; joint = false; show(); select(null, 1); SYS.forEach(o => {mode[o.k] = o === y ? 2 : o.k === 'iho' ? 1 : 0; dis[o.k].value = 0;}); apply(); frame(live(), null, 1);}); only.title = 'Näytä vain: ' + y.n;
+  const only = button(y.n, () => {link(''); scope = null; view = 'koko'; joint = false; show(); select(null, 1); SYS.forEach(o => {mode[o.k] = o === y ? 2 : o.k === 'iho' ? 1 : 0; dis[o.k].value = 0;}); apply(); frame(live(), null, 1);}); only.title = 'Näytä vain: ' + y.n;
   const s = html('div'); s.className = 'st'; y.b = [2,1,0].map(v => {const b = button('', () => setMode(y.k, v)); b.innerHTML = `<svg viewBox="0 0 18 18" color="${y.c}">${EYE[v]}</svg>`; b.title = WORD[v]; b.setAttribute('aria-label', `${y.n}: ${WORD[v]}`); s.append(b); return b;});
   r.append(only, s); $('sys').append(r);
 });
 Object.entries(VIEWS).forEach(([k, v]) => {const b = button(v[0], () => setView(k)); b.dataset.k = k; $('views').append(b);});
-[['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
+[['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k) frame(live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
 function ui() {
   [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === view));
   SYS.forEach(y => {const L = scope && P.filter(p => p.m && y.s.includes(p.s) && scope.has(p.k)), v = scope ? Math.max(0, ...L.map(st)) : mode[y.k]; y.b.forEach((b, i) => {b.setAttribute('aria-pressed', v === 2 - i); b.disabled = scope && !L.length;});});
@@ -361,10 +371,11 @@ function info() {
 /* search */
 let hits = [];
 $('q').oninput = e => {
-  const w = e.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean), u = $('hits'); u.replaceChildren();
-  hits = w.length ? P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length).slice(0, 30) : [];
-  const root = x => x.length > 7 ? x.slice(0, -2) : x, more = w.length ? [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', go:() => {if (F.tab !== 'rakenne') F.go('rakenne'); setView(k);}})), ...F?.finds || []].filter(o => w.every(x => o.n.toLowerCase().includes(root(x)))).slice(0, 6).map(o => ({...o, lab:o.n})) : [];
-  hits.splice(Math.min(4, hits.length), 0, ...more);
+  const u = $('hits'), typed = fold(e.target.value).replace(/[^a-z0-9. -]/g, ' ').trim(), w = typed.split(/\s+/).filter(Boolean).map(x => LATIN[x] || x); u.replaceChildren();
+  const find = w => P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length).slice(0, 30);
+  hits = w.length ? find(w) : []; for (let n = 1; !hits.length && n < 4 && w.length; n++) {const s = w.map(x => x.length > n + 3 ? x.slice(0, -n) : x); hits = find(s);} // a slip at the end of a word
+  const root = x => x.length > 7 ? x.slice(0, -2) : x, more = w.length ? [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', go:() => {if (F.tab !== 'rakenne') F.go('rakenne'); setView(k);}})), ...F?.finds || []].filter(o => w.every(x => fold(o.n).includes(root(x)))).slice(0, 6).map(o => ({...o, lab:o.n})) : [];
+  hits.splice(Math.min(4, hits.length), 0, ...more); const same = o => fold(o.n) === typed ? 0 : 1; hits.sort((a, b) => same(a) - same(b)); // an exact name comes first
   for (const p of hits) {const l = html('li'), b = button('', () => pick(p)), i = html('i'); b.textContent = p.lab; i.textContent = p.l; b.append(i); l.append(b); u.append(l);}
   if (w.length && !hits.length) {const l = html('li'); l.textContent = 'Ei osumia. Kokeile lyhyempää sanaa, esimerkiksi polvi.'; l.style.padding = '8px 10px'; u.append(l);}
   u.hidden = !w.length;
@@ -400,7 +411,7 @@ canvas.addEventListener('dblclick', e => {const p = ready && !F?.busy?.() && F?.
 canvas.addEventListener('wheel', () => {fly = null; touched = true;}, {passive:true});
 canvas.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || e.buttons || !ready || F?.playing && slow > 24 || performance.now() - hoverAt < (slow > 30 ? 160 : 60)) return; hoverAt = performance.now();
-  const p = hit(e)?.p || null; if (p !== hov) {hov = p; wake();} canvas.classList.toggle('on', !!p); const t = $('tip'); t.hidden = !p;
+  const p = hit(e)?.p || null; if (p !== hov) {hov = p; wake();} canvas.classList.toggle('on', !!p); const t = $('tip'); t.hidden = !p || F?.tab === 'visa';
   if (p) {t.textContent = p.lab; t.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - 270)}px,${e.clientY + 18}px)`;}
 });
 canvas.addEventListener('pointerleave', () => {hov = null; $('tip').hidden = true; wake();});
@@ -469,6 +480,7 @@ function still() {
   cam.setViewOffset(innerWidth, innerHeight, shift.x + (halton(i, 2) - .5)/gl.getPixelRatio(), shift.y + (halton(i, 3) - .5)/gl.getPixelRatio(), innerWidth, innerHeight); const tm = gl.toneMapping;
   gl.setRenderTarget(aRT); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); setShift(); key.position.copy(kp); const S = aRT.sum, m = quad.m.uniforms;
   m.a.value = aRT.texture; m.b.value = S[0].texture; m.k.value = 1/i; m.out1.value = 0; gl.toneMapping = T.NoToneMapping; gl.setRenderTarget(S[1]); gl.render(quad.s, quad.c); S.reverse(); gl.setRenderTarget(null); gl.toneMapping = tm;
+  if (i > 2) seenLabel(i - 3);
   if (i > 3) {m.a.value = S[0].texture; m.out1.value = Math.min(1, 1); gl.render(quad.s, quad.c);} shadowDirty = true;
 }
 
