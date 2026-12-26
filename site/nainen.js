@@ -1,7 +1,10 @@
 // The female body: an atlas of its own (data/nainen.json + nainen.bin), built only from imaging of women. It takes the place of the male body in the same viewer,
 // so search, exploded view, cuts, labels and links work alike. Only the chosen body is ever downloaded. The link tells which one: #nainen, #nainen-lantio, #nainen-osa-N-...
 const KEY = 'atlas-keho', tok = {get() {try {const v = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); return v;} catch {return null;}}, set(v) {try {sessionStorage.setItem(KEY, v);} catch {}}};
-const PRE = /^#?nainen(?:-|$)/, want = tok.get();
+const PRE = /^#?nainen(?:-|$)/, HERS_ONLY = /^(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/; // conditions shown only in the female body (the same list is in index.html)
+export const only = id => HERS_ONLY.test(id);
+{const m = location.hash.match(/^#vaivat-(.+)$/); if (m && only(m[1])) try {history.replaceState(null, '', '#nainen-vaivat-' + m[1]);} catch {}} // an old link goes straight to her
+const want = tok.get();
 export const on = PRE.test(location.hash) || !location.hash && want === 'nainen';
 export const plain = h => h.replace(PRE, ''); // the link without the body
 export const other = h => PRE.test(h) !== on;
@@ -10,22 +13,49 @@ export function change(body, h = '') { // the other body: load the page anew, so
   const f = body === 'nainen'; tok.set(body); try {history.replaceState(null, '', '#' + (f ? h ? 'nainen-' + h : 'nainen' : h));} catch {location.hash = f ? 'nainen' : h;}
   location.reload();
 }
-const pelvic = p => p.r === 'lantio' && !/(ascending|transverse|descending) colon/.test(p.en) && p.s !== 'skin' && p.s !== 'muscle';
+// two layers of fat, off until asked for
+export function layers(SYS, LOOK, SURFS) {
+  SYS[0].n = 'Iho'; SYS.splice(1, 0, {k:'ira',n:'Ihonalainen rasva',c:'#e3c07c',s:['fat'],off:1}, {k:'vra',n:'Vatsaontelon rasva',c:'#d9a94e',s:['fatv'],off:1});
+  LOOK.fat = {a:'#e6c887', b:'#d3ab66', r:.5, cc:.3, kind:2}; LOOK.fatv = {a:'#dfb565', b:'#c39245', r:.46, cc:.35, kind:2}; SURFS.fat = SURFS.fatv = [3,.3,.8];
+}
+const inner = p => !/^(skin|fat|fatv)$/.test(p.s), pelvic = p => p.r === 'lantio' && inner(p) && p.s !== 'muscle' && !/(ascending|transverse|descending) colon|jejunum|femoral vein/.test(p.en), organ = /uter(us|ine)|ovar|vagina|cervix|vulva|clitor|labi(a|um) (maj|min)|urinary bladder|urethra|ureter|rectum/i;
 export const VIEWS = {
-  lantionelimet:['Lantion elimet', p => /uter(us|ine)|ovar|vagina|fallopian|cervix|vulva|clitor|labi(a|um) (maj|min)|urinary bladder|urethra|rectum/i.test(p.en) && p.s !== 'artery' && p.s !== 'vein'],
-  rinnat:['Rinnat', p => /mammary|breast|nipple|areola|lactifer/i.test(p.en)],
+  lantionelimet:['Lantion elimet', p => organ.test(p.en) && !/artery|vein/.test(p.s)],
+  rinnat:['Rinnat', p => /mammary|breast|nipple|areola|lactifer/i.test(p.en) || /pectoralis|rib$|sternum|manubrium|clavicle|costal cart|^skin$/.test(p.en)],
+  rasva:['Rasvakudos', p => /^fatv?$/.test(p.s) || p.s === 'bone'],
+  kaula:['Kaula', p => /thyroid|cricoid|arytenoid|epiglottis|trachea|oesophagus|carotid|jugular|hyoid|cervical vertebra|^(atlas|axis)$|dis[ck] (C\d|T1\/)|first thoracic vertebra|sternocleido|deep posterior neck|levator scapulae|scalen|clavicle|manubrium/.test(p.en) || /kaulavalt|kaulalask/.test(p.id)],
 };
+const HERS = { // the common views, with the parts as they are named here
+  paa:p => p.s !== 'skin' && !/^fatv?$/.test(p.s) && (p.r === 'paa' || p.r === 'kaula' && !/clavicle|rib$|scapula|deltoid|spinatus|axillary/.test(p.en)),
+  aivot:p => p.s === 'nerve' && p.en !== 'spinal cord',
+  selkaranka:p => /vertebra|^(atlas|axis|sacrum|coccyx)$|intervertebral|^spinal cord$/.test(p.en),
+  vatsa:p => /^(digest|uro|endo)$/.test(p.s) && /^(vatsa|lantio)$/.test(p.r) && !(organ.test(p.en) && !/ureter/.test(p.en)) || /^(aorta|inferior vena cava|coeliac|hepatic portal|splenic vein|superior mesenteric|(left|right) renal vein)/.test(p.en),
+  polvi:p => p.e === 'L' && (/^left (femur|tibia|fibula|patella)$|menisc|patellar tendon|cruciate|collateral|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|biceps femoris|semi(membr|tend)|popliteal/.test(p.en) || /cartilage of (distal femur|patella|(lateral|medial) tibial)/.test(p.en)),
+  rintakeha:p => /^(bone|cart|resp|heart|artery|vein|digest)$/.test(p.s) && p.r === 'rinta' && !/scapula|humerus|jejunum|liver|stomach/.test(p.en) || /rib$|costal cart|sternum|xiphoid|manubrium|clavicle|oesophagus/.test(p.en),
+  kasivarsi:p => p.e === 'L' && p.s !== 'skin' && (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|subscap/.test(p.en)),
+  lantio:pelvic,
+};
+export const DIR = {lantionelimet:[1,.12,.3], rasva:[.32,.05,1], kaula:[.6,.05,1], polvi:[.75,.1,1]};
+const NEAR = {polvi:/menisc|patella/, kaula:/^(thyroid|cricoid)|hyoid|carotid|jugular|cervical vertebra/, lantionelimet:/uter(us|ine)|ovar|vagina|bladder|rectum/, rinnat:/mammary|sternum/};
+export const near = (k, L) => NEAR[k] ? L.filter(p => NEAR[k].test(p.en)) : []; // what the picture is centred on, when the view also has long parts
+export function cutting(view, plane, P, faint) { // the layers of fat are seen best in a cut: solid there, across the waist
+  if (view !== 'rasva') return null; for (const p of P) if (p.s === 'fat') faint[plane ? 'delete' : 'add'](p.k); return plane === 'poikki' ? .4 : null;
+}
+export function dim(k, P, faint) { // parts that are only an outline in a view
+  const f = {rasva:p => p.s === 'fat', polvi:p => p.s === 'muscle' || /^left popliteal vein/.test(p.en), kaula:p => p.s === 'muscle', rinnat:p => p.s === 'muscle' || p.s === 'skin', aivot:p => /^cerebrum$/.test(p.en)}[k]; if (f) for (const p of P) if (f(p)) faint.add(p.k);
+}
 export function views(V) { // the ready-made views, in the order of the male body, with the female ones after the whole body
-  const o = {koko:V.koko, ...VIEWS, ...V, lantio:['Lantio', pelvic]}; for (const k in V) delete V[k]; Object.assign(V, o);
+  const o = {koko:V.koko, ...VIEWS, ...V}; for (const k in HERS) o[k] = [V[k][0], HERS[k]]; for (const k in V) delete V[k]; Object.assign(V, o);
 }
 // colours and surfaces of parts that the male body does not have, matched on the English name before the common tables
-export const OWN = [[/^(left|right) (ventricle|atrium)|interventricular|papillary/,'#8c362c','#642019'],[/renal cortex/,'#84453a','#643027'],[/renal pyramid/,'#6e2f2c','#4f1f20'],[/renal pelvis|ureter/,'#d9b79a','#bf9575'],[/uterus|cervix/,'#c4776e','#a45a55'],[/vagina/,'#cf8d88','#b0706d'],[/urethra/,'#d8a58c','#be8069'],
-  [/ovar/,'#e6cdb4','#cfae90'],[/uterine tube|fallopian/,'#d08a80','#b36c65'],[/glandular|mammary|breast/,'#dcb48c','#c09367'],[/subcutaneous|fat/,'#e3c07c','#cda45c']];
-export const SURF = [[/renal|uterus|cervix/,1,.16,.4],[/vagina|urethra|ureter/,4,.35,.7],[/ovar/,0,.4,.6],[/glandular|mammary|breast/,3,.4,.8]];
+export const OWN = [[/sclera$/,'#f0ece3','#ddd6c9'],[/cornea$/,'#dfeef2','#c9dfe6'],[/(left|right) lens$/,'#e3cf8a','#cbb56c'],[/^(left|right) (ventricle|atrium)|interventricular|papillary/,'#8c362c','#642019'],[/round ligament|cruciate|collateral/,'#e9e1cf','#cfc2a6'],[/lateral ventricles/,'#7fb6c9','#5c96ad'],[/lentiform/,'#b9777e','#96555f'],[/pulmonary trunk/,'#566ea6','#3e5383'],[/pulmonary vein/,'#b84238','#962c26'],[/portal vein|splenic vein|mesenteric vein/,'#6b5d94','#504474'],[/thyroid gland/,'#b8574a','#94402f'],[/oesophagus/,'#d99a88','#bf7366'],[/thyroid cartilage|cricoid|arytenoid|epiglottis/,'#d9e0dc','#bccac9'],[/renal cortex/,'#84453a','#643027'],[/renal pyramid/,'#6e2f2c','#4f1f20'],[/renal pelvis|ureter/,'#d9b79a','#bf9575'],[/uterus|cervix/,'#c4776e','#a45a55'],[/vagina/,'#cf8d88','#b0706d'],[/urethra/,'#d8a58c','#be8069'],
+  [/ovar/,'#e6cdb4','#cfae90'],[/uterine tube|fallopian/,'#d08a80','#b36c65'],[/glandular|mammary|breast/,'#dcb48c','#c09367']];
+export const SURF = [[/sclera$/,11,0,.6],[/cornea$/,12,0,0],[/round ligament|cruciate|collateral/,0,1,.6],[/thyroid cartilage|cricoid|arytenoid|epiglottis/,8,.35,.8],[/thyroid gland/,1,.2,.4],[/oesophagus/,4,.45,.8],[/renal|uterus|cervix/,1,.16,.4],[/vagina|urethra|ureter/,4,.35,.7],[/ovar/,0,.4,.6],[/glandular|mammary|breast/,3,.4,.8]];
 const two = []; // parts that come in two shapes: corrected and as scanned
 export function keep(p, D, buf) {const at = i => p.b.slice(0, i).reduce((a, b) => a + b, p.o), get = i => {const r = new Uint8Array(p.v*16); D.decodeVertexBuffer(r, p.v, 16, buf.subarray(at(i), at(i) + p.b[i])); return r;}; two.push({p, now:get(0), raw:get(4)});}
-export function start({P, VIEWS:V, SYS, core, apply, button, html}) { // called when all parts are in
+export function start({P, VIEWS:V, SYS, U, core, apply, button, html}) { // called when all parts are in
   const $ = i => document.getElementById(i);
+  U.uFront.value = .1; // the scan of the skin and the bones differ by some millimetres
   if (two.length) { // she was scanned lying on her back: both shapes can be seen
     const g = html('div'), t = html('p'); g.id = 'asento'; g.className = 'chips'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Kehon muoto'); t.className = 'k'; t.textContent = 'Selkä painui kuvattaessa litteäksi. Oikaistu muoto on arvio.';
     for (const [k, n] of [['raw', 'Kuvattu makuulla'], ['now', 'Oikaistu']]) {const b = button(n, () => {for (const o of two) core.send(core.b.v, o.p.v0*16, o[k]); for (const x of g.children) x.setAttribute('aria-pressed', x === b); apply();}); b.setAttribute('aria-pressed', k === 'now'); g.append(b);}
@@ -37,16 +67,19 @@ export function start({P, VIEWS:V, SYS, core, apply, button, html}) { // called 
 }
 // conditions that have a female version: the English names in the data are matched with her own parts, and what she lacks is said in words
 const LACK = [[/ovar/, 'munasarjat'], [/uterine tube/, 'munanjohtimet'], [/labi|vulva/, 'ulkosynnyttimet'], [/mammary/, 'rintarauhanen'], [/nipple/, 'nänni'], [/lymph/, 'imusolmukkeet'], [/thymus/, 'kateenkorva'], [/spleen/, 'perna'], [/liver/, 'maksa'], [/perineum/, 'väliliha']];
+const ALIAS = {'mammary lobes':'mammary gland tissue', 'uterine tube':'uterine tube and mesosalpinx', 'uterine cervix':'cervix of uterus', cervix:'cervix of uterus', 'fundus of uterus':'body of uterus', urethra:'female urethra', rectum:'rectum and anal canal', anus:'rectum and anal canal', 'pubic skin':'skin', 'mons pubis':'skin'};
 export function conditions(d, P) {
-  const en = p => p.en.replace(/^(.*) \((left|right)\)$/, '$2 $1').replace(/mammary gland( tissue)?$/, 'mammary lobes').replace(' and mesosalpinx', ''), find = t => {const own = P.filter(p => en(p) === t); return own.length ? own : near(t);}; // her own names: 'ovary (left)' is 'left ovary'
-  const near = t => /^uterus$/.test(t) ? P.filter(p => /^(body of uterus|cervix)/.test(p.en)) : P.filter(p => (/cervix/.test(t) ? /^cervix/ : /body|fundus/.test(t) ? /^body of uterus/ : /urethra/.test(t) ? /urethra/ : /rectum|anus/.test(t) ? /^rectum/ : /skin|mons/.test(t) ? /^skin$/ : new RegExp('^' + t.replace(/^(left|right) /, '((left|right) )?') + '$')).test(en(p)));
-  const all = L => [...new Set((L || []).flatMap(find))], at = (p, k, r) => ({osa:p.id, p:[p.mid.x, -p.mid.z, p.mid.y], r, c:k === 'kasvain' ? '#7a1f6b' : '#d8402f', k, b:k === 'kasvain' ? 5 : 0, n:k === 'kasvain' ? 'Kasvain' : ''}), half = p => Math.max(...p.rbox.getSize(p.mid.clone()).toArray())*50;
+  const bare = t => t.replace(/^(left|right) /, ''), one = t => {const side = t.match(/^(left|right) /)?.[0] || '', n = ALIAS[bare(t)] || bare(t), L = P.filter(p => bare(p.en) === n); return side && L.some(p => /^(left|right) /.test(p.en)) ? L.filter(p => p.en.startsWith(side)) : L;}, find = t => t === 'uterus' ? P.filter(p => /^(body|cervix) of uterus$/.test(p.en)) : one(t);
+  const all = L => [...new Set((L || []).flatMap(find))], half = p => Math.max(...p.rbox.getSize(p.mid.clone()).toArray())*50, room = p => p.ke || [p.mid.x, -p.mid.z, p.mid.y, half(p)*.5], no = new Set(['skin', 'fat', 'fatv']);
+  const at = (p, k) => {const [x, y, z, r] = room(p); return k === 'tulehdus' ? {osa:p.id, p:[p.mid.x, -p.mid.z, p.mid.y], r:Math.min(45, half(p)*.8), c:'#d8402f', k, b:0, n:''} : k === 'kasvain' ? {osa:p.id, p:[x, y, z], r:Math.max(5, Math.min(13, r*.9)), c:'#7a1f6b', k, b:3, n:'Kasvain'} : {osa:p.id, p:[x, y, z], r:Math.max(3.5, Math.min(7, r*.8)), c:'#d9c27a', k, b:0, n:'Kivi'};};
   const L = d.sairaudet.filter(c => c.nainen).map(c => {
-    const o = c.nainen, want = o.organs || o.show, skin = find('skin'), hot = all(o.hot || o.organs).filter(p => p.s !== 'skin'); let solid = all(want).filter(p => p.s !== 'skin'), ghost = all(o.ghost).filter(p => p.s !== 'skin');
-    const no = [...new Set(want.filter(t => !find(t).length).map(t => LACK.find(([r]) => r.test(t))?.[1]).filter(Boolean))]; if (!solid.length) solid = skin; if (solid.length && solid !== skin && o.organs && solid.some(p => /cervix|vagina|urethra|rectum/.test(p.en))) ghost = all(['urinary bladder', 'rectum', 'uterus', 'vagina']).filter(p => !solid.includes(p));
-    const marks = (o.kasvain ? find(o.kasvain) : hot).map(p => at(p, o.kasvain ? 'kasvain' : 'tulehdus', o.kasvain ? Math.min(14, half(p)*.7) : Math.min(45, half(p)*.8)));
-    const sav = {}; if (o.kasvain) {const T = find(o.kasvain); for (const p of T) sav[p.id] = {peitto:.4}; solid = solid.filter(p => !T.includes(p)); ghost = [...new Set([...ghost, ...T])];} // the organ turns see-through so the tumour in it shows
-    return {...c, show:solid.map(p => p.id), ghost:ghost.map(p => p.id), hot:hot.map(p => p.id), marks, cam:solid === skin ? [.3, -1, .05] : /mammary/.test(o.kasvain) ? [.5, -1, .05] : [1, -.35, .15], fit:0, pose:null, fys:null, sav, nimet:null, kuva:null, huom:null, naisella:[o.t, no.length ? `Mallista puuttuu vielä: ${no.join(', ')}. Miehen osia ei käytetä niiden paikalla.` : '', o.kasvain && marks.length ? 'Kasvaimen paikka ja koko ovat esimerkkejä.' : ''].filter(Boolean).join(' ')};
+    const o = c.nainen, want = o.organs || o.show, skin = find('skin'), hot = all(o.hot || o.organs).filter(p => !no.has(p.s)), body = (o.ghost || []).includes('skin') || !o.organs && want.includes('skin'); let solid = all(want).filter(p => p.s !== 'skin'), ghost = all(o.ghost).filter(p => p.s !== 'skin');
+    const lack = [...new Set(want.filter(t => !find(t).length).map(t => LACK.find(([r]) => r.test(t))?.[1]).filter(Boolean))]; if (!solid.length) solid = skin; if (solid !== skin && o.organs && solid.some(p => /cervix|vagina|urethra|rectum/.test(p.en))) ghost = all(['urinary bladder', 'rectum', 'uterus', 'vagina']).filter(p => !solid.includes(p));
+    if (body && solid !== skin) ghost = [...ghost, ...skin];
+    const sav = {}; for (const [t, v] of Object.entries(o.sav || {})) for (const p of find(t)) sav[p.id] = v;
+    if (o.kasvain || o.kivi) {const T = find(o.kasvain || o.kivi); for (const p of T) sav[p.id] = {peitto:.4, ...sav[p.id]}; solid = solid.filter(p => !T.includes(p)); ghost = [...new Set([...ghost, ...T])]; if (!solid.length) {solid = T; for (const p of T) delete sav[p.id];}} // the organ turns see-through so the tumour in it shows
+    const marks = o.kasvain ? find(o.kasvain).map(p => at(p, 'kasvain')) : o.kivi ? find(o.kivi).map(p => at(p, 'kivi')) : o.sav || o.merkit === 0 ? [] : hot.map(p => at(p, 'tulehdus'));
+    return {...c, show:solid.map(p => p.id), ghost:ghost.map(p => p.id), hot:hot.map(p => p.id), marks, cam:solid === skin ? [.3, -1, .05] : o.cam || [1, -.35, .15], fit:0, pose:null, fys:null, sav, nimet:null, kuva:o.lahi && hot.length ? [hot.reduce((a, p) => a + p.mid.x, 0)/hot.length, hot.reduce((a, p) => a - p.mid.z, 0)/hot.length, hot.reduce((a, p) => a + p.mid.y, 0)/hot.length, o.lahi] : null, huom:null, naisella:[o.t, lack.length ? `Mallista puuttuu vielä: ${lack.join(', ')}. Miehen osia ei käytetä niiden paikalla.` : '', marks.length && (o.kasvain || o.kivi) ? `${o.kasvain ? 'Kasvaimen' : 'Kiven'} paikka ja koko ovat esimerkkejä.` : ''].filter(Boolean).join(' ')};
   });
   return {...d, sairaudet:L, kansa:null};
 }
@@ -66,6 +99,16 @@ export function panel({button, html}) { // the switch on top of the layers panel
   for (const [k, n] of [['mies', 'Mies'], ['nainen', 'Nainen']]) {const me = (k === 'nainen') === on, b = button(n, () => me || change(k, same())); b.setAttribute('aria-pressed', me); g.append(b);}
   const q = matchMedia('(max-width:1000px)'), put = () => q.matches ? document.body.append(g) : document.getElementById('t-rakenne').prepend(g); put(); q.addEventListener('change', put); // on phones the layers panel is closed, so the switch floats
 }
+export function open(body, h, instead) { // the same page in the other body. It is a step of its own, so Back returns to where the person was
+  const u = '#' + (body === 'nainen' ? 'nainen' + (h ? '-' + h : '') : h); if (instead) location.replace(u); else location.hash = u;
+}
+let abroadL = null;
+export function abroad(done) { // for search in the female body: names of what only the male body shows, fetched when something is typed
+  if (abroadL) return abroadL; abroadL = []; const get = f => fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  Promise.all([get('vammat'), get('iho'), get('sairaudet'), import('./haku.js')]).then(([v, i, s, {SYN}]) => {
+    const put = (L, l) => {for (const c of L || []) if (!c.nainen) abroadL.push({id:c.id, n:c.n, l:l + ', miehen malli', q:[c.q, c.ryhma, SYN[c.id]].filter(Boolean).join(' '), mies:1, go:() => open('mies', 'vaivat-' + c.id.replace(/[^A-Za-z0-9]+/g, '-'))});};
+    put(s?.sairaudet, 'Sairaus'); put(v?.vammat, 'Vamma'); put(i?.taudit, 'Ihosairaus'); done();}); return abroadL;
+}
 const COMMON = ['paa','kallo','aivot','selkaranka','rintakeha','sydan','vatsa','lantio','kasivarsi','kasi','polvi','jalkatera','luuranko','verenkierto','hermosto']; // views that both bodies have
 const same = () => {const h = plain(location.hash).replace(/^#/, ''); return COMMON.includes(h) ? h : '';};
 let man = null;
@@ -75,7 +118,7 @@ export function compared(p, e, html) { // a part's shape against published measu
   d.className = 'vert'; s.textContent = 'Vertailu mitattuun'; d.append(s); if (!L.length) put('Vertailuarvoa ei löytynyt.', 'k');
   for (const o of L) {
     put(o.suure || 'Mitta', 'su'); if (val(o.malli_arvo)) put('Mallissa: ' + val(o.malli_arvo)); const ref = val(o.viite_arvo), span = val(o.viite_vaihtelu);
-    put(ref || span ? 'Mitattu: ' + [ref, span && (ref ? `(${/^[\d−-]/.test(span) ? 'vaihtelu ' : ''}${span})` : span)].filter(Boolean).join(' ') + (o.ryhma ? `, ${val(o.ryhma)}` : '') : 'Vertailuarvoa ei löytynyt.'); if (o.tulos) put(val(o.tulos));
+    put(ref || span ? 'Mitattu: ' + [ref, span && (ref ? `(${/^[\d−-]/.test(span) ? 'vaihtelu ' : ''}${span})` : span)].filter(Boolean).join(' ') + (o.ryhma ? `, ${val(o.ryhma)}` : '') : 'Vertailuarvoa ei löytynyt.'); if (o.tulos) put({vastaa:'Vastaa viitettä.', poikkeaa:'Poikkeaa viitteestä.'}[o.tulos] || val(o.tulos));
     for (const q of [o.src || []].flat()) {const t = typeof q === 'string' ? q : q.t || q.u || '', u = (typeof q === 'string' ? q : q.u || '').match(/https?:\/\/[^\s,;)]+/)?.[0] || (/\b10\.\d{4,}\/[^\s,;)]+/.exec(t) ? 'https://doi.org/' + /\b10\.\d{4,}\/[^\s,;)]+/.exec(t)[0] : ''), x = put('Lähde: ', 'k'); if (/^https:/.test(u)) {const a = html('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t.replace(u, '').trim().replace(/[,:;(]+$/, '') || u.replace('https://', ''); x.append(a);} else x.append(t);}
   }
   e.append(d);
@@ -85,7 +128,8 @@ export function source(p, e, html) {if (p.mi) {const x = html('p'); x.className 
 export function about(m, html) { // the honest part: whose anatomy this is and what is missing
   man = m; const $ = i => document.getElementById(i), box = [...$('t-rakenne').querySelectorAll('details')].at(-1), s = box.querySelector('summary'); s.textContent = 'Mistä naisen malli on tehty'; box.replaceChildren(s); $('q').placeholder = 'Etsi osa'; $('q').setAttribute('aria-label', 'Etsi kehon osa');
   const p = t => {const e = html('p'); e.textContent = t; box.append(e); return e;}, h = t => {const e = html('h3'); e.textContent = t; box.append(e);}, list = L => {const u = html('ul'); u.className = 'lic'; for (const t of L) {const l = html('li'), [, a, url] = t.match(/^(.*?)\s*(https:\S+)?$/s); l.textContent = a; if (url) {const k = html('a'); k.href = url; k.textContent = url.replace('https://', ''); l.append(' ', k);} u.append(l);} box.append(u);};
-  p(m.alku || 'Kaikki osat perustuvat naisten kuvantamis- ja leikeaineistoihin. Mitään ei ole venytetty miehen osista eikä veistetty mielikuvan mukaan.'); if (m.tarkkuus) p(m.tarkkuus); {const k = m.parts.filter(p => p.mo === 'mitoista').length; if (k) p(`Osista ${k} on mallinnettu julkaistuista mitoista, koska niitä ei saanut hänen kuvistaan. Niiden nimen perässä lukee ”mallinnettu”.`);} if (m.parts.some(p => p.alt)) p('Makuulla painunut selkäpuoli on oikaistu arvioimalla. Kuvattu muoto näkyy valinnalla ”Kuvattu makuulla”.'); p('Malli on opetuskäyttöön, ei diagnoosiin tai hoidon suunnitteluun.');
+  const own = m.parts.filter(p => /^(mitoista|rajapinnoista|peilattu_itsesta)$/.test(p.mo)), kinds = [[/intervertebral|interpubic/, 'välilevyt'], [/cartilage/, 'osa nivelrustoista']].filter(([r]) => own.some(p => r.test(p.en))).map(k => k[1]);
+  p([m.alku, m.parts.some(p => p.alt) && m.oikaisu, own.length && `Suurin osa on rajattu hänen omista kuvistaan. Mallinnettuja osia on ${own.length}${kinds.length ? ', esimerkiksi ' + kinds.join(' ja ') : ''}: ne on tehty viereisten osien pinnoista tai mitoista. Miehen osia ei ole käytetty.`].filter(Boolean).join(' ')); if (m.tarkkuus) p(m.tarkkuus); p('Malli on opetuskäyttöön, ei diagnoosiin tai hoidon suunnitteluun.');
   if (m.puuttuu?.length) {h('Naiskehosta puuttuu vielä'); list(m.puuttuu.map(t => t[0].toUpperCase() + t.slice(1))); p('Näitä ei erottunut hänen kuvistaan luotettavasti, eikä oikeasta naisesta tehtyä avointa mallia löytynyt. Miehen osia ei käytetty paikkana.');}
   if (m.src?.length) {h('Osien alkuperä'); list([...new Set(m.src.filter(Boolean))]);}
   if (m.lic?.length) {h('Aineistot ja lisenssit'); list(m.lic);}

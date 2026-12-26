@@ -10,7 +10,7 @@ function noiseTable() { // 64^3 random lattice. Each texel also holds its y and 
   const t = new T.Data3DTexture(d, n, n, n); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
 }
 export const U = { // shared uniforms
-  tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
+  tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
   uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()},
@@ -299,7 +299,7 @@ export function tissue(kind, cuts) {
 }
 export function ghostMaterial() {
   const s = {uniforms:{...U}, transparent:true, depthWrite:false, defines:{CUTS:1},
-    vertexShader:HEAD + '\nvarying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;gl_Position=projectionMatrix*q;}',
+    vertexShader:HEAD + '\nuniform float uFront;varying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;if(uFront>0.&&PT(5).x<.5)q.xyz*=1.-uFront/length(q.xyz);gl_Position=projectionMatrix*q;}', // uFront: a see-through skin is drawn this much nearer (0.1 = 1 cm), so that a bone that reaches the surface of the scan stays behind it
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
       vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=pow(f,3.)*g.a+g.a*.03;a=min(a+PF(0).w*.25,1.);
       if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=q.r*uFx.y;c=mix(c,mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*1.15,w);a=mix(a,.5+.3*(1.-f),w);}
