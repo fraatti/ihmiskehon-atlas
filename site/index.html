@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Ihmiskehon atlas</title>
+<meta name="claude:search" content="Interactive 3D human anatomy atlas in Finnish. Explore over 1200 bones, muscles, organs, vessels and nerves, explode and slice the body, move the limbs with simulated muscle load, play measured gym and sport movements, follow digestion, heartbeat and breathing, study sports injuries by sport, diseases, ageing and skin, and point at pain to see researched possible causes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123c3c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="atlas.css">
+<link rel="preload" href="data/osat.json" as="fetch" crossorigin>
+<link rel="preload" href="data/luusto.json" as="fetch" crossorigin>
+<link rel="preload" href="data/lihasmalli.json" as="fetch" crossorigin>
+<link rel="preload" href="data/piilossa.json" as="fetch" crossorigin>
+<link rel="preload" href="data/luut.bin" as="fetch" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="ydin.js"><link rel="modulepreload" href="toiminnot.js"><link rel="modulepreload" href="liike.js">
+</head>
+<body>
+<canvas id="c" tabindex="0" role="application" aria-label="Kolmiulotteinen ihmiskeho. Pyöritä nuolinäppäimillä tai vetämällä, zoomaa plus- ja miinusnäppäimillä, rullalla tai nipistämällä."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" hidden></div>
+<p id="hint" hidden></p>
+<p id="say" role="status"></p>
+
+<header>
+  <h1>Ihmiskehon atlas</h1>
+  <div class="find">
+    <input id="q" type="search" placeholder="Etsi osa tai vamma" autocomplete="off" enterkeyhint="search" aria-label="Etsi kehon osa, vamma, sairaus, liike tai elintoiminto">
+    <ul id="hits" hidden></ul>
+  </div>
+</header>
+
+<nav id="modes" aria-label="Toiminnot"></nav>
+<nav id="views" aria-label="Näkymät"></nav>
+
+<button id="menu" aria-expanded="false" aria-controls="layers">Kerrokset</button>
+<aside id="layers" aria-label="Kerrokset">
+  <div class="sheeth"><b id="sheett">Kerrokset</b><button id="sheetx" type="button" aria-label="Sulje">×</button></div>
+  <div id="t-rakenne">
+  <div id="sys"></div>
+  <button id="unhide" hidden></button>
+  <button id="reset">Palauta alkutila</button>
+  <details>
+    <summary>Näin käytät atlasta</summary>
+    <p>Pyöritä vetämällä. Zoomaa hiiren rullalla tai nipistämällä. Siirrä kuvaa hiiren oikealla painikkeella tai kahdella sormella.</p>
+    <p>Napauta osaa, niin näet sen tiedot. Esc sulkee ja palaa taaksepäin.</p>
+    <p>Kerroksen nimi näyttää vain sen. Kolme merkkiä sen vieressä tarkoittavat: näkyvissä, läpikuultava ja piilossa.</p>
+  </details>
+  <details>
+    <summary>Tietoja mallista</summary>
+    <p>Muodot perustuvat aikuisen miehen kuvantamisaineistoihin. Malli on opetuskäyttöön, ei diagnoosiin tai hoidon suunnitteluun.</p>
+    <h3>Mikä on mitattua</h3>
+    <p>Kävely, juoksu, kyykky ja muut mitatuiksi merkityt liikkeet on tallennettu oikeilta ihmisiltä ja sovitettu tähän kehoon. Lihasten kuormitus on laskettu tuki- ja liikuntaelinmallilla, joka etsii pienimmän mahdollisen lihastyön. Se on arvio, ei mittaus sinusta. Olkapäätä kiertävien pienten lihasten luvut ovat epävarmimmat, koska kuvasta mitattu liike ei kerro käsivarren kiertoa tarkasti. Nopea liike kuormittaa enemmän kuin rauhallinen.</p>
+    <p>Syke, hengitys, suolen liike ja virtaus on animoitu julkaistujen arvojen mukaan. Jokaisen osion lähteet löytyvät sen tiedoista.</p>
+    <h3>Rajoitukset</h3>
+    <p>Malli kuvaa yhden miehen kehoa. Eri aineistot on sovitettu yhteen, joten osa rakenteista voi olla muutaman millimetrin sivussa. Selkäydin, osa hermoista ja kilpirauhanen on mallinnettu kaavamaisesti ja merkitty niin. Ohutsuolen mutkien järjestys on likimääräinen.</p>
+    <h3>Aineistot ja lisenssit</h3>
+    <ul class="lic">
+      <li>BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a></li>
+      <li><a href="https://github.com/AnatomoOrg/anatomo-models">Anatomo</a> (BodyParts3D 4.0, Open3DModel, Z-Anatomy), CC BY-SA 4.0</li>
+      <li><a href="https://github.com/MyoHub/myo_sim">MyoSim</a>, <a href="https://github.com/opensim-org/opensim-models">OpenSim</a> ja <a href="https://github.com/stanfordnmbl/opencap-processing">OpenCap</a>, lihasmalli ja mitattuja liikkeitä</li>
+      <li><a href="https://zenodo.org/records/7672767">MM-Fit</a>, Strömbäck, Huang ja Radu 2020, kuntosaliliikkeet, CC BY 4.0</li>
+      <li>The data used in this project was obtained from <a href="http://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217.</li>
+      <li>Ihon hienompi pinta ja ikääntymisen muoto: <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a>, CC0. Raajojen ja vyötärön mitat on sovitettu yhdysvaltalaisen NHANES-tutkimuksen mittauksiin ja kasvojen mitat tutkimukseen <a href="https://doi.org/10.1038/s41598-022-26376-8">Scientific Reports 2022</a>, CC BY 4.0</li>
+    </ul>
+    <p>Tämä muokattu malli jaetaan lisenssillä <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Mallinnuksessa on käytetty <a href="https://github.com/wrong-nebula/sculta">Sculta</a>-ohjelmaa.</p>
+  </details>
+  </div>
+  <div id="t-liike" hidden></div>
+  <div id="t-keho" hidden></div>
+  <div id="t-vaivat" hidden></div>
+  <div id="t-kipu" hidden></div>
+  <div id="t-visa" hidden></div>
+</aside>
+
+<section id="info" aria-label="Osan tiedot" hidden></section>
+
+<section id="note" aria-label="Selitys" hidden></section>
+
+<div id="flip" role="group" aria-label="Katselusuunta"><button data-z="1">Edestä</button><button data-z="-1">Takaa</button></div>
+
+<div id="run" hidden>
+  <div class="r1"><button id="play" aria-pressed="false">Toista</button><b id="runn"></b><span id="now"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Kohta"><button id="more" hidden>Tiedot</button><button id="stop" aria-label="Lopeta">×</button></div>
+  <button id="topm" type="button" hidden></button>
+  <div class="r2">
+    <label id="spdl"><span>Nopeus</span><input id="spd" type="range" min="-4" max="2" step="0.1" value="0"><output id="spdv">1×</output></label>
+    <label id="ratel"><span id="raten">Syke</span><input id="rate" type="range" min="40" max="190" step="1" value="66"><output id="ratev"></output></label>
+    <label id="agel"><span>Ikä</span><input id="age" type="range" min="20" max="90" step="1" value="30"><output id="agev">30 v</output></label>
+    <label id="kgl"><span>Paino</span><input id="kg" type="range" min="0" max="100" step="1" value="0"><output id="kgv">0 kg</output></label>
+    <label id="sevl"><span>Lievä</span><input id="sev" type="range" min="0" max="1" step="0.01" value="1" aria-label="Vaikeusaste"><span>Vaikea</span></label>
+  </div>
+</div>
+
+<div id="bar">
+  <label class="big"><span>Räjäytä</span><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <div class="cut">
+    <div id="planes" role="group" aria-label="Leikkaustaso"></div>
+    <input id="cutpos" type="range" min="0" max="1" step="0.001" value="0.5" aria-label="Leikkauksen paikka" hidden>
+  </div>
+  <button id="lab" aria-pressed="true">Nimet</button>
+</div>
+
+<div id="load"><p id="loadt">Ladataan kehoa…</p><div id="loadp" role="progressbar" aria-label="Lataus" aria-valuemin="0" aria-valuemax="100"><i id="loadb"></i></div><button id="retry" onclick="location.reload()" hidden>Yritä uudelleen</button></div>
+<script>
+// Without this a failed library download or missing WebGL would leave "Ladataan kehoa…" on screen for ever.
+function loadFail(t) {var p = document.getElementById('loadt'); if (!p) return; p.textContent = t; document.getElementById('loadp').hidden = true; document.getElementById('retry').hidden = false;}
+addEventListener('error', function (e) {if (e.target.id === 'main') loadFail('Lataus epäonnistui. Tarkista verkkoyhteys.'); else if (/webgl/i.test(e.message || '')) loadFail('Selain ei pysty näyttämään kolmiulotteista kuvaa. Kokeile toista selainta tai laitetta.');}, true);
+</script>
+<script type="module" id="main" src="atlas.js"></script>
+</body>
+</html>

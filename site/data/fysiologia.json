@@ -1,0 +1,672 @@
+{
+ "arvot": {
+  "leposyke": {
+   "v": [
+    60,
+    100
+   ],
+   "yks": "lyöntiä/min",
+   "t": "Aikuisen syke levossa",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Cardiac",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK526089/"
+    },
+    {
+     "t": "StatPearls, Sinus Tachycardia",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/31985921/"
+    }
+   ]
+  },
+  "iskutilavuus": {
+   "v": [
+    60,
+    100
+   ],
+   "yks": "ml",
+   "t": "Verimäärä, jonka kammio pumppaa yhdellä lyönnillä levossa",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Stroke Volume",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK547686/"
+    }
+   ]
+  },
+  "minuuttitilavuus": {
+   "v": 5.2,
+   "yks": "l/min",
+   "t": "Sydämen minuutissa pumppaama verimäärä levossa. Terveiden aikuisten keskiarvo magneettikuvauksessa",
+   "src": [
+    {
+     "t": "Sydämen magneettikuvauksen viitearvot terveillä aikuisilla, 2025",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/40471075/"
+    }
+   ]
+  },
+  "pr_aika": {
+   "v": [
+    120,
+    200
+   ],
+   "yks": "ms",
+   "t": "Aika eteisten aktivoitumisen alusta kammioiden aktivoitumisen alkuun",
+   "src": [
+    {
+     "t": "StatPearls, Electrocardiogram",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK549803/"
+    },
+    {
+     "t": "Sydänfilmin normaalirajat 622 terveellä aikuisella, 2023",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/36462323/"
+    }
+   ]
+  },
+  "systole": {
+   "v": 330,
+   "yks": "ms",
+   "t": "Vasemman kammion supistusvaiheen kesto levossa, kun lyöntiväli on 799 ms",
+   "src": [
+    {
+     "t": "Systolen ja diastolen kesto 200 terveellä aikuisella, 2025",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/39984037/"
+    }
+   ]
+  },
+  "diastole": {
+   "v": 469,
+   "yks": "ms",
+   "t": "Vasemman kammion lepovaiheen kesto levossa, kun lyöntiväli on 799 ms",
+   "src": [
+    {
+     "t": "Systolen ja diastolen kesto 200 terveellä aikuisella, 2025",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/39984037/"
+    }
+   ]
+  },
+  "ejektiofraktio": {
+   "v": [
+    52,
+    74
+   ],
+   "yks": "%",
+   "t": "Osuus vasemman kammion verestä, joka poistuu yhdellä lyönnillä. Miehillä 52–72 %, naisilla 54–74 %",
+   "src": [
+    {
+     "t": "StatPearls, Left Ventricular Ejection Fraction, taulukko",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK459131/table/article-24159.table0/"
+    },
+    {
+     "t": "Women's heart and echocardiography, katsaus 2026",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13527923/"
+    }
+   ]
+  },
+  "pulssiaallon_nopeus": {
+   "v": 7.45,
+   "yks": "m/s",
+   "t": "Paineaallon etenemisnopeus kaulavaltimosta reisivaltimoon. Ikävakioitu keskiarvo maailmalla. Nopeus kasvaa iän myötä. Veri itse virtaa hitaammin",
+   "src": [
+    {
+     "t": "Valtimojäykkyys maailmalla, 167 tutkimuksen meta-analyysi 2023",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/37229905/"
+    }
+   ]
+  },
+  "hengitystaajuus": {
+   "v": [
+    12,
+    20
+   ],
+   "yks": "kertaa/min",
+   "t": "Aikuisen hengitystaajuus levossa",
+   "src": [
+    {
+     "t": "StatPearls, Abnormal Respirations",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK470309/"
+    }
+   ]
+  },
+  "kertahengitystilavuus": {
+   "v": [
+    400,
+    500
+   ],
+   "yks": "ml",
+   "t": "Yhden lepohengityksen ilmamäärä. Naisilla noin 400 ml, miehillä noin 500 ml",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Tidal Volume",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK482502/"
+    }
+   ]
+  },
+  "pallean_liike_lepo": {
+   "v": [
+    1.6,
+    1.8
+   ],
+   "yks": "cm",
+   "t": "Pallean liike rauhallisessa hengityksessä. Naisilla noin 1,6 cm, miehillä noin 1,8 cm",
+   "src": [
+    {
+     "t": "Boussuges ym. 2009, pallean liike ultraäänessä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/19017880/?dopt=Abstract"
+    },
+    {
+     "t": "Pallean ultraäänitutkimus, menetelmäkatsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7909996/"
+    }
+   ]
+  },
+  "pallean_liike_syva": {
+   "v": [
+    5.7,
+    7.0
+   ],
+   "yks": "cm",
+   "t": "Pallean oikean puolen liike syvässä hengityksessä. Naisilla noin 5,7 cm, miehillä noin 7,0 cm",
+   "src": [
+    {
+     "t": "Boussuges ym. 2009, pallean liike ultraäänessä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/19017880/?dopt=Abstract"
+    },
+    {
+     "t": "Pallean ultraäänitutkimus, menetelmäkatsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7909996/"
+    }
+   ]
+  },
+  "ruokatorven_aalto": {
+   "v": [
+    2.9,
+    5.9
+   ],
+   "yks": "cm/s",
+   "t": "Ruokatorven supistusaallon nopeus. Normaaliarvojen vaihteluväli 50 terveellä",
+   "src": [
+    {
+     "t": "Weijenborg ym. 2014, ruokatorven painemittauksen normaaliarvot",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24533917/"
+    }
+   ]
+  },
+  "mahan_supistukset": {
+   "v": 2.8,
+   "yks": "kertaa/min",
+   "t": "Mahalaukun supistuksia tahdistavien sähköisten hidasaaltojen taajuus",
+   "src": [
+    {
+     "t": "Ihmisen mahalaukun hidasaallot, tarkkuuskartoitus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2950696/"
+    }
+   ]
+  },
+  "mahan_puoliintumisaika": {
+   "v": 69,
+   "yks": "min",
+   "t": "Aika, jossa puolet kiinteästä ateriasta poistuu mahalaukusta. Mediaani kevyellä aterialla. Useimmilla 45–108 min",
+   "src": [
+    {
+     "t": "Kiinteän aterian mahantyhjeneminen terveillä",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4102158/"
+    }
+   ]
+  },
+  "mahan_tyhjeneminen": {
+   "v": [
+    2,
+    5
+   ],
+   "yks": "h",
+   "t": "Mahalaukun tyhjenemisaika kapselimittauksessa",
+   "src": [
+    {
+     "t": "Lee ym. 2014, suoliston kulkuajat kapselimittauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24840380/"
+    }
+   ]
+  },
+  "ohutsuoli_kulku": {
+   "v": [
+    2,
+    6
+   ],
+   "yks": "h",
+   "t": "Kulkuaika ohutsuolen läpi",
+   "src": [
+    {
+     "t": "Lee ym. 2014, suoliston kulkuajat kapselimittauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24840380/"
+    }
+   ]
+  },
+  "paksusuoli_kulku": {
+   "v": [
+    10,
+    59
+   ],
+   "yks": "h",
+   "t": "Kulkuaika paksusuolen läpi",
+   "src": [
+    {
+     "t": "Lee ym. 2014, suoliston kulkuajat kapselimittauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24840380/"
+    }
+   ]
+  },
+  "koko_suolisto_kulku": {
+   "v": [
+    10,
+    73
+   ],
+   "yks": "h",
+   "t": "Kulkuaika koko ruoansulatuskanavan läpi",
+   "src": [
+    {
+     "t": "Lee ym. 2014, suoliston kulkuajat kapselimittauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24840380/"
+    }
+   ]
+  },
+  "pohjukaissuoli_aallot": {
+   "v": 12,
+   "yks": "kertaa/min",
+   "t": "Hidasaaltojen taajuus pohjukaissuolessa",
+   "src": [
+    {
+     "t": "Ohutsuolen tahdistus, systemaattinen katsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10078404/"
+    }
+   ]
+  },
+  "sykkyrasuoli_aallot": {
+   "v": 8,
+   "yks": "kertaa/min",
+   "t": "Hidasaaltojen taajuus sykkyräsuolen loppupäässä",
+   "src": [
+    {
+     "t": "Ohutsuolen tahdistus, systemaattinen katsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10078404/"
+    }
+   ]
+  },
+  "liikehermo_nopeus": {
+   "v": [
+    55,
+    60
+   ],
+   "yks": "m/s",
+   "t": "Yläraajan liikehermojen johtumisnopeus. Keskihermo noin 55 m/s, kyynärhermo noin 60 m/s",
+   "src": [
+    {
+     "t": "Kyynärhermon johtumisnopeus, viitearvot",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3653784/"
+    },
+    {
+     "t": "Terveiden malaijien hermoratamittaukset, 2007",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/17599028/"
+    }
+   ]
+  },
+  "kipu_nopea": {
+   "v": [
+    6.7,
+    23.7
+   ],
+   "yks": "m/s",
+   "t": "Nopeaa, terävää kipua välittävät hermosyyt (A-delta). Yläraajasta mitattu vaihteluväli",
+   "src": [
+    {
+     "t": "Kipua välittävien hermosyiden johtumisnopeudet laserärsytyksellä, 2007",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/17545835/"
+    }
+   ]
+  },
+  "kipu_hidas": {
+   "v": [
+    1.0,
+    2.1
+   ],
+   "yks": "m/s",
+   "t": "Hidasta kipua välittävät ohuet hermosyyt (C). Yläraajasta mitattu vaihteluväli",
+   "src": [
+    {
+     "t": "Kipua välittävien hermosyiden johtumisnopeudet laserärsytyksellä, 2007",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/17545835/"
+    }
+   ]
+  },
+  "virtsanjohdin_aallot": {
+   "v": [
+    2.5,
+    6.5
+   ],
+   "yks": "kertaa/min",
+   "t": "Virtsanjohtimen supistusaaltojen taajuus. Keskiarvo 3,5 kertaa minuutissa. Mitattu nesteenpoistolääkkeen antamisen jälkeen",
+   "src": [
+    {
+     "t": "Virtsanjohtimen aaltoliike magneettikuvauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/18972340/"
+    }
+   ]
+  },
+  "gfr": {
+   "v": 120,
+   "yks": "ml/min",
+   "t": "Munuaiskerästen suodatusnopeus, molemmat munuaiset yhteensä",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Glomerular Filtration Rate",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK500032/"
+    },
+    {
+     "t": "StatPearls, Physiology, Renal",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK538339/"
+    }
+   ]
+  },
+  "alkuvirtsa": {
+   "v": 180,
+   "yks": "l/vrk",
+   "t": "Munuaisissa suodattuva nestemäärä vuorokaudessa",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Renal",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK538339/"
+    },
+    {
+     "t": "StatPearls, Physiology, Glomerular Filtration Rate",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK500032/"
+    }
+   ]
+  },
+  "virtsamaara": {
+   "v": 1.5,
+   "yks": "l/vrk",
+   "t": "Lopullisen virtsan määrä vuorokaudessa",
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Renal",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK538339/"
+    },
+    {
+     "t": "StatPearls, Physiology, Glomerular Filtration Rate",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK500032/"
+    }
+   ]
+  },
+  "rakko_ensituntemus": {
+   "v": 140,
+   "yks": "ml",
+   "t": "Virtsamäärä ensimmäisen virtsaamistarpeen kohdalla. Keskiarvo terveillä nuorilla miehillä",
+   "src": [
+    {
+     "t": "Kaynar ym. 2016, rakon täyttymisen tuntemus terveillä nuorilla miehillä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/25850360/"
+    }
+   ]
+  },
+  "rakko_taysi": {
+   "v": 449,
+   "yks": "ml",
+   "t": "Virtsamäärä voimakkaan virtsaamistarpeen kohdalla. Keskiarvo terveillä nuorilla miehillä",
+   "src": [
+    {
+     "t": "Kaynar ym. 2016, rakon täyttymisen tuntemus terveillä nuorilla miehillä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/25850360/"
+    }
+   ]
+  }
+ },
+ "demot": [
+  {
+   "id": "ruoansulatus",
+   "n": "Ruoansulatus",
+   "t": "Ruoka etenee ruoansulatuskanavassa lihasten supistusaaltojen työntämänä. Mahalaukku hienontaa ruoan, ohutsuoli imee suurimman osan ravinnosta ja vedestä, ja paksusuoli ottaa talteen vettä. Ajat vaihtelevat paljon ihmisestä ja ateriasta toiseen.",
+   "vaiheet": [
+    {
+     "t": "Nielty suupala kulkee ruokatorvea pitkin mahalaukkuun",
+     "kesto": "supistusaalto etenee 2,9–5,9 cm sekunnissa"
+    },
+    {
+     "t": "Mahalaukku sekoittaa ruoan happoon ja entsyymeihin",
+     "kesto": "2–5 tuntia, noin 3 supistusaaltoa minuutissa"
+    },
+    {
+     "t": "Pohjukaissuolessa mukaan tulevat sappi ja haimaneste",
+     "kesto": "noin 12 hidasaaltoa minuutissa"
+    },
+    {
+     "t": "Tyhjäsuoli ja sykkyräsuoli imevät ravintoaineet",
+     "kesto": "koko ohutsuoli yhteensä 2–6 tuntia"
+    },
+    {
+     "t": "Paksusuoli imee vettä ja kuljettaa massan peräsuoleen",
+     "kesto": "10–59 tuntia"
+    },
+    {
+     "t": "Koko matka alusta loppuun",
+     "kesto": "10–73 tuntia"
+    }
+   ],
+   "src": [
+    {
+     "t": "Lee ym. 2014, suoliston kulkuajat kapselimittauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24840380/"
+    },
+    {
+     "t": "Ihmisen mahalaukun hidasaallot, tarkkuuskartoitus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2950696/"
+    },
+    {
+     "t": "Ohutsuolen tahdistus, systemaattinen katsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10078404/"
+    },
+    {
+     "t": "StatPearls, Physiology, Digestion",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK544242/"
+    },
+    {
+     "t": "Weijenborg ym. 2014, ruokatorven painemittauksen normaaliarvot",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/24533917/"
+    }
+   ]
+  },
+  {
+   "id": "sydan_ja_verenkierto",
+   "n": "Sydämen toiminta ja verenkierto",
+   "t": "Sähköinen käsky lähtee oikeasta eteisestä, ja sydänlihas supistuu sen jälkeen. Oikea puoli pumppaa veren keuhkoihin ja vasen puoli muualle kehoon. Levossa sydän pumppaa noin viisi litraa minuutissa.",
+   "vaiheet": [
+    {
+     "t": "Eteiset aktivoituvat, ja käsky viivähtää eteis-kammiosolmukkeessa",
+     "kesto": "120–200 ms käskyn alusta kammioihin"
+    },
+    {
+     "t": "Kammiot supistuvat ja työntävät veren aorttaan ja keuhkovaltimoon",
+     "kesto": "noin 330 ms"
+    },
+    {
+     "t": "Paineaalto etenee valtimoissa ja tuntuu pulssina",
+     "kesto": "keskimäärin noin 7,5 metriä sekunnissa"
+    },
+    {
+     "t": "Kammiot lepäävät ja täyttyvät uudelleen",
+     "kesto": "noin 470 ms"
+    },
+    {
+     "t": "Koko kierros toistuu",
+     "kesto": "60–100 kertaa minuutissa"
+    }
+   ],
+   "src": [
+    {
+     "t": "StatPearls, Electrocardiogram",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK549803/"
+    },
+    {
+     "t": "Systolen ja diastolen kesto 200 terveellä aikuisella, 2025",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/39984037/"
+    },
+    {
+     "t": "StatPearls, Physiology, Cardiac",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK526089/"
+    },
+    {
+     "t": "StatPearls, Physiology, Cardiac Cycle",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK459327/"
+    },
+    {
+     "t": "Sydämen magneettikuvauksen viitearvot terveillä aikuisilla, 2025",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/40471075/"
+    },
+    {
+     "t": "Sydänfilmin normaalirajat 622 terveellä aikuisella, 2023",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/36462323/"
+    },
+    {
+     "t": "Valtimojäykkyys maailmalla, 167 tutkimuksen meta-analyysi 2023",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/37229905/"
+    }
+   ]
+  },
+  {
+   "id": "hengitys",
+   "n": "Hengitys",
+   "t": "Pallea supistuu ja painuu alas, jolloin rintaontelo laajenee ja ilma virtaa sisään. Keuhkorakkuloissa happi siirtyy vereen ja hiilidioksidi ilmaan. Rauhallinen uloshengitys tapahtuu itsestään, kun pallea rentoutuu ja keuhkot palautuvat.",
+   "vaiheet": [
+    {
+     "t": "Pallea supistuu ja laskeutuu",
+     "kesto": "noin 1,6–1,8 cm rauhallisessa hengityksessä"
+    },
+    {
+     "t": "Ilma virtaa keuhkoputkia pitkin keuhkorakkuloihin",
+     "kesto": "noin 400–500 ml kerralla"
+    },
+    {
+     "t": "Happi siirtyy vereen ja hiilidioksidi keuhkorakkulaan",
+     "kesto": "jatkuvasti"
+    },
+    {
+     "t": "Pallea rentoutuu ja ilma virtaa ulos",
+     "kesto": "koko hengitys kestää 3–5 sekuntia"
+    },
+    {
+     "t": "Syvässä hengityksessä pallea liikkuu enemmän",
+     "kesto": "noin 6–7 cm"
+    }
+   ],
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Lung",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK545177/"
+    },
+    {
+     "t": "StatPearls, Anatomy, Thorax, Diaphragm",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK519558/"
+    },
+    {
+     "t": "StatPearls, Physiology, Tidal Volume",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK482502/"
+    },
+    {
+     "t": "StatPearls, Abnormal Respirations",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK470309/"
+    },
+    {
+     "t": "Boussuges ym. 2009, pallean liike ultraäänessä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/19017880/?dopt=Abstract"
+    },
+    {
+     "t": "Pallean ultraäänitutkimus, menetelmäkatsaus",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7909996/"
+    }
+   ]
+  },
+  {
+   "id": "hermosignaali",
+   "n": "Hermosignaali",
+   "t": "Hermosyy kuljettaa viestin sähköisenä aaltona. Paksuissa syissä, joilla on eristävä myeliinituppi, viesti kulkee nopeasti ja ohuissa hitaasti. Siksi terävä kipu tuntuu ennen hidasta kipua.",
+   "vaiheet": [
+    {
+     "t": "Terävä kipuviesti lähtee sormenpäästä nopeita syitä pitkin",
+     "kesto": "noin 7–24 metriä sekunnissa"
+    },
+    {
+     "t": "Viesti siirtyy selkäytimessä seuraavaan hermosoluun ja nousee aivoihin",
+     "kesto": "terävä kipu tuntuu ensin"
+    },
+    {
+     "t": "Liikekäsky kulkee selkäytimestä käden lihaksiin",
+     "kesto": "noin 55–60 metriä sekunnissa"
+    },
+    {
+     "t": "Hidas kipuviesti saapuu ohuita syitä pitkin jäljessä",
+     "kesto": "noin 1–2 metriä sekunnissa"
+    }
+   ],
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Nociception",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK551562/"
+    },
+    {
+     "t": "Kyynärhermon johtumisnopeus, viitearvot",
+     "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3653784/"
+    },
+    {
+     "t": "Kipua välittävien hermosyiden johtumisnopeudet laserärsytyksellä, 2007",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/17545835/"
+    },
+    {
+     "t": "Terveiden malaijien hermoratamittaukset, 2007",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/17599028/"
+    }
+   ]
+  },
+  {
+   "id": "virtsan_muodostuminen",
+   "n": "Virtsan muodostuminen",
+   "t": "Munuaiset suodattavat verestä vuorokaudessa noin 180 litraa nestettä. Lähes kaikki siitä imeytyy takaisin, ja virtsaksi jää noin puolitoista litraa. Virtsanjohtimet työntävät virtsan pieninä annoksina rakkoon.",
+   "vaiheet": [
+    {
+     "t": "Munuaiskeräset suodattavat nestettä verestä",
+     "kesto": "noin 120 ml minuutissa"
+    },
+    {
+     "t": "Munuaistiehyet palauttavat veden ja suolat vereen",
+     "kesto": "180 litrasta jää noin 1,5 litraa vuorokaudessa"
+    },
+    {
+     "t": "Virtsanjohtimet kuljettavat virtsan rakkoon",
+     "kesto": "2,5–6,5 supistusaaltoa minuutissa"
+    },
+    {
+     "t": "Rakko täyttyy, ja täyttymisen alkaa tuntea",
+     "kesto": "noin 140 ml"
+    },
+    {
+     "t": "Virtsaamistarve on voimakas",
+     "kesto": "noin 450 ml"
+    }
+   ],
+   "src": [
+    {
+     "t": "StatPearls, Physiology, Renal",
+     "u": "https://www.ncbi.nlm.nih.gov/books/NBK538339/"
+    },
+    {
+     "t": "StatPearls, Physiology, Glomerular Filtration Rate",
+     "u": "https://www.ncbi.nlm.nih.gov/sites/books/NBK500032/"
+    },
+    {
+     "t": "Kaynar ym. 2016, rakon täyttymisen tuntemus terveillä nuorilla miehillä",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/25850360/"
+    },
+    {
+     "t": "Virtsanjohtimen aaltoliike magneettikuvauksessa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/18972340/"
+    }
+   ]
+  }
+ ]
+}
