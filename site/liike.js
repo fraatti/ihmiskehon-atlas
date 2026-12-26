@@ -44,11 +44,11 @@ export class Body {
     this.sole = {}; for (const [s, x] of [['R',-1],['L',1]]) this.sole[s] = [[78*x,-18,-3],[70*x,-165,-1],[95*x,-150,-1]];
     this.unit = []; const rs = this.rest;
     for (const [c, t] of Object.entries(this.mus)) for (const s of c === 'trunk' ? [''] : ['R','L']) for (const m of t.m) {
-      const u = {...m, co:m.c, s: s || (m.n.endsWith('_l') ? 'L' : 'R'), ch: c + s, k:m.d.map(i => CH[c][i] + s), mid:m.d.map(i => t.mid[i]), half:m.d.map(i => t.half[i]), sc:m.d.map(i => c === 'trunk' ? TS[i] : 1), ex:m.e.map(e => [...e].map(Number))}; u.F *= 1.4; /* a trained adult; the source model's limbs are those of an average one */ if (c === 'trunk') u.F *= 2.4; // the source model's back is weaker than measured trunk extension strength
+      const u = {...m, co:m.c, s: s || (m.n.endsWith('_l') ? 'L' : 'R'), ch: c + s, k:m.d.map(i => CH[c][i] + s), mid:m.d.map(i => t.mid[i]), half:m.d.map(i => t.half[i]), sc:m.d.map(i => c === 'trunk' ? TS[i] : 1), ex:m.e.map(e => [...e].map(Number))}; u.F *= 1.4; /* a trained adult; the source model's limbs are those of an average one */ if (/^(vas|recfem)/.test(m.n)) u.F *= .72; /* knee extension about 330 Nm in men after strength training (Oliveira 2013); the model gave 460 */ if (/^TRI/.test(m.n)) u.F *= 1.4; /* 20 kg in each hand behind the head takes about 60 Nm from the elbow, the model had 50 */ if (/^DELT3/.test(m.n)) u.F *= 3.5; /* the rear part is half of the deltoid's volume in this body, but had 8 % of its strength */ if (/^(LAT|TMAJ)/.test(m.n)) u.F *= 1.7; /* one pull-up takes about 100 Nm from each shoulder, the model had 60 */ if (c === 'trunk') u.F *= 2.4; // the source model's back is weaker than measured trunk extension strength
       u.b = m.n.replace(/_[rl]$/, ''); u.len0 = this.len(u, rs)[0]; this.unit.push(u);
     }
-    // Muscles that hold the shoulder blade are missing from the source model. Strength from muscle cross-sections (Johnson 1994), lever arms in metres for turning the blade upwards, pulling it back and lifting the shoulder (Seth 2016).
-    for (const s of 'RL') for (const [b, F, r] of GIRDLE) this.unit.push({b, n:b, s, ch:'girdle' + s, k:[], F:F*1.4, arm:r, len0:1, L:1, ratio:1, pas:0, act:F*1.4});
+    // Muscles that hold the shoulder blade are missing from the source model. Strength from muscle cross-sections (Johnson 1994), raised so that both shoulders can hold the 200 kg offered for the deadlift; lever arms in metres for turning the blade upwards (all torque of the deltoid passes through the blade, so its rotators are given enough leverage to match), pulling it back and lifting the shoulder (Seth 2016).
+    for (const s of 'RL') for (const [b, F, r] of GIRDLE) this.unit.push({b, n:b, s, ch:'girdle' + s, k:[], F:F*2.6, arm:r, len0:1, L:1, ratio:1, pas:0, act:F*2.6});
     const kn = d => this.g[this.ix[d]].j[0].p, palm = s => {const a = kn('d2a'+s), e = kn('d5a'+s), c = a.map((v, i) => (v+e[i])/2), f = unit3(sub3(c, [s === 'L' ? 246 : -246,-115,815])), n = unit3(cross(f, unit3(sub3(a, e)))).map(v => s === 'L' ? v : -v); return c.map((v, i) => v - 10*f[i] + 21*n[i]);}; this.palm = {L:palm('L'), R:palm('R')}; // where the drawn handle sits in the closed hand
   }
   len(u, q) { // muscle-tendon length (m) and its derivatives dL/dq
@@ -62,6 +62,7 @@ export class Body {
     for (let t = 0; t < u.ex.length; t++) {const e = u.ex[t]; let v = u.co[t]; for (let i = 0; i < n; i++) v *= pw[i][e[i]]; L += v;
       for (let i = 0; i < n; i++) {if (!e[i]) continue; let w = u.co[t]*e[i]; for (let j = 0; j < n; j++) w *= pw[j][j === i ? e[j]-1 : e[j]]; dL[i] += w/u.half[i]*u.sc[i];}}
     for (let i = 0; i < n; i++) {L += dL[i]*over[i]; if (/^aR/.test(u.k[i]) && /^(TRI|BIC)/.test(u.b)) dL[i] = Math.max(-.008, Math.min(.008, dL[i]));} // a muscle that runs along the upper arm can hardly turn it; the fitted curve says otherwise
+    for (const [k, re, f] of ARMS) if (re.test(u.b)) {const i = u.k.indexOf(k + (u.ch === 'trunk' ? '' : u.s)); if (i >= 0) dL[i] *= f;}
     if (/^TRI/.test(u.b)) {const i = u.k.indexOf('eF'+u.s); dL[i] = Math.max(.018, dL[i]);} // measured lever arm of triceps stays near 2 cm in deep flexion (An 1981)
     return [L, dL];
   }
@@ -90,9 +91,21 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
     if (this.load) {if (this.at === 'back') p.push([ix.chest, [0,22,1398], this.load]); else for (const s of this.at === 'handR' ? 'R' : this.at === 'handL' ? 'L' : 'RL') p.push([ix['hand'+s], this.palm[s], this.load/(this.at === 'hand' || this.at === 'bar' ? 2 : 1)]);}
     return p;
   }
+  // A recorded pose is a few degrees uncertain, but a person moving slowly on two flat feet always keeps the weight over the middle of the feet; leaning towards the toes takes work from the front of the thighs (Kitamura 2019).
+  // So in slow movements the body is leaned at the ankles, at most 4 degrees, until the centre of mass is within 4 mm of the middle of the feet. w tells how calm the stance is, 0-1.
+  sway(near, pts) {
+    const ix = this.ix, G = this.fk(this.q), ramp = (a, b, x) => {const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t);}, com = H => {let m = 0; const c = [0,0,0]; for (const [i, p, k] of pts) {const w = M.pt(H[i], p); m += k; for (let j = 0; j < 3; j++) c[j] += w[j]*k;} return c.map(v => v/m);};
+    const at = x => {const r = this.root; this.root = x.root; const H = this.fk(x.q); this.root = r; return com(H);}, a = at(near.before), b = at(near.after), speed = Math.hypot(...sub3(b, a))/(2*near.h)*1e-3;
+    const f = ['R','L'].map(s => this.sole[s].map(p => M.pt(G[ix['foot'+s]], p))), mid = f.map(([h, t]) => [(h[0]+t[0])/2, (h[1]+t[1])/2, (h[2]+t[2])/2]), dir = unit3([0,1].map(k => f[0][1][k]-f[0][0][k] + f[1][1][k]-f[1][0][k]).concat(0));
+    const tilt = Math.max(...f.map(([h, t]) => Math.abs(h[2]-t[2]))), low = Math.max(...mid.map(p => p[2])), apart = Math.abs(dot3(sub3(mid[0], mid[1]), dir));
+    const w = ramp(1.1, .8, speed)*ramp(35, 20, tilt)*ramp(60, 35, low)*ramp(110, 60, apart); if (!w) return {w};
+    const c = com(G), off = dot3(sub3(c, mid[0].map((v, i) => (v + mid[1][i])/2)), dir), out = Math.sign(off)*Math.max(0, Math.abs(off) - 4), e = w*Math.max(-.07, Math.min(.07, out/Math.max(400, c[2]))); if (Math.abs(e) < 1e-4) return {w};
+    const an = ['R','L'].map(s => M.pt(G[ix['foot'+s]], g0(this.g[ix['foot'+s]]))), p = an[0].map((v, i) => (v + an[1][i])/2), R = M.rot([dir[1], -dir[0], 0], e, p), move = x => ({q:{...x.q, nFR:x.q.nFR - e, nFL:x.q.nFL - e}, root:M.mul(R, x.root)}), n = move({q:this.q, root:this.root});
+    return {w, q:n.q, root:n.root, near:{...near, before:move(near.before), after:move(near.after)}};
+  }
   // Muscle forces for the current pose. near = {before:{q,root}, after:{q,root}, h} adds inertia from a recorded movement.
   solve(near) {
-    const q = this.q, g = this.g, ix = this.ix, pts = this.points(); if (!near && this.stand) this.plant(); const G = this.G = this.fk(q);
+    const g = this.g, ix = this.ix, pts = this.points(), root0 = this.root; if (!near && this.stand) this.plant(); let q = this.q; const calm = near ? this.sway(near, pts) : {w:0}; if (calm.q) {q = calm.q; near = calm.near; this.root = calm.root;} const G = this.G = this.fk(q);
     const W = pts.map(([i, p]) => M.pt(G[i], p)); let A0 = W.map(() => [0,0,0]);
     if (near) {const keep = this.root, at = x => {this.root = x.root; const H = this.fk(x.q); return pts.map(([i, p]) => M.pt(H[i], p));}, a = at(near.before), b = at(near.after); this.root = keep; A0 = W.map((w, i) => w.map((v, k) => (a[i][k] - 2*v + b[i][k])/(near.h*near.h)*1e-3));}
     let mt = 0; const c = [0,0,0], F = [0,0,0]; W.forEach((w, i) => {const m = pts[i][2]; mt += m; for (let k = 0; k < 3; k++) {c[k] += w[k]*m; F[k] += m*(A0[i][k] + (k === 2 ? G9 : 0));}}); this.com = c.map(v => v/mt); this.total = mt;
@@ -130,17 +143,23 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
       // Raising the arm also turns the shoulder blade, which trapezius and serratus do. The muscles of the upper arm only carry the turn in the shoulder joint itself.
       let blade = 0; if (ch === 'arm') {blade = Q[1] - torque('aE'+s, true); Q[1] -= blade;}
       if (ch === 'trunk' && Q[0] > 0 !== DOF.sFE[3] < 0) Q[0] -= Math.sign(Q[0])*Math.min(45, .15*Math.abs(Q[0])); // pressure in the belly props the spine up under load (Cholewicki 1999)
+      // Standing with a load, the trunk is held in balance over the pelvis: shifting it by up to 3 cm replaces muscle work, so neither belly nor back has to hold a small leftover torque.
+      if (ch === 'trunk' && calm.w) {const c = G[ix.chest], lean = Math.acos(Math.max(-1, Math.min(1, c[10]))), t = Math.max(0, Math.min(1, (30*D - lean)/(15*D))), up = pts.reduce((v, [i, , m]) => this.kids[ix.chest].has(i) ? v + m : v, 0), band = calm.w*t*up*G9*.03; Q[0] -= Math.sign(Q[0])*Math.min(band, Math.abs(Q[0]));}
       const U = this.unit.filter(u => u.ch === ch + s), A = U.map(u => {
-        const [L, dL] = this.len(u, q), nl = u.r0 + (L-u.lt)/u.l0, r = ks.map(k => {const i = u.k.indexOf(k); return i < 0 ? 0 : -dL[i]*.95*(k[1] === 'E' && ch === 'arm' && /^(PEC|LAT)/.test(u.b) ? .75 : 1);}); u.L = L; u.ratio = Math.max(.3, u.r0 + (L-u.lt)/u.l0)/Math.max(.3, u.r0 + (u.len0-u.lt)/u.l0); u.act = u.F*Body.fl(nl, u.lmin, u.lmax); u.pas = (ch === 'arm' ? .25 : 1)*u.F*Body.fp(nl - Math.max(0, u.r0 + (u.len0-u.lt)/u.l0 - 1.05), u.lmax, u.fp); /* no resting muscle is taut when standing */ u.r = r; r.forEach((x, i) => {Q[i] += x*u.pas;}); return r.map(x => x*u.act);});
+        const [L, dL] = this.len(u, q), nl = Math.max(/^(LAT|PEC)/.test(u.b) ? .6 : -9, u.r0 + (L-u.lt)/u.l0) /* the fitted paths of these fans leave some bundles slacker than they can be, which switched the upper latissimus off */, r = ks.map(k => {const i = u.k.indexOf(k); return i < 0 ? 0 : -dL[i]*.95*(k[1] === 'E' && ch === 'arm' && /^PEC/.test(u.b) ? .75 : 1);}); u.L = L; u.ratio = Math.max(.3, u.r0 + (L-u.lt)/u.l0)/Math.max(.3, u.r0 + (u.len0-u.lt)/u.l0); u.act = u.F*Body.fl(nl, u.lmin, u.lmax); u.pas = (ch === 'arm' ? .25 : 1)*u.F*Body.fp(nl - Math.max(0, u.r0 + (u.len0-u.lt)/u.l0 - 1.05), u.lmax, u.fp); /* no resting muscle is taut when standing */ u.r = r; r.forEach((x, i) => {Q[i] += x*u.pas;}); return r.map(x => x*u.act);});
       const {a, R, y} = optimise(A, Q, ks.map(k => SLACK[k.slice(0, 2)] ?? .4), this.stops(ch, s, q, G, ks), this.dual?.[ch+s]); (this.dual ||= {})[ch+s] = y;
       if (rests) a.fill(0);
       U.forEach((u, i) => {u.a0 = u.a = a[i]; u.force = a[i]*u.act + u.pas;}); ks.forEach((k, i) => {res[k] = R[i];});
       if (ch === 'arm') { // the shoulder girdle as a whole: turning the blade up, pulling the shoulder back, lifting it
         const kid = this.kids[ix['clav'+s]], C = M.pt(G[ix.chest], [s === 'L' ? 18 : -18, -139, 1350]), g = G[ix.chest], up = [g[2], g[6], g[10]], fw = [-g[1], -g[5], -g[9]], T = [0,0,0]; pts.forEach(([i, p, m], n) => {if (kid.has(i) && !(rests && i === ix.chest)) {const w = W[n], a = A0[n], t = cross(sub3(w, C), [-m*a[0], -m*a[1], -m*(a[2] + G9)]); for (let k = 0; k < 3; k++) T[k] += t[k]*1e-3;}});
-        const e = s === 'L' ? 1 : -1, V = this.unit.filter(u => u.ch === 'girdle'+s), need = [blade, e*dot3(T, up), e*dot3(T, fw)]; const o = optimise(V.map(u => u.arm.map(x => x*u.act)), need, [10, 6, 12], [{j:[0,0,1], s:70, one:true}], this.dual['girdle'+s]); this.dual['girdle'+s] = o.y; this.girdle = {...this.girdle, [s]:need}; V.forEach((u, i) => {u.a0 = u.a = rests ? 0 : o.a[i]; u.force = u.a*u.act;});
+        const e = s === 'L' ? 1 : -1, V = this.unit.filter(u => u.ch === 'girdle'+s), need = [blade, e*dot3(T, up), e*dot3(T, fw)], hold = [{j:[0,0,1], s:70, one:true}];
+        // An arm that hangs straight from its load drags the shoulder and the blade to the end of their travel, where ligaments and stretched muscle share the load.
+        const sh = M.pt(G[ix['hum'+s]], g0(this.g[ix['hum'+s]])), hd = M.pt(G[ix['hand'+s]], this.palm[s]), arm = unit3(sub3(hd, sh)), hang = Math.max(0, Math.min(1, (-arm[2] - .8)/.15)); if (hang) hold.push({j:[0,1,0], s:70*hang, one:true}, {j:[1,0,0], s:40*hang, one:true});
+        if (this.at === 'bar' && this.load) {const ax = unit3(sub3(M.pt(G[ix.handL], this.palm.L), M.pt(G[ix.handR], this.palm.R))), t = cross(sub3(hd, C), ax).map(v => v*1e-3), k = 'aE'+s, dx = keep => {const [a, b] = [1,-1].map(d => M.pt(this.fk({...q, [k]:q[k]+d*1e-3}, keep ? q : undefined)[ix['hand'+s]], this.palm[s])); return dot3(ax, sub3(a, b))/2;}; hold.push({j:[dx(false) - dx(true), e*dot3(t, up), e*dot3(t, fw)], s:120});}
+        const o = optimise(V.map(u => u.arm.map(x => x*u.act)), need, [10, 6, 12], hold, this.dual['girdle'+s]); this.dual['girdle'+s] = o.y; this.girdle = {...this.girdle, [s]:need}; V.forEach((u, i) => {u.a0 = u.a = rests ? 0 : o.a[i]; u.force = u.a*u.act;});
       }
     }
-    this.res = res; return this;
+    this.res = res; this.root = near ? root0 : this.root; return this;
   }
   // What carries load besides muscle: joints near the end of their range lean on ligaments and bone, and a bar held in both hands passes sideways push and twist from hand to hand.
   stops(ch, s, q, G, ks) {
@@ -165,13 +184,16 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
     for (const u of U) {F += u.F; f += u.force; a += u.a*u.F; r += u.ratio*u.F; L += u.L; L0 += u.len0;} return {F, f, a:a/F, ratio:r/F, len:L/L0};
   }
 }
+const g0 = g => g.j[0]?.p || [0,0,0];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot3 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], unit3 = a => {const l = Math.hypot(...a) || 1; return a.map(v => v/l);};
 // Where the fitted muscle paths can be trusted, in units of the fit. Near their ends the curves bend away from measured lever arms: hip extensors lose theirs beyond 65 degrees of flexion (known for this model, Catelli 2019; compare Nemeth and Ohlsen 1985). Outside, the last good lever arm is kept.
 const FIT = {hF:[-1.05, .27], aE:[-.88, .95]};
+// Lever arms that the source model has too short, scaled to measured ones: gluteus maximus 79 mm at the hip in standing (Nemeth and Ohlsen 1985, model 56 mm), back extensors 6 cm at the lumbar spine (used for powerlifters by Cholewicki 1991, model 33-38 mm).
+const ARMS = [['hF', /^glmax/, 1.4], ['sFE', /^(IL_|LTp)/, 1.6], ['sFE', /^MF_/, 1.4], ['aE', /^DELT[12]/, 1.6]];
 const STRONG = {hF:250, hA:130, hR:60, kF:250, nF:160}; // Nm, typical strength of each leg joint, used only to share load between the legs
 // Reserve in Nm that costs as much as one muscle at full effort: ligaments and joint shape carry part of the twisting and side loads, almost nothing of the main bending.
 const SLACK = {hA:1.5, hR:30 /* the small deep rotators of the hip are not in the model */, pS:4, wD:5, wF:3, sL:1.6, sA:1.6};
-const GIRDLE = [['TRPd', 420, [.004,.025,.080]], ['TRPt', 560, [.006,.075,.030]], ['TRPa', 380, [.016,.050,-.045]], ['SERR', 620, [.022,-.070,-.015]], ['RHMa', 300, [-.006,.055,.030]], ['RHMi', 120, [-.006,.050,.035]], ['LEVS', 180, [-.012,.015,.070]]];
+const GIRDLE = [['TRPd', 420, [.004,.025,.080]], ['TRPt', 560, [.006,.075,.030]], ['TRPa', 380, [.030,.050,-.045]], ['SERR', 620, [.045,-.070,-.015]], ['RHMa', 300, [-.006,.055,.030]], ['RHMi', 120, [-.006,.050,.035]], ['LEVS', 180, [-.012,.015,.070]]];
 const ADD = 'addmagDist addmagIsch addmagMid';
 export const MAP = [[/adductor brevis/,'addbrev'],[/adductor longus/,'addlong'],[/adductor magnus/,ADD],[/adductor minimus/,ADD],[/long head of biceps femoris/,'bflh'],[/short head of biceps femoris/,'bfsh'],[/extensor digitorum longus/,'edl'],[/extensor hallucis longus/,'ehl'],[/flexor digitorum longus/,'fdl'],[/flexor hallucis longus/,'fhl'],
   [/lateral head of gastroc/,'gaslat'],[/medial head of gastroc/,'gasmed'],[/calcaneal tendon/,'gaslat gasmed soleus'],[/gluteus maximus/,'glmax1 glmax2 glmax3'],[/gluteus medius/,'glmed1 glmed2 glmed3'],[/gluteus minimus/,'glmin1 glmin2 glmin3'],[/gracilis/,'grac'],[/iliacus/,'iliacus'],[/fibularis brevis/,'perbrev'],[/fibularis longus/,'perlong'],[/piriformis/,'piri'],[/psoas/,'psoas'],
