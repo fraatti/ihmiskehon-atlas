@@ -278,12 +278,13 @@ let shown = []; // names on screen; once the picture rests, those whose part is 
 function seenLabel(i) {const o = shown[i]; if (!o || o.e.hidden || o.p === sel || F?.tab !== 'rakenne') return; const h = core.pick(cam, o.x, o.y, p => st(p) === 2); if (h?.p && h.p !== o.p) o.e.hidden = true;}
 const pinE = []; // rings on the affected spots of the open condition
 function labels() {
-  shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [];
+  shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [], rings = [];
   pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
-    const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); let o = m.n; if (keep.some(k => Math.abs(k[1]-y) < 20 && Math.abs(k[0]-x) < 160)) o = ''; else if (o) keep.push([x, y]);
-    o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; {const w = o.length*7.5, right = x + w + 40 <= innerWidth - q.r, left = x - r - 8 - w > 6; e.classList.toggle('vas', !right && left); e.classList.toggle('ala', !right && !left); e.style.setProperty('--dx', Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x)) + 'px');} e.style.transform = `translate(${x|0}px,${y|0}px)`;});
+    const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); rings.push([x - r, y - r, x + r, y + r]); let o = m.n || '', way = ''; const w = o.length*7.5, dx = Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x));
+    if (o) {const hit = (a, y) => keep.some(k => Math.abs(k[2] - y) < 20 && a < k[1] && a + w > k[0]); way = x + w + 40 <= innerWidth - q.r && !hit(x + r + 8, y) ? 'r' : x - r - 8 - w > Math.max(6, q.l - 60) && !hit(x - r - 8 - w, y) ? 'vas' : !hit(x + dx, y + r + 14) ? 'ala' : ''; if (!way) o = ''; else keep.push(way === 'r' ? [x + r + 8, x + r + 8 + w, y] : way === 'vas' ? [x - r - 8 - w, x - r - 8, y] : [x + dx, x + dx + w, y + r + 14]);}
+    o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', way === 'vas'); e.classList.toggle('ala', way === 'ala'); e.style.setProperty('--dx', dx + 'px'); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
   for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
-  const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([x, y]) => [x - 20, y - 14, x + 170, y + 14]);
+  const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([a, b, y]) => [a - 4, y - 11, b + 4, y + 11]).concat(rings);
   if (names && ready) {
     const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .6) && !F?.quiet;
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
