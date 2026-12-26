@@ -210,7 +210,7 @@ let fly = null;
 const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) DIR.lantionelimet = [1,.12,.3];
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
-  const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
+  const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
   if (w > 1000) r = 40;
   if (h <= 500 && run && !note && !lay) {b = 12; l = Math.min(run.right + 12, w*.62);} // phone on its side: the strip stands beside the body, not under it
   if (lay) {if (lay.width > w*.6) b = Math.max(b, h - lay.top + 8); else l = lay.right + 16;}
@@ -257,7 +257,7 @@ function setShift() {cam.setViewOffset(innerWidth, innerHeight, shift.x, shift.y
 function lights(L) {if (F?.block) L = [{box:new T.Box3().setFromObject(F.block.group), off:new T.Vector3()}]; // fit the shadow camera to what is shown
   const b = new T.Box3(), t = new T.Vector3(); for (const p of L) {b.expandByPoint(t.copy(p.box.min).add(p.off)); b.expandByPoint(t.copy(p.box.max).add(p.off));}
   if (b.isEmpty()) return; const C = b.getCenter(new T.Vector3()), R = b.getSize(t).length()/2;
-  key.target.position.copy(C); key.position.copy(C).add(new T.Vector3(-.75,.95,1.1).normalize().multiplyScalar(R*2.2));
+  key.target.position.copy(C); key.position.copy(C).add(new T.Vector3(...(F?.valo || [-.75,.95,1.1])).normalize().multiplyScalar(R*2.2));
   Object.assign(key.shadow.camera, {left:-R, right:R, top:R, bottom:-R, near:R*.8, far:R*3.6}); key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = R*.0028; key.shadow.radius = 2.5;
   rim.target.position.copy(C); rim.position.copy(C).add(new T.Vector3(1.1,.45,-1.2)); rim2.target.position.copy(C); rim2.position.copy(C).add(new T.Vector3(-1.2,-.1,-.9));
@@ -281,15 +281,15 @@ let shown = []; // names on screen; once the picture rests, those whose part is 
 function seenLabel(i) {const o = shown[i]; if (!o || o.e.hidden || o.p === sel || F?.tab !== 'rakenne') return; const h = core.pick(cam, o.x, o.y, p => st(p) === 2); if (h?.p && h.p !== o.p) o.e.hidden = true;}
 const pinE = []; // rings on the affected spots of the open condition
 function labels() {
-  shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [], rings = [];
+  shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [], rings = [], spot = fly ? [] : pins.map(m => {pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); return [x - r, y - r, x + r, y + r];}); // a name keeps clear of the other rings while there is room
   pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
     const r = Math.min(26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); rings.push([x - r, y - r, x + r, y + r]); let o = m.n || '', way = ''; const w = o.length*7.5, dx = Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x));
-    if (o) {const hit = (a, y) => keep.some(k => Math.abs(k[2] - y) < 20 && a < k[1] && a + w > k[0]); way = x + w + 40 <= innerWidth - q.r && !hit(x + r + 8, y) ? 'r' : x - r - 8 - w > Math.max(6, q.l - 60) && !hit(x - r - 8 - w, y) ? 'vas' : !hit(x + dx, y + r + 14) ? 'ala' : ''; if (!way) o = ''; else keep.push(way === 'r' ? [x + r + 8, x + r + 8 + w, y] : way === 'vas' ? [x - r - 8 - w, x - r - 8, y] : [x + dx, x + dx + w, y + r + 14]);}
+    for (const free of [1, 0]) if (o && !way) {const hit = (a, y) => keep.some(k => Math.abs(k[2] - y) < 20 && a < k[1] && a + w > k[0]) || free && spot.some((k, j) => j !== i && a < k[2] && a + w > k[0] && y + 9 > k[1] && y - 9 < k[3]); way = x + w + 40 <= innerWidth - q.r && !hit(x + r + 8, y) ? 'r' : x - r - 8 - w > Math.max(6, q.l - 60) && !hit(x - r - 8 - w, y) ? 'vas' : !hit(x + dx, y + r + 14) ? 'ala' : ''; if (!way) {if (!free) o = '';} else keep.push(way === 'r' ? [x + r + 8, x + r + 8 + w, y] : way === 'vas' ? [x - r - 8 - w, x - r - 8, y] : [x + dx, x + dx + w, y + r + 14]);}
     o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('vas', way === 'vas'); e.classList.toggle('ala', way === 'ala'); e.style.setProperty('--dx', dx + 'px'); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
   for (let i = pins.length; i < pinE.length; i++) pinE[i].hidden = true;
   const box = $('labels'); let n = 0; const L = names && ready && !fly ? live() : [], w = innerWidth, h = innerHeight, v = new T.Vector3(), used = keep.map(([a, b, y]) => [a - 4, y - 11, b + 4, y + 11]).concat(rings);
   if (names && ready) {
-    const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .6) && !F?.quiet;
+    const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .6) && !F?.quiet && !(F?.few && F.tab === 'vaivat' && exNow < .6);
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
     const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : 22;
     const c = L.map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth; v.copy(p.c).add(p.off).project(cam); return {p, x:(v.x+1)/2*w, y:(1-v.y)/2*h, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})

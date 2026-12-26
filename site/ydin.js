@@ -53,7 +53,8 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
   if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){
-    if(uMc[i].w>799.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
+    if(uMc[i].w>999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
+    else if(uMc[i].w>799.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
     else p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
 }
 centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
@@ -79,9 +80,12 @@ vec4 vd(vec3 x){vec3 i=floor(x),f=x-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);ivec3 I=ivec
  vec2 y=vec2(1.-u.y,u.y),z=vec2(1.-u.z,u.z);vec4 w=vec4(y*z.x,y*z.y),M=A+D*u.x;
  return vec4(dot(M,w),d*vec3(dot(D,w),(M.y-M.x)*z.x+(M.w-M.z)*z.y,(M.z-M.x)*y.x+(M.w-M.y)*y.y));}
 float tri(float x){return abs(fract(x)-.5)-.25;}
-float crack(vec3 e,vec3 N,float r,float px,out float halo){ // jagged break where the plane through the mark cuts the bone; e = offset from the mark, N = along the bone
+float torn(vec3 e,vec3 N,float r,float b){ // mm to the frayed edge of a tear across the fibres N, negative inside the gap; e = offset from the mark
+ vec3 A=normalize(cross(N,vec3(.31,.22,1.))),B=cross(N,A);vec2 u=vec2(dot(e,A),dot(e,B));float s=dot(e,N),z=s<0.?3.:21.,h=b*.5*uSev*(1.-smoothstep(.55,1.,length(e)/r));
+ return abs(s)-h+min(1.,h/3.)*((vn(vec3(u*1.7,z))-.5)*b*.55+(vn(vec3(u*.5,z+7.))-.5)*b*.45)+(h<.05?.3:0.);}
+float crack(vec3 e,vec3 N,float r,float px,float thin,out float halo){ // jagged break where the plane through the mark cuts the bone; e = offset from the mark, N = along the bone
  float g=clamp(r/30.,.25,1.),R=length(e)/r;vec3 A=normalize(cross(N,vec3(.31,.22,1.))),B=cross(N,A);vec2 u=vec2(dot(e,A),dot(e,B))/g;
- float s=abs(dot(e,N)+g*(tri(u.x*.071+u.y*.018)*11.+tri(u.x*.043-u.y*.088+.3)*9.+tri(u.x*.23+u.y*.19)*3.4)),w=max((.18+.62*uSev)*(.35+.65*g),px*.75),f=(1.-smoothstep(.86,1.,R))*min(1.,uSev*3.);
+ float s=abs(dot(e,N)+g*(tri(u.x*.071+u.y*.018)*11.+tri(u.x*.043-u.y*.088+.3)*9.+tri(u.x*.23+u.y*.19)*3.4)),w=max((.18+.62*uSev)*(.35+.65*g)*thin,px*.75),f=(1.-smoothstep(.86,1.,R))*min(1.,uSev*3.);
  halo=(1.-smoothstep(w,w+4.*g,s))*f;return (1.-smoothstep(w,w+max(px,.12),s))*f;}
 const mat3 RO=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // turns the noise lattice away from the body axes
 float brow(vec3 p,float far){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(max(fwidth(v),far*.045)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
@@ -94,6 +98,7 @@ vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
  if(uFx.z>0.&&ty>3.5&&ty<4.5&&hotm>0.){float s=(fract((f-uFlow.z)/520.)-.5)*520.;o+=vec3(1.,.93,.55)*exp(-s*s/900.)*2.2*uFx.z;}
  return o;}`;
 const DISC = `
+ if(uSev>0.&&PF(5).w>0.)for(int i=0;i<${MARKS};i++)if(uMc[i].w>999.&&uMc[i].w<1099.&&torn(vRest-uMk[i].xyz,uMc[i].xyz,uMk[i].w,uMc[i].w-1000.)<0.)discard;
 #ifndef KIND
  if(PF(8).y>13.5&&PF(6).y<30.)discard; // the thin sheet of eyebrow hairs throws no speckled shadow on the skin under it
 #endif
@@ -208,7 +213,11 @@ export function tissue(kind, cuts) {
         }
         #else
         if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w<=0.)continue;
-          if(uMc[i].a>799.){if(t8.y>5.5&&t8.y<6.5){float hl,cr=crack(vRest-k.xyz,uMc[i].rgb,k.w,length(fwidth(vRest)),hl);cA=mix(cA,vec3(.42,.085,.06),hl*.55);cA=mix(cA,vec3(.022,.006,.005),cr);rgh+=.3*cr;}continue;}
+          if(uMc[i].a>999.){if(t8.y>5.5&&t8.y<6.5)continue;vec3 e=vRest-k.xyz;float g=torn(e,uMc[i].rgb,k.w,mod(uMc[i].a,100.)),R=length(e)/k.w,fw=max(length(fwidth(vRest)),.15);
+            if(uMc[i].a<1099.)cA=mix(cA,vec3(.36,.035,.03),(1.-smoothstep(0.,4.5,g))*.85*(1.-smoothstep(.7,1.,R)));
+            else{float br=(1.-smoothstep(.45,1.,R+(vn(vRest*.12)-.5)*.5))*uSev;cA=mix(cA,vec3(.13,.018,.045),br*.72);vec3 A=normalize(cross(uMc[i].rgb,vec3(.31,.22,1.)));float st=smoothstep(.60,.68,vn(vec3(dot(e,A)*.75,dot(e,cross(uMc[i].rgb,A))*.75,dot(e,uMc[i].rgb)*.05)));
+              cA=mix(cA,mix(vec3(.012,.002,.003),vec3(.42,.10,.07),st),1.-smoothstep(-fw,fw,g));cA=mix(cA,vec3(.60,.20,.15),(smoothstep(-fw,fw,g)-smoothstep(1.2,2.6,g))*.6);rgh-=.12*br;}continue;}
+          if(uMc[i].a>799.){if(t8.y>5.5&&t8.y<6.5){float hl,cr=crack(vRest-k.xyz,uMc[i].rgb,k.w,length(fwidth(vRest)),mod(uMc[i].a,100.)<.3?.45:1.,hl);cA=mix(cA,vec3(.42,.085,.06),hl*.55);cA=mix(cA,vec3(.022,.006,.005),cr);rgh+=.3*cr;}continue;}
           float w=1.-smoothstep(.45,1.,(distance(vRest,k.xyz)/k.w)+(vn(vRest*.35)-.5)*.35);cA=mix(cA,uMc[i].rgb,w*.92*uSev);mkw=max(mkw,w*uSev);}
         #endif
         
