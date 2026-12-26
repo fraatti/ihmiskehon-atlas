@@ -2,7 +2,7 @@
 // Posing, breathing, heartbeat, gut waves, muscle bulging and lesions are all computed in the vertex shader from small data textures.
 import * as T from 'three';
 
-export const KINDS = 5, MARKS = 12, COLS = 9; // column 8: bump strength, surface type, subsurface softness, slenderness (see SURF in atlas.js)
+export const KINDS = 5, MARKS = 12, COLS = 12; // column 8: bump strength, surface type, subsurface softness, slenderness (see SURF in atlas.js); 9-11: how a disease changes the whole part (paint in toiminnot.js): tint and its strength | swelling mm, height and width of nodules mm, opacity when see-through | from-to along the vessel or gut, winding mm, softness of the ends
 function noiseTable() { // 64^3 random lattice. Each texel also holds its y and z neighbours, so two fetches give all eight corners of a cell.
   const n = 64, h = new Uint8Array(n*n*n), d = new Uint8Array(n*n*n*4), f = v => {v = v*.3183099; return v - Math.floor(v);}; let i = 0;
   for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {const a = f(x + 2.2305)*17, b = f(y + .355)*17, c = f(z + 1.3163)*17, v = a*b*c*(a+b+c); h[i++] = (v - Math.floor(v))*255.99;}
@@ -20,9 +20,15 @@ export const U = { // shared uniforms
    tA: change of the skin normals from young to old, one texel per vertex of the skin; uAn: its first vertex, 1 when loaded
    uFx: strength of blood streaks, gut content, nerve signals, air; uFlow: travelled mm in arteries, veins, nerves, air; uAir: airway narrowing, left/right lung collapse */
 
+// Domes on a surface, one per cell of a random lattice: x = height 0..1, yzw = its slope. Marks carry their kind in uMc.w: 0-99 a plain bulge, 800 and 900 broken bone, from 1000 on kind*100 + 50 + bulge.
+const KNOB = `vec3 kh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+vec4 knob(vec3 p){vec3 c=floor(p),b=vec3(0.);float d=9.;for(int i=0;i<27;i++){vec3 o=c+vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.),k=kh(o+71.),e=p-o-.1-.8*k;float w=.8+2.4*fract(k.x*7.3+k.y*3.1),r=dot(e,e)*w;if(r<d){d=r;b=e*w;}}return vec4(1.-min(d,1.),d<1.?-2.*b:vec3(0.));}
+float mb(float w){return w<0.?w:w<1000.?mod(w,100.):mod(w,100.)-50.;}
+float span(vec4 s,float f){if(s.y<=s.x)return 1.;float e=max((s.y-s.x)*s.w,1e-5);return smoothstep(s.x,s.x+e,f)*(1.-smoothstep(s.y-e,s.y,f));}`;
 const HEAD = `
 attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
+${KNOB}
 vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
 vec3 sg(vec3 b){return (b-step(127.5,b)*256.)/127.;}
 vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
@@ -53,9 +59,12 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
   if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){
-    if(uMc[i].w>999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
-    else if(uMc[i].w>799.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
-    else p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
+    if(uMc[i].w>999.&&uMc[i].w<1999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
+    else if(uMc[i].w>799.&&uMc[i].w<1999.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
+    else p+=n*mb(uMc[i].w)*w*uSev;mk=max(mk,w);}}
+  if(uSev>0.&&t6.x<9.5){vec4 a=PT(10),b=PT(11);if(a.x!=0.||a.y>0.||b.z>0.){float w=span(b,flow)*uSev; // the whole part swells, shrinks, turns nodular or winds
+    float s=a.x;if(b.z>0.){p+=b.z*w*vec3(sin(flow*.115)+.5*sin(flow*.31),.0,sin(flow*.083+1.3)*.8+.4*sin(flow*.27));s*=.55+.45*sin(flow*.19)+.35*sin(flow*.071+2.);}
+    if(a.y>0.)s+=a.y*(knob(q/a.z).x-.4);p+=n*s*w;}}
 }
 centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
 void body(out vec3 P,out vec3 N){
@@ -73,6 +82,7 @@ void body(out vec3 P,out vec3 N){
   #endif
 }`;
 const FHEAD = `centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
+${KNOB}
 vec4 PF(int k){return texelFetch(tP,ivec2(k,int(vPid+.5)),0);}
 float h3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=x-i;return texture(tN,(i+f*f*(3.-2.*f)+.5)/64.).r;}
@@ -123,7 +133,7 @@ export function tissue(kind, cuts) {
     share(s); s.vertexShader = vert(s.vertexShader);
     s.fragmentShader = FHEAD + '\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
       .replace('#include <color_fragment>', `
-        vec4 t0=PF(0),t1=PF(1),t2=PF(2),t5=PF(5),t6=PF(6),t8=PF(8);vec2 AO=clamp(vAF.xy,0.,1.);AO.y=mix(AO.y,1.,uAge.w*smoothstep(1555.,1580.,vRest.y)); /* a bald scalp is no longer in the shade of hair */ float occ=AO.x*mix(1.,AO.y,uGrp*.75);float mkw=0.;vec3 uB=t2.rgb;vec3 gh=vec3(0.);float rgh=0.;vec3 cA=t1.rgb;float big=vn(vRest*.045);
+        vec4 t0=PF(0),t1=PF(1),t2=PF(2),t5=PF(5),t6=PF(6),t8=PF(8);vec2 AO=clamp(vAF.xy,0.,1.);AO.y=mix(AO.y,1.,uAge.w*smoothstep(1555.,1580.,vRest.y)); /* a bald scalp is no longer in the shade of hair */ float occ=AO.x*mix(1.,AO.y,uGrp*.75);float mkw=0.,matt=0.;vec3 uB=t2.rgb;vec3 gh=vec3(0.);float rgh=0.;vec3 cA=t1.rgb;float big=vn(vRest*.045);
         #if KIND==1
           vec4 t3=PF(3),t4=PF(4);vec3 rel=vRest-t4.xyz;float al=dot(rel,t3.xyz);float ff=dot(vFib,vFib);float fb1,kk1,f2,k2;
           vec3 pr=rel-t3.xyz*al;pr+=(vn(vRest*.03)-.5)*5.;vec3 q2=pr*1.35+t3.xyz*al*.03;f2=.5;k2=0.;
@@ -212,7 +222,19 @@ export function tissue(kind, cuts) {
             else cA=mix(cA,C*(.95+.1*m1),W*(.25+.65*uSev));}
         }
         #else
+        {vec4 s1=PF(9),s2=PF(10);if(uSev>0.&&(s1.a>0.||s2.y>0.)){float w=span(PF(11),vAF.z)*uSev,m1=vn(vRest*.085+4.),m2=vn(vRest*.33); // the whole part takes a sick colour, patchy as tissue is
+          cA=mix(cA,s1.rgb*(.62+.45*m1+.35*m2),w*min(1.,s1.a*(.75+.5*m1)));
+          if(s2.y>0.){vec4 k=knob(vRest/s2.z);gh+=k.yzw/s2.z*s2.y*.95*w;cA*=mix(1.,.80+.42*k.x,w);cA=mix(cA,vec3(.42,.27,.20)*(.7+.5*m2),smoothstep(.28,.0,k.x)*.6*w);rgh+=.30*w;matt=w;}}}
         if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w<=0.)continue;
+          if(uMc[i].a>1999.){float T=floor(uMc[i].a/100.)-20.,m1=vn(vRest*3.1/k.w+5.),m2=vn(vRest*.42+9.),m3=vn(vRest*9./k.w),d=distance(vRest,k.xyz)/k.w+(m1-.5)*.75+(m3-.5)*.35,w;vec3 C=uMc[i].rgb;
+            if(T<1.5){w=(1.-smoothstep(.55,1.,d))*uSev;cA=mix(cA,C*(.7+.6*m2),w*.65);} // tissue around a tumour
+            else if(T<2.5){w=(1.-smoothstep(.72,.90,d))*uSev;float e=(1.-smoothstep(.88,1.12,d))*uSev;cA=mix(cA,vec3(.45,.07,.06),(e-w)*.75);cA=mix(cA,mix(C,C*vec3(1.75,1.6,1.45),smoothstep(.35,.7,m2)),w*.93);rgh+=.22*w;matt=max(matt,w*.8);} // dead tissue: dull, mottled, with a red rim
+            else if(T<3.5){w=(1.-smoothstep(.40,1.,d))*uSev;cA=mix(cA,C*(.62+.75*m2),w*.80);cA=mix(cA,vec3(.36,.02,.03),line(vn(vRest*.45+m3*.8),.03)*w*.55);} // inflamed
+            else if(T<4.5)continue; else if(T<5.5){w=(1.-smoothstep(.82,1.,d))*uSev;cA=mix(cA,C*(.6+.8*m2),w*.97);rgh-=.10*w;} // clotted blood
+            else if(T<7.5){w=(1.-smoothstep(.92,1.02,d))*uSev;float o=(1.-smoothstep(.45,.58,d))*uSev;cA=mix(cA,vec3(.62,.13,.11)*(.7+.6*m2),w*.9);cA=mix(cA,mix(vec3(.80,.68,.44),vec3(.42,.12,.08),smoothstep(.55,.72,m2)),o);} // ulcer: fibrin floor, raised red edge
+            else if(T<8.5){w=(1.-smoothstep(.70,.92,d))*uSev;float e=(1.-smoothstep(.90,1.12,d))*uSev;cA=mix(cA,vec3(.60,.27,.21),(e-w)*.8);cA=mix(cA,mix(vec3(.72,.42,.34),vec3(.93,.86,.72),smoothstep(.38,.56,m2)),w*.9);rgh-=.12*w;gh+=vd(vRest*.8).yzw*.55*w;} // worn joint surface: cartilage gone, bare pitted bone
+            else{w=(1.-smoothstep(.60,1.,d))*uSev;cA=mix(cA,mix(C,vec3(.88,.74,.42),smoothstep(.45,.75,m2)),w*.95);rgh+=.12*w;} // fatty plaque
+            mkw=max(mkw,w);continue;}
           if(uMc[i].a>999.){if(t8.y>5.5&&t8.y<6.5)continue;vec3 e=vRest-k.xyz;float g=torn(e,uMc[i].rgb,k.w,mod(uMc[i].a,100.)),R=length(e)/k.w,fw=max(length(fwidth(vRest)),.15);
             if(uMc[i].a<1099.)cA=mix(cA,vec3(.36,.035,.03),(1.-smoothstep(0.,4.5,g))*.85*(1.-smoothstep(.7,1.,R)));
             else{float br=(1.-smoothstep(.45,1.,R+(vn(vRest*.12)-.5)*.5))*uSev;cA=mix(cA,vec3(.13,.018,.045),br*.72);vec3 A=normalize(cross(uMc[i].rgb,vec3(.31,.22,1.)));float st=smoothstep(.60,.68,vn(vec3(dot(e,A)*.75,dot(e,cross(uMc[i].rgb,A))*.75,dot(e,uMc[i].rgb)*.05)));
@@ -228,7 +250,7 @@ export function tissue(kind, cuts) {
         #endif
         diffuseColor.rgb=cA;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(t1.a+rgh,.08,1.);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=t2.a;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=t2.a*(1.-.85*matt);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx),qx=dFdx(vRest),qy=dFdy(vRest);float dt=dot(dx,r1);
          vec3 gr=sign(dt)*(dot(gh,qx)*.01*r1+dot(gh,qy)*.01*r2);float mg=length(gr)/max(abs(dt),1e-12);gr*=1./(1.+mg*.9);vec3 nn=abs(dt)*normal-gr;float nl=dot(nn,nn);if(nl>1e-30)normal=nn/sqrt(nl);}`)
@@ -281,7 +303,11 @@ export function ghostMaterial() {
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
       vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=pow(f,3.)*g.a+g.a*.03;a=min(a+PF(0).w*.25,1.);
       if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=q.r*uFx.y;c=mix(c,mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*1.15,w);a=mix(a,.5+.3*(1.-f),w);}
-      if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(uMc[i].a>799.)continue;float w=(1.-smoothstep(.3,1.,distance(vRest,k.xyz)/k.w))*uSev;c=mix(c,uMc[i].rgb,w);a=mix(a,.78,w);}
+      vec4 s1=PF(9),s2=PF(10),s3=PF(11);float lit=1.; if(uSev>0.||s2.w>0.){vec3 N=normalize(vN);lit=.60+.75*max(0.,dot(N,normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))))+.25*f*f;}
+      if(s2.w>0.){c=mix(c,PF(1).rgb,.75)*lit;a=max(a,s2.w*(.75+.6*f));}
+      if(uSev>0.&&s1.a>0.){float w=span(s3,vAF.z)*s1.a*uSev*(s3.y>s3.x?1.:1.-.8*f);c=mix(c,s1.rgb*lit,w);if(s3.y>s3.x)a=mix(a,.95,min(1.,w*1.3));else a=mix(a,a*(1.-.45*f),w);}
+      if(uSev>0.&&s2.y>0.){vec4 k=knob(vRest/s2.z);float e=smoothstep(.35,.0,k.x)*uSev;c=mix(c,vec3(.93,.90,.86)*lit,e*.6);a=min(.9,a*(1.-.45*uSev*smoothstep(.2,.8,k.x))+e*.22);} // blebs with thin walls
+      if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(uMc[i].a>799.&&uMc[i].a<1999.||uMc[i].a>2399.&&uMc[i].a<2500.)continue;bool nw=uMc[i].a>1999.;float w=nw?(1.-smoothstep(.5,1.,distance(vRest,k.xyz)/k.w+(vn(vRest*3.1/k.w+5.)-.5)*.6))*uSev:(1.-smoothstep(.3,1.,distance(vRest,k.xyz)/k.w))*uSev;c=mix(c,uMc[i].rgb*(nw?lit:1.),w);a=mix(a,nw?.86:.78,w);}
       if(PF(8).y>11.5&&PF(8).y<12.5){vec3 L=normalize(mat3(viewMatrix)*vec3(-.62,.75,1.1)),V=normalize(vV),N=normalize(mat3(viewMatrix)*(vRest-PF(4).xyz+vec3(0.,0.,6.5)));f=1.-abs(dot(N,V));a=pow(f,4.)*.5+.02;vec3 H=normalize(L+V);vec3 s=abs(H-N*dot(H,N)),u=normalize(cross(N,vec3(0.,1.,.01)));float gx=abs(dot(H-N*dot(H,N),u)),gy=length(s);float w=(1.-smoothstep(.07,.11,gx))*(1.-smoothstep(.09,.14,gy));c=mix(c,vec3(1.6),w);a=max(a*.6,w*.85);} // window reflected in the wet cornea
       if(PF(8).y>14.5&&PF(8).y<15.5){c=vec3(.004,.004,.005);a=.97;} // the lens seen through the iris is a black pupil
       vec3 e=flowGlow(t6.x,vAF.z,t5.w);c+=e;a=min(1.,a+max(e.r,e.b)*.6);

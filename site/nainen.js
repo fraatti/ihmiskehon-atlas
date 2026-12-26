@@ -44,7 +44,8 @@ export function conditions(d, P) {
     const o = c.nainen, want = o.organs || o.show, skin = find('skin'), hot = all(o.hot || o.organs).filter(p => p.s !== 'skin'); let solid = all(want).filter(p => p.s !== 'skin'), ghost = all(o.ghost).filter(p => p.s !== 'skin');
     const no = [...new Set(want.filter(t => !find(t).length).map(t => LACK.find(([r]) => r.test(t))?.[1]).filter(Boolean))]; if (!solid.length) solid = skin; if (solid.length && solid !== skin && o.organs && solid.some(p => /cervix|vagina|urethra|rectum/.test(p.en))) ghost = all(['urinary bladder', 'rectum', 'uterus', 'vagina']).filter(p => !solid.includes(p));
     const marks = (o.kasvain ? find(o.kasvain) : hot).map(p => at(p, o.kasvain ? 'kasvain' : 'tulehdus', o.kasvain ? Math.min(14, half(p)*.7) : Math.min(45, half(p)*.8)));
-    return {...c, show:solid.map(p => p.id), ghost:ghost.map(p => p.id), hot:hot.map(p => p.id), marks, cam:solid === skin ? [.3, -1, .05] : [1, -.35, .15], fit:0, pose:null, fys:null, naisella:[o.t, no.length ? `Mallista puuttuu vielä: ${no.join(', ')}. Miehen osia ei käytetä niiden paikalla.` : '', o.kasvain && marks.length ? 'Kasvaimen paikka ja koko ovat esimerkkejä.' : ''].filter(Boolean).join(' ')};
+    const sav = {}; if (o.kasvain) {const T = find(o.kasvain); for (const p of T) sav[p.id] = {peitto:.4}; solid = solid.filter(p => !T.includes(p)); ghost = [...new Set([...ghost, ...T])];} // the organ turns see-through so the tumour in it shows
+    return {...c, show:solid.map(p => p.id), ghost:ghost.map(p => p.id), hot:hot.map(p => p.id), marks, cam:solid === skin ? [.3, -1, .05] : [1, -.35, .15], fit:0, pose:null, fys:null, sav, nimet:null, kuva:null, huom:null, naisella:[o.t, no.length ? `Mallista puuttuu vielä: ${no.join(', ')}. Miehen osia ei käytetä niiden paikalla.` : '', o.kasvain && marks.length ? 'Kasvaimen paikka ja koko ovat esimerkkejä.' : ''].filter(Boolean).join(' ')};
   });
   return {...d, sairaudet:L, kansa:null};
 }

@@ -17,7 +17,7 @@
 <link rel="preload" href="data/lihasmalli.json" as="fetch" crossorigin>
 <link rel="preload" href="data/piilossa.json" as="fetch" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="ydin.js"><link rel="modulepreload" href="nainen.js"><link rel="modulepreload" href="toiminnot.js"><link rel="modulepreload" href="liike.js">
+<link rel="modulepreload" href="ydin.js"><link rel="modulepreload" href="nainen.js"><link rel="modulepreload" href="toiminnot.js"><link rel="modulepreload" href="liike.js"><link rel="modulepreload" href="haku.js">
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="Kolmiulotteinen ihmiskeho. Pyöritä nuolinäppäimillä tai vetämällä, zoomaa plus- ja miinusnäppäimillä, rullalla tai nipistämällä."></canvas>
@@ -29,7 +29,7 @@
 <header>
   <h1>Ihmiskehon atlas</h1>
   <div class="find">
-    <input id="q" type="search" placeholder="Etsi osa tai vamma" autocomplete="off" enterkeyhint="search" aria-label="Etsi kehon osa, vamma, sairaus, liike tai elintoiminto">
+    <input id="q" type="search" placeholder="Etsi osa tai vamma" autocomplete="off" enterkeyhint="search" aria-label="Etsi kehon osa, vamma, sairaus, kipu, liike tai elintoiminto">
     <ul id="hits" hidden></ul>
   </div>
 </header>
@@ -98,7 +98,8 @@
 <div id="bar">
   <label class="big"><span>Räjäytä</span><input id="ex" type="range" min="0" max="1" step="0.001" value="0"></label>
   <div class="cut">
-    <div id="planes" role="group" aria-label="Leikkaustaso"></div>
+    <span id="cutl">Leikkaa</span>
+    <div id="planes" role="group" aria-labelledby="cutl"></div>
     <input id="cutpos" type="range" min="0" max="1" step="0.001" value="0.5" aria-label="Leikkauksen paikka" hidden>
   </div>
   <button id="lab" aria-pressed="true">Nimet</button>
