@@ -24,6 +24,7 @@ npx serve site
 | `site/liike.js` | tuki- ja liikuntaelinmalli ja lihasvoimien ratkaisu |
 | `site/ote.js` | käsien ote ja tangon paikka |
 | `site/nainen.js` | naisen malli, sen lähteet ja vertailu mittauksiin |
+| `site/tekniikka.js` | väärät suoritustekniikat ja vertailu oikeaan |
 | `site/haku.js` | haun arkisanat |
 | `site/laskuri.js` | ratkaisun ajo taustasäikeessä |
 | `site/ihopala.js` | ihon leikkausmalli |
