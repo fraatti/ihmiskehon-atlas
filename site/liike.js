@@ -1,6 +1,7 @@
 // Movement and muscle-force model. Units: mm, degrees in the UI, radians inside. Axes: +x body left, -y front, +z up.
 // Joint axes, couplings, masses, muscle paths and strengths come from MyoSim (Apache-2.0), registered onto this body.
 export const G9 = 9.81;
+export const BACK = [0,22,1398]; // where a bar carried on the back presses on the trunk (rest pose, mm)
 const M = { // 3x4 row-major affine helpers
   id: () => [1,0,0,0, 0,1,0,0, 0,0,1,0],
   mul(a, b) {const o = new Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r*4+c] = a[r*4]*b[c] + a[r*4+1]*b[4+c] + a[r*4+2]*b[8+c] + (c === 3 ? a[r*4+3] : 0); return o;},
@@ -62,7 +63,7 @@ export class Body {
     for (let t = 0; t < u.ex.length; t++) {const e = u.ex[t]; let v = u.co[t]; for (let i = 0; i < n; i++) v *= pw[i][e[i]]; L += v;
       for (let i = 0; i < n; i++) {if (!e[i]) continue; let w = u.co[t]*e[i]; for (let j = 0; j < n; j++) w *= pw[j][j === i ? e[j]-1 : e[j]]; dL[i] += w/u.half[i]*u.sc[i];}}
     for (let i = 0; i < n; i++) {L += dL[i]*over[i]; if (/^aR/.test(u.k[i]) && /^(TRI|BIC)/.test(u.b)) dL[i] = Math.max(-.008, Math.min(.008, dL[i]));} // a muscle that runs along the upper arm can hardly turn it; the fitted curve says otherwise
-    for (const [k, re, f] of ARMS) if (re.test(u.b)) {const i = u.k.indexOf(k + (u.ch === 'trunk' ? '' : u.s)); if (i >= 0) dL[i] *= f;}
+    for (const [k, re, f] of ARMS) if (re.test(u.b) && !(low && k === 'aE')) /* behind the body the deltoid swings the arm back and forth, its lifting arm does not apply */ {const i = u.k.indexOf(k + (u.ch === 'trunk' ? '' : u.s)); if (i >= 0) dL[i] *= f;}
     if (/^TRI/.test(u.b)) {const i = u.k.indexOf('eF'+u.s); dL[i] = Math.max(.018, dL[i]);} // measured lever arm of triceps stays near 2 cm in deep flexion (An 1981)
     return [L, dL];
   }
@@ -88,7 +89,7 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
   }
   points() {
     const p = this.g.map((x, i) => [i, x.c, x.m]).filter(x => x[2] > 0), ix = this.ix;
-    if (this.load) {if (this.at === 'back') p.push([ix.chest, [0,22,1398], this.load]); else for (const s of this.at === 'handR' ? 'R' : this.at === 'handL' ? 'L' : 'RL') p.push([ix['hand'+s], this.palm[s], this.load/(this.at === 'hand' || this.at === 'bar' ? 2 : 1)]);}
+    if (this.load) {if (this.at === 'back') p.push([ix.chest, BACK, this.load]); else for (const s of this.at === 'handR' ? 'R' : this.at === 'handL' ? 'L' : 'RL') p.push([ix['hand'+s], this.palm[s], this.load/(this.at === 'hand' || this.at === 'bar' ? 2 : 1)]);}
     return p;
   }
   // A recorded pose is a few degrees uncertain, but a person moving slowly on two flat feet always keeps the weight over the middle of the feet; leaning towards the toes takes work from the front of the thighs (Kitamura 2019).
@@ -188,8 +189,8 @@ const g0 = g => g.j[0]?.p || [0,0,0];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot3 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], unit3 = a => {const l = Math.hypot(...a) || 1; return a.map(v => v/l);};
 // Where the fitted muscle paths can be trusted, in units of the fit. Near their ends the curves bend away from measured lever arms: hip extensors lose theirs beyond 65 degrees of flexion (known for this model, Catelli 2019; compare Nemeth and Ohlsen 1985). Outside, the last good lever arm is kept.
 const FIT = {hF:[-1.05, .27], aE:[-.88, .95]};
-// Lever arms that the source model has too short, scaled to measured ones: gluteus maximus 79 mm at the hip in standing (Nemeth and Ohlsen 1985, model 56 mm), back extensors 6 cm at the lumbar spine (used for powerlifters by Cholewicki 1991, model 33-38 mm).
-const ARMS = [['hF', /^glmax/, 1.4], ['sFE', /^(IL_|LTp)/, 1.6], ['sFE', /^MF_/, 1.4], ['aE', /^DELT[12]/, 1.6]];
+// Lever arms that the source model has too short, scaled to measured ones: gluteus maximus 79 mm at the hip in standing and the hamstrings 61 mm, growing to 80 mm at 40 degrees of flexion (Nemeth and Ohlsen 1985; model 56, 44 and 56 mm), back extensors 6 cm at the lumbar spine (used for powerlifters by Cholewicki 1991, model 33-38 mm).
+const ARMS = [['hF', /^glmax/, 1.4], ['hF', /^(bflh|semi)/, 1.4], ['sFE', /^(IL_|LTp)/, 1.6], ['sFE', /^MF_/, 1.4], ['aE', /^DELT[12]/, 1.6]];
 const STRONG = {hF:250, hA:130, hR:60, kF:250, nF:160}; // Nm, typical strength of each leg joint, used only to share load between the legs
 // Reserve in Nm that costs as much as one muscle at full effort: ligaments and joint shape carry part of the twisting and side loads, almost nothing of the main bending.
 const SLACK = {hA:1.5, hR:30 /* the small deep rotators of the hip are not in the model */, pS:4, wD:5, wF:3, sL:1.6, sA:1.6};
