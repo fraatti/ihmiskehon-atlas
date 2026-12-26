@@ -135,14 +135,14 @@ function build(p, D, buf) {
 
 /* ---------- views ---------- */
 const skull = p => p.s === 'tooth' || (p.s === 'bone' && (p.r === 'paa' || /mandible|maxilla/.test(p.en)));
-const heartish = p => p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || /^(Nouseva aorta|Aortan kaari|Yläonttolaskimo|Keuhkovaltimorunko)/.test(p.n);
+const heartish = p => p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || /^(Nouseva aortta|Aortan kaari|Yläonttolaskimo|Keuhkovaltimorunko)/.test(p.n);
 const VIEWS = {
   koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3) && p.s !== 'skin'], kallo:['Kallo', skull],
   aivot:['Aivot', p => p.s === 'nerve' && p.r === 'paa'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
   sydan:['Sydän', heartish],
-  vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aorta|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
+  vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
   lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäkkeen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
