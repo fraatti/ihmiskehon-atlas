@@ -1,0 +1,6 @@
+// node iho_pakkaa.mjs <site> <dir>: re-encodes the vertex buffers <dir>/<id>.v2 (same counts, same triangles) and updates b, o and n in osat.json
+import {MeshoptEncoder as M} from './npm/node_modules/meshoptimizer/index.module.js';import fs from 'fs';await M.ready;
+const [,,S,O]=process.argv,F=S+'/data/osat.json';let t=fs.readFileSync(F,'utf8');const m=JSON.parse(t),g=m.chunks.findIndex(c=>c.f==='data/iho.bin'),B=fs.readFileSync(S+'/data/iho.bin'),out=[];let n=0;
+for(const p of m.parts.filter(p=>p.g===g).sort((a,b)=>a.o-b.o)){const w2=`${O}/${p.id}.w2`,sk=fs.existsSync(w2)?Buffer.from(M.encodeVertexBuffer(new Uint8Array(fs.readFileSync(w2)),p.v,8)):B.subarray(p.o+p.b[0],p.o+p.b[0]+p.b[1]),rest=B.subarray(p.o+p.b[0]+p.b[1],p.o+p.b.reduce((a,b)=>a+b)),f=`${O}/${p.id}.v2`,e=Buffer.from(M.encodeVertexBuffer(new Uint8Array(fs.readFileSync(fs.existsSync(f)?f:`${O}/${p.id}.v`)),p.v,16));
+ p.o=n;p.b=[e.length,sk.length,...p.b.slice(2)];out.push(e,sk,rest);n+=e.length+sk.length+rest.length;}
+m.chunks[g].n=n;fs.writeFileSync(S+'/data/iho.bin',Buffer.concat(out));fs.writeFileSync(F,JSON.stringify({lo:m.lo,sc:m.sc,flow:m.flow,chunks:m.chunks}).slice(0,-1)+',"parts":[\n'+m.parts.map(p=>JSON.stringify(p)).join(',\n')+'\n]}');console.log('iho.bin',n);

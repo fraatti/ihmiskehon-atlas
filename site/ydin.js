@@ -13,21 +13,24 @@ export const U = { // shared uniforms
   tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
-  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()},
+  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()},
 };
 /* uAge: shape change of the skin, wrinkles, share of grey hair, hair loss front (Norwood order); uAge2: muscle thinning, mm per step of the skin displacement, age spots, sag of brightness
    uHb: atrial contraction, ventricular contraction (0..1); uTau: seconds since the last and the previous heartbeat, pulse wave speed mm/s, pulse strength
+   tA: change of the skin normals from young to old, one texel per vertex of the skin; uAn: its first vertex, 1 when loaded
    uFx: strength of blood streaks, gut content, nerve signals, air; uFlow: travelled mm in arteries, veins, nerves, air; uAir: airway narrowing, left/right lung collapse */
 
 const HEAD = `
 attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
-uniform highp sampler2D tP,tB;uniform sampler2D tG;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
+uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
 vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
 vec3 sg(vec3 b){return (b-step(127.5,b)*256.)/127.;}
 vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
 vec4 fetchB(float g,int r){return texelFetch(tB,ivec2(int(g+.5)*3+r,0),0);}
 float pressure(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 float pulseAt(float mm){float d=mm/max(uTau.z,1.);float a=uTau.x-.09-d;return a>=0.?pressure(a):pressure(uTau.y-.09-d);}
+bool hairy(vec4 t6){return t6.x>9.5&&t6.y>30.&&PT(8).y>13.5;}
+float ageF(vec3 q){float hd=smoothstep(1400.,1450.,q.y),ws=smoothstep(770.,1000.,q.y)*(1.-smoothstep(1080.,1290.,q.y))*(1.-smoothstep(150.,175.,abs(q.x)));return mix(mix(uAgeW.x,uAgeW.y,ws),uAge.x,hd);} // limbs, waist and head follow their own measured curves
 void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   mk=0.;
   if(uBr!=0.){ // breathing: ribs swing up and out, the dome of the diaphragm sinks, the belly gives way
@@ -45,17 +48,21 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
   else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*3.6-g.g*3.2)*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
-  if(t6.x>9.5&&uAge.x>0.){float hd=smoothstep(1400.,1450.,q.y),ws=smoothstep(770.,1000.,q.y)*(1.-smoothstep(1080.,1290.,q.y))*(1.-smoothstep(150.,175.,abs(q.x)));p+=zup(sg(fb.xyz))*127.*uAge2.y*mix(mix(uAgeW.x,uAgeW.y,ws),uAge.x,hd);} // limbs, waist and head follow their own measured curves
+  if(t6.x>9.5){
+    if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
+    else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
   if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){p+=n*(uMc[i].w<0.?uMc[i].w:mod(uMc[i].w,100.))*w*uSev;mk=max(mk,w);}}
 }
 centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
 void body(out vec3 P,out vec3 N){
   vec3 q=zup(pa.xyz*uSc/65535.+uLo),n=zup(sg(nt.xyz));vec4 t0=PT(0),t5=PT(5),t6=PT(6);float raw=fb.x+fb.y*256.,flow=t6.x>2.5&&t6.x<3.5?raw/65535.:raw*.1;
+  bool sk=t6.x>9.5&&PT(8).y<13.5;
+  if(sk&&uAn.y>0.&&uAge.x>0.){int i=gl_VertexID-int(uAn.x+.5);n=normalize(n+sg(texelFetch(tA,ivec2(i&511,i>>9),0).xyz*255.)*ageF(q));} // folds catch the light
   float mk;vec3 p=q;deform(p,n,q,flow,t5,t6,mk);p*=.01;
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?max(fb.w,1.)/255.:0.;if(t6.x>9.5)vFib=vec3(0.);
+  P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(t6.x>9.5)vFib=vec3(0.);
   #ifdef KIND
   #if KIND==4
   vFib=n;
@@ -70,7 +77,7 @@ vec4 vd(vec3 x){vec3 i=floor(x),f=x-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);ivec3 I=ivec
  vec2 y=vec2(1.-u.y,u.y),z=vec2(1.-u.z,u.z);vec4 w=vec4(y*z.x,y*z.y),M=A+D*u.x;
  return vec4(dot(M,w),d*vec3(dot(D,w),(M.y-M.x)*z.x+(M.w-M.z)*z.y,(M.z-M.x)*y.x+(M.w-M.y)*y.y));}
 const mat3 RO=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // turns the noise lattice away from the body axes
-float brow(vec3 p){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(fwidth(v)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
+float brow(vec3 p,float far){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(max(fwidth(v),far*.045)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
 float line(float n,float w){float a=max(fwidth(n),1e-4);return (1.-smoothstep(w,w+a*1.5,abs(n-.5)))*min(1.,w*2.2/a);} // thin vessel-like line that fades instead of flickering
 float fade(vec3 q){vec3 w=fwidth(q);return 1.-smoothstep(.22,.75,max(w.x,max(w.y,w.z)));}
 vec3 foodCol(float h){return h<.5?mix(vec3(1.,.72,.30),vec3(.80,.62,.16),h*2.):mix(vec3(.80,.62,.16),vec3(.42,.22,.08),h*2.-1.);}
@@ -80,6 +87,9 @@ vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
  if(uFx.z>0.&&ty>3.5&&ty<4.5&&hotm>0.){float s=(fract((f-uFlow.z)/520.)-.5)*520.;o+=vec3(1.,.93,.55)*exp(-s*s/900.)*2.2*uFx.z;}
  return o;}`;
 const DISC = `
+#ifndef KIND
+ if(PF(8).y>13.5&&PF(6).y<30.)discard; // the thin sheet of eyebrow hairs throws no speckled shadow on the skin under it
+#endif
 #if !defined(KIND)||KIND==4
  if(uAge.w>0.&&vEx>0.&&vEx+(vn(vec3(vRest.x*2.1,vRest.y*.07,vRest.z*2.1)+3.)-.5)*.16<uAge.w)discard; // hair that has gone casts no shadow either
 #endif
@@ -135,19 +145,22 @@ export function tissue(kind, cuts) {
           if(hd>0.){ // shaved beard, lash line
             float top=1487.-15.*smoothstep(7.,26.,a.x)+clamp((168.-a.z)*.30,0.,30.),be=smoothstep(1408.,1432.,a.y)*smoothstep(top+5.,top-6.,a.y)*smoothstep(92.,118.,a.z);
             cA*=mix(vec3(1.),vec3(.80,.82,.86)*(1.-.22*smoothstep(.55,.75,g2.x)*k2),be*.55);rgh+=.05*be-.08*exp(-a.x*a.x/900.)*smoothstep(1490.,1510.,a.y);
-            {float bx=a.x-31.,by=a.y-(1549.5-bx*bx*.006),tp=1.-.55*smoothstep(0.,22.,bx),m=smoothstep(25.,17.,abs(bx))*step(140.,a.z)*step(abs(by),8.);if(m>0.){float s=brow(vRest);m*=1.-smoothstep(1.6,5.2,abs(by)/tp+(1.-s)*1.6);cA=mix(cA,mix(vec3(.060,.034,.022),vec3(.34,.32,.29),clamp(uAge.z*.8,0.,1.)),m*(.42+.50*s));}} // hair roots under the eyebrow
+            {float bx=a.x-31.,by=a.y-(1549.5-bx*bx*.006),tp=1.-.55*smoothstep(0.,22.,bx),m=smoothstep(25.,17.,abs(bx))*step(140.,a.z)*step(abs(by),8.);if(m>0.){float s=brow(vRest,length(vViewPosition));m*=1.-smoothstep(1.6,5.2,abs(by)/tp+(1.-s)*1.6);cA=mix(cA,mix(vec3(.060,.034,.022),vec3(.30,.28,.25),clamp(uAge.z*.7,0.,1.)),m*(.42+.50*s));}} // hair roots under the eyebrow
             float ed=distance(a,vec3(28.6,1527.6,157.));float up=smoothstep(1525.,1530.,a.y);cA=mix(cA,vec3(.09,.055,.045),(1.-smoothstep(13.1,14.8+up*.8,ed+(n1-.5)*.8))*(.30+.6*up));}
           vec3 cc=vRest/27.,ci=floor(cc);float mr=h3(ci+9.);if(mr>.90){vec3 o=.25+.5*fract(mr*vec3(173.,391.,947.));float d=length((cc-ci-o)*27.);cA=mix(cA,vec3(.30,.16,.10),(1.-smoothstep(.5,1.1+fract(mr*61.)*1.3,d))*.62);} // a few moles
           rgh+=(n1-.5)*.10*kf+(big-.5)*.10;
+          if(vEx<-.004){ // roots of the hair on the scalp, a thin down where it has gone
+            float rt=-vEx,ed=smoothstep(.02,.36,rt+(blo-.5)*.12),ha=uAge.w>0.?smoothstep(-.30,.05,rt-.35-.65*uAge.w+(blo-.5)*.10):1.,gy=clamp(uAge.z,0.,1.);
+            cA=mix(cA,mix(vec3(.070,.045,.032),vec3(.21,.195,.175),gy)*(.75+.5*g2.x),ed*(.16+.62*ha)*(.72+.7*(n1-.5)*kf));rgh+=.12*ha;}
           if(t6.x>9.5&&uAge.y>0.){ // wrinkles where the face folds: across the forehead, between the brows and fanning out from the eyes; fine crepe elsewhere
             float ax=abs(vRest.x),sx=sign(vRest.x),hd=smoothstep(1420.,1450.,vRest.y),near=smoothstep(.35,.12,length(fwidth(vRest)));
             vec3 q=vRest*vec3(.036,.02,.036);float ph=vRest.y*.40+2.2*vn(q)+.9*vn(vRest*vec3(.09,.05,.09)),s=sin(ph),e=exp(-s*s*7.),w=smoothstep(1547.,1557.,vRest.y)*(1.-smoothstep(1590.,1608.,vRest.y))*(1.-smoothstep(40.,62.,ax))*step(90.,vRest.z)*(.45+.8*vn(vRest*.045+5.));
-            float gr=w*e;gh+=vec3(0.,.40,0.)*(14.*s*cos(ph)*e)*w*.30*uAge.y*near;
+            float gr=w*e;gh+=vec3(0.,.40,0.)*(14.*s*cos(ph)*e)*w*.52*uAge.y*near;
             float dy=vRest.y-1527.,l=max((148.-vRest.z)*.7+(ax-42.)*.7,.01),r=length(vec2(dy,l)),an=atan(dy,l);ph=an*7.5+1.3*vn(vRest*.12);s=sin(ph);e=exp(-s*s*6.);w=smoothstep(3.,8.,r)*(1.-smoothstep(17.,29.,r))*(1.-smoothstep(.65,1.05,abs(an)))*step(60.,vRest.z)*hd;
-            gr+=w*e;gh+=(vec3(0.,1.,0.)*l+vec3(-.7*sx,0.,.7)*dy)/(r*r)*7.5*(12.*s*cos(ph)*e)*w*.26*uAge.y*near;
-            ph=ax*.62+.8*vn(vRest*.08);s=sin(ph-1.2);e=exp(-s*s*8.);w=(1.-smoothstep(5.,9.,ax))*smoothstep(1532.,1539.,vRest.y)*(1.-smoothstep(1550.,1560.,vRest.y))*step(120.,vRest.z);gr+=w*e;gh+=vec3(sx*.62,0.,0.)*(16.*s*cos(ph-1.2)*e)*w*.28*uAge.y*near;
-            vec3 c2=vRest*vec3(.85,.5,.85);vec4 a2=vd(c2);float g2a=smoothstep(.22,.0,abs(a2.x-.5));gh+=a2.yzw*vec3(.85,.5,.85)*sign(a2.x-.5)*g2a*.30*(vAF.z*.6+.15)*uAge.y*fade(c2);cA*=1.-.17*min(gr,1.)*uAge.y;}
-          if(uAge2.z>0.){float sp=smoothstep(.78,.86,vn(vRest*.16+11.))*smoothstep(.45,.75,vn(vRest*.021+5.));float sun=max(max(smoothstep(1400.,1470.,vRest.y),smoothstep(165.,190.,abs(vRest.x))*(1.-smoothstep(1040.,1120.,vRest.y))),.18*smoothstep(1180.,1300.,vRest.y));cA=mix(cA,cA*vec3(.74,.60,.50),sp*uAge2.z*sun);cA=mix(cA,vec3(dot(cA,vec3(.35,.5,.15)))*vec3(1.08,.98,.90),.20*uAge2.z);}
+            gr+=w*e;gh+=(vec3(0.,1.,0.)*l+vec3(-.7*sx,0.,.7)*dy)/(r*r)*7.5*(12.*s*cos(ph)*e)*w*.42*uAge.y*near;
+            ph=ax*.62+.8*vn(vRest*.08);s=sin(ph-1.2);e=exp(-s*s*8.);w=(1.-smoothstep(5.,9.,ax))*smoothstep(1532.,1539.,vRest.y)*(1.-smoothstep(1550.,1560.,vRest.y))*step(120.,vRest.z);gr+=w*e;gh+=vec3(sx*.62,0.,0.)*(16.*s*cos(ph-1.2)*e)*w*.42*uAge.y*near;
+            vec3 c2=vRest*vec3(.85,.5,.85);vec4 a2=vd(c2);float g2a=smoothstep(.22,.0,abs(a2.x-.5));gh+=a2.yzw*vec3(.85,.5,.85)*sign(a2.x-.5)*g2a*mix(.50,.34,hd)*(vAF.z*.6+.15)*uAge.y*fade(c2);if(hd<1.){vec3 c3=RO*(vRest*vec3(.11,.24,.11)+vec3(0.,.8*blo,0.));vec4 a3=vd(c3);gh+=(a3.yzw*RO)*vec3(.11,.24,.11)*(.45*min(vAF.z,.6)+.30)*uAge.y*uAge.y*(1.-hd);} /* loose folds on the body */ cA*=1.-.24*min(gr,1.)*uAge.y;}
+          if(uAge2.z>0.){vec3 qs=RO*(vRest+1.6*(vec3(n1,g2.x,blo)-.5));float sp=smoothstep(.70,.84,vn(qs*.23+11.))*(.35+.65*smoothstep(.35,.7,vn(vRest*.03+5.)))*.75+smoothstep(.74,.86,vn(qs*.55+3.))*.35;float sun=max(max(smoothstep(1400.,1470.,vRest.y),smoothstep(165.,190.,abs(vRest.x))*(1.-smoothstep(1040.,1120.,vRest.y))),.18*smoothstep(1180.,1300.,vRest.y));cA=mix(cA,cA*vec3(.74,.60,.50),min(sp,1.)*uAge2.z*sun);cA=mix(cA,vec3(dot(cA,vec3(.35,.5,.15)))*vec3(1.08,.98,.90),.20*uAge2.z);}
         #elif KIND==4
           vec3 hn=normalize(vFib+1e-5),gd;float bw=step(t6.y,30.);
           if(bw>.5)gd=vec3(sign(vRest.x)*1.,.28-abs(vRest.x)*.012,-.25);else gd=normalize(vRest-vec3(0.,1572.,78.))+vec3(0.,-.35,.12);
@@ -155,8 +168,9 @@ export function tissue(kind, cuts) {
           vec3 q=RO*(vRest*1.05);float kf=fade(q);vec4 g1=vec4(0.);for(int i=-3;i<=3;i++)g1+=vd(q+fd4*float(i));g1/=7.;float n1=clamp((g1.x-.5)*3.2+.5,0.,1.);
           vec3 qq=RO*(vRest*3.2)+3.;float k2=fade(qq);vec4 g2=vec4(.5,0.,0.,0.);if(k2>.01){g2=vec4(0.);for(int i=-2;i<=2;i++)g2+=vd(qq+fd4*float(i));g2/=5.;}float n2=clamp((g2.x-.5)*2.6+.5,0.,1.);
           float st=mix(.5,n1,kf)*.6+mix(.5,n2,k2)*.4;cA=mix(uB*.75,cA*1.12,smoothstep(.15,.9,st));gh+=(g1.yzw*RO)*1.05*2.6*kf+(g2.yzw*RO)*3.2*.7*k2;
-          {float ed=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));if(bw>.5){float s=brow(vRest);if(fwidth(vRest.y)>.14||s<.60+.25*smoothstep(36.,54.,abs(vRest.x)))discard;cA=mix(uB,cA,.55);}else if(st<smoothstep(.55,1.,ed)*.66*max(kf,.35))discard;} // loose strands at the outline
-          if(t6.x>9.5){float gs=vn(vec3(vRest.x*2.6,vRest.y*.09,vRest.z*2.6)+9.);cA=mix(cA,vec3(.64,.61,.56)*(.72+.4*n1),smoothstep(-.38,.30,uAge.z-((gs-.5)*1.5+.5))*smoothstep(0.,.10,uAge.z));}
+          {float ed=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));if(bw>.5){float s=brow(vRest,length(vViewPosition));if(length(vViewPosition)>2.6||length(fwidth(vRest))>.13||s<.60+.25*smoothstep(36.,54.,abs(vRest.x)))discard;cA=mix(uB,cA,.55);}else{float th=min(vAF.z,uAge.w>0.?smoothstep(-.02,.30,vEx-uAge.w):1.);if(st<max(smoothstep(.55,1.,ed)*.66*max(kf,.35),(1.-th)*.62))discard;}} // loose strands at the outline
+          if(t6.x>9.5&&uAge.z>0.){float gs=vn(vec3(vRest.x*2.6,vRest.y*.09,vRest.z*2.6)+9.)*.6+n1*.4,gz=uAge.z*(bw>.5?.6:1.+.3*smoothstep(1590.,1540.,vRest.y)*smoothstep(35.,65.,abs(vRest.x))); // white hairs among the others, the temples first
+            cA=mix(cA,vec3(.50,.47,.42)*(.68+.45*n1),mix(clamp(gz*gz*.35+gz*.6,0.,1.),smoothstep(-.36,.36,gz-((gs-.5)*1.55+.58)),.55)*smoothstep(0.,.08,uAge.z));}
         #else
           vec3 q=vRest*.55;vec4 g1=vd(q);float n1=g1.x,kf=fade(q);gh+=g1.yzw*.55*.2*kf*t8.x;cA=mix(cA,uB,clamp((1.-big)*.7+(1.-n1)*.3*kf,0.,1.));float ty=t8.y;rgh=(big-.5)*.10;
           if(ty>5.5&&ty<6.5){vec3 qq=RO*(vRest*1.35);float k2=fade(qq);if(k2>.01){vec4 g2=vd(qq);float pit=smoothstep(.70,.88,g2.x);gh-=(g2.yzw*RO)*1.35*(.10+.35*pit)*k2;cA*=1.-.38*pit*k2;}
@@ -313,6 +327,9 @@ export class Core {
     this.pickB = new Batch(g, pickMaterial(), N); this.pickS = new T.Scene(); this.pickS.add(this.pickB); this.rt = new T.WebGLRenderTarget(1, 1); this.px = new Uint8Array(4);
   }
   cuts(on) {for (const b of this.solid) {const m = on ? (b.cutm ||= tissue(b.plain.defines.KIND, true)) : b.plain; if (b.material !== m) b.material = m;}}
+  aged(p, a) { // change of the normals with age for skin part p, four signed bytes per vertex
+    const h = Math.ceil(p.v/512), d = new Uint8Array(512*h*4); d.set(a.subarray(0, p.v*4)); const t = new T.DataTexture(d, 512, h); t.needsUpdate = true; U.tA.value = t; U.uAn.value.set(p.v0, a.length === p.v*4 ? 1 : 0);
+  }
   bones(G) { // z-up millimetres -> y-up decimetres
     const d = this.bd; for (let g = 0; g < G.length; g++) {const m = G[g], o = g*12, r = (k, s) => {const a = m[k*4]*s, b = m[k*4+1]*s, c = m[k*4+2]*s; return [a, c, -b, m[k*4+3]*s*.01];}; d.set(r(0, 1), o); d.set(r(2, 1), o+4); d.set(r(1, -1), o+8);}
     this.tb.needsUpdate = true; this.posed = true; this.refit();
