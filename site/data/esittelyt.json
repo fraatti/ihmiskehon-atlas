@@ -13,17 +13,18 @@
       1
      ],
      "o": "Lihakset",
-     "t": "Ihon alla on ensin lihaksisto. Luurankolihakset liikuttavat niveliä ja pitävät kehon pystyssä."
+     "t": "Ihon ja ihonalaisen rasvan alla on lihaksisto. Luurankolihakset liikuttavat niveliä ja pitävät kehon pystyssä."
     },
     {
      "v": "koko",
+     "nimet": "^(Epäkäslihas|Leveä selkälihas|Iso pakaralihas|Kaksipäinen reisilihas|Puolijänteinen|Kaksoiskantalihas)",
      "d": [
       -0.6,
       0.05,
       -1
      ],
      "o": "Selkäpuoli",
-     "t": "Takana näkyvät leveä selkälihas, epäkäslihas, pakarat ja takareidet."
+     "t": "Takana näkyvät epäkäslihas, leveä selkälihas sekä pakaroiden, takareisien ja pohkeiden lihakset."
     },
     {
      "v": "luuranko",
@@ -36,7 +37,8 @@
      "t": "Aikuisella on yleensä 206 luuta. Ne kantavat kehoa, suojaavat elimiä ja antavat lihaksille kiinnityskohdat."
     },
     {
-     "v": "rintakeha",
+     "only": "\\brib$|costal cart|sternum|manubrium|xiphoid|thoracic vertebra|\\|diaphragm$|lung$|wall of heart|trachea|bronchus|clavicle$",
+     "nimet": "^(Pallea\\||Rintalastan runko|6\\. kylkiluu|Keuhkon ylälohko)",
      "d": [
       0.4,
       0.1,
@@ -46,14 +48,16 @@
      "t": "Kylkiluut, rintalasta ja rintaranka suojaavat sydäntä ja keuhkoja. Alla on pallea, tärkein hengityslihas."
     },
     {
-     "v": "vatsa",
+     "only": "\\|(liver|stomach|gallbladder|pancreas|duodenum|jejunum|ileum|colon|appendix|rectum|spleen|.*taenia)$",
+     "ghost": "\\brib$|costal|hip bone|sacrum|sternum|manubrium|lumbar vert",
+     "nimet": "^(Maksa|Mahalaukku|Tyhjäsuoli|Sykkyräsuoli|Paksusuoli)\\|",
      "d": [
-      0.3,
+      0.2,
       0.1,
       1
      ],
      "o": "Vatsan elimet",
-     "t": "Maksa on oikealla ylhäällä, mahalaukku vasemmalla. Ohutsuoli täyttää keskiosan, ja paksusuoli kiertää sen ympäri."
+     "t": "Maksa on kehon oikealla puolella, siis kuvassa vasemmalla. Mahalaukku on toisella puolella. Ohutsuoli täyttää keskiosan, ja paksusuoli kiertää sen ympäri."
     },
     {
      "v": "verenkierto",
@@ -72,6 +76,7 @@
       0.05,
       -1
      ],
+     "nimet": "^(Selkäydin\\||Pikkuaivot\\||Säärihermo|Keskihermo|Kyynärhermo)",
      "o": "Hermosto",
      "t": "Aivot ja selkäydin muodostavat keskushermoston. Siitä lähtevät hermot ulottuvat varpaisiin asti."
     },
@@ -84,7 +89,7 @@
      ],
      "ex": 0.5,
      "o": "Kaikki osat erillään",
-     "t": "Räjäytys erottaa osat toisistaan, jolloin näet, miten ne asettuvat sisäkkäin."
+     "t": "Osat on siirretty erilleen, jotta näet, miten ne asettuvat sisäkkäin."
     }
    ]
   },
@@ -283,44 +288,50 @@
       0.05,
       0.35
      ],
+     "nimet": "\\((C4|T6|L3)\\)|^Ristiluu\\|",
      "o": "Selkäranka",
      "t": "Rangassa on 7 kaulanikamaa, 12 rintanikamaa ja 5 lannenikamaa sekä ristiluu ja häntäluu."
     },
     {
      "v": "selkaranka",
      "fit": "^Välilevy L|lumbar vertebra",
+     "nimet": "^Välilevy L",
      "d": [
       -1,
       0.1,
       0.5
      ],
      "o": "Välilevyt",
-     "t": "Nikamien välissä on joustava välilevy. Alaselän välilevyt kantavat suurimman kuorman."
+     "t": "Nikamien välissä on joustava välilevy. Vain kahden ylimmän kaulanikaman välistä se puuttuu. Alaselän välilevyt ovat suurimmat ja kantavat eniten painoa."
     },
     {
-     "v": "selkasiteet",
+     "only": "pitkittäisside|^Keltaside|^Okahaarakkeiden (kärki|välinen )|^Niskaside|^Välilevy",
+     "ghost": "vertebra\\b|\\|(atlas|axis|sacrum)$",
      "fit": "^Välilevy L|lumbar vertebra",
+     "nimet": "pitkittäisside|^Keltaside L3|^Okahaarakkeiden (kärki|välinen side L2)",
      "d": [
-      -0.8,
-      0.15,
-      -0.8
+      -1,
+      0.1,
+      -0.2
      ],
      "o": "Rangan siteet",
-     "t": "Siteet yhdistävät nikamat edestä, takaa ja nikamankaarten välistä. Ne rajoittavat taivutusta."
+     "t": "Pitkittäissiteet kulkevat nikamien etu- ja takapinnalla. Keltasiteet ovat nikamankaarten välissä, ja takana siteet yhdistävät okahaarakkeita. Ne rajoittavat rangan liikettä."
     },
     {
-     "only": "^(Selkäydin|Ratsuhäntä|Selkäydinhermojen)",
-     "ghost": "vertebra|sacrum|\\|(atlas|axis)$",
+     "only": "^(Selkäydin\\||Ratsuhäntä|Selkäydinhermojen)",
+     "ghost": "vertebra\\b|\\|(atlas|axis|sacrum)$",
      "d": [
       0.5,
       0.1,
       -1
      ],
      "o": "Selkäydin",
-     "t": "Selkäydin päättyy aikuisella yleensä ylimpien lannenikamien korkeudelle. Siitä alaspäin hermojuuret jatkuvat ratsuhäntänä."
+     "t": "Selkäydin päättyy aikuisella yleensä ensimmäisen lannenikaman (L1) korkeudelle. Siitä alaspäin hermojuuret jatkuvat ratsuhäntänä."
     },
     {
-     "v": "selkaranka",
+     "only": "vertebra\\b|\\|(atlas|axis|sacrum)$|^Välilevy",
+     "fit": "^Välilevy L|lumbar vertebra",
+     "nimet": "^Välilevy L|lumbar vertebra",
      "d": [
       -1,
       0.05,
@@ -328,7 +339,7 @@
      ],
      "ex": 0.4,
      "o": "Osat erillään",
-     "t": "Räjäytettynä jokainen nikama ja välilevy näkyy erikseen."
+     "t": "Kun osat siirretään erilleen, lannerangan nikamat ja välilevyt näkyvät yksitellen."
     }
    ]
   },
@@ -339,50 +350,57 @@
    "a": [
     {
      "v": "sydan",
+     "nimet": "^(Oikea|Vasen) sepelvaltimo|^Vasemman sepelvaltimon laskeva",
      "d": [
       0.25,
       0.12,
       1
      ],
      "o": "Sydän edestä",
-     "t": "Sydän on rintalastan takana, hieman vasemmalla. Pinnalla kulkevat sen omat sepelvaltimot."
+     "t": "Sydän on rintalastan takana, suurimmaksi osaksi keskiviivan vasemmalla puolella. Pinnalla kulkevat sen omat sepelvaltimot."
     },
     {
-     "v": "sydan",
+     "only": "wall of heart|coronary|cardiac|veins of left ventricle|^(Nouseva aortta|Aortan kaari|Yläonttolaskimo|Keuhkovaltimorunko|Keuhkolaskimot)",
+     "fit": "wall of heart|^(Aortan kaari|Yläonttolaskimo)",
+     "nimet": "^Keuhkolaskimot",
      "d": [
-      0.5,
-      0.1,
+      -0.2,
+      0.15,
       -1
      ],
      "o": "Sydän takaa",
-     "t": "Takana keuhkolaskimot tuovat happipitoisen veren keuhkoista vasempaan eteiseen."
+     "t": "Takana keuhkolaskimot tuovat happipitoisen veren keuhkoista vasempaan eteiseen. Siksi ne on väritetty punaisiksi, vaikka ne ovat laskimoita."
     },
     {
      "v": "sydan",
+     "fit": "wall of heart",
+     "nimet": "^(Hiippaläppä|Kolmiliuskaläppä)\\|",
      "cut": [
-      "etu",
-      0.5
+      "poikki",
+      0.7
      ],
      "d": [
-      0.2,
-      0.1,
-      1
+      0.05,
+      1,
+      0.25
      ],
      "o": "Lokerot",
-     "t": "Sydämessä on kaksi eteistä ja kaksi kammiota. Vasemman kammion seinämä on paksuin, koska se pumppaa veren koko kehoon."
+     "t": "Sydän on leikattu poikki, ja sitä katsotaan ylhäältä. Kuvassa eteiset ovat ylhäällä ja kammiot alhaalla. Vasemman kammion seinämä on paksuin, koska se pumppaa veren koko kehoon."
     },
     {
      "only": "läppä\\||nystylihas",
      "ghost": "wall of heart",
+     "nimet": "läppä\\||^Vasemman kammion nystylihas",
      "d": [
       0.3,
       0.4,
       1
      ],
      "o": "Läpät",
-     "t": "Läpät päästävät veren vain yhteen suuntaan. Nystylihakset estävät eteis-kammioläppiä kääntymästä ympäri."
+     "t": "Läpät päästävät veren vain yhteen suuntaan. Nystylihakset jänteineen estävät eteis-kammioläppiä kääntymästä ympäri. Läppiä on neljä, mutta aorttaläppä puuttuu tästä mallista."
     },
     {
+     "fit": "wall of heart|^(Aortan kaari|Yläonttolaskimo)",
      "f": [
       "keho",
       "lyonti"
@@ -394,7 +412,7 @@
      ],
      "s": 11,
      "o": "Syke",
-     "t": "Ensin supistuvat eteiset, sitten kammiot. Levossa tämä toistuu yleensä 60–80 kertaa minuutissa."
+     "t": "Ensin supistuvat eteiset, sitten kammiot. Miehillä tämä toistuu levossa yleensä 50–80 kertaa minuutissa."
     }
    ]
   },
@@ -410,6 +428,8 @@
       0.06,
       1
      ],
+     "hi": "^(Puremalihas|Ohimolihas)",
+     "nimet": "^(Puremalihas, pinnallinen|Ohimolihas)",
      "o": "Pään lihakset",
      "t": "Kasvojen ilmelihakset kiinnittyvät ihoon. Puremalihakset ovat posken takaosassa ja ohimolla."
     },
@@ -420,9 +440,9 @@
       0.08,
       1
      ],
-     "ex": 0.35,
+     "ex": 0.18,
      "o": "Kallo",
-     "t": "Kallo koostuu useasta luusta, jotka ovat luutuneet saumoistaan yhteen. Vain alaleuka liikkuu."
+     "t": "Kallo koostuu useasta luusta, jotka tiukat saumat liittävät toisiinsa. Kuvassa luut on siirretty erilleen. Vain alaleuka liikkuu."
     },
     {
      "v": "aivot",
@@ -431,11 +451,13 @@
       0.28,
       0.55
      ],
+     "hi": "^Pikkuaivot\\|",
      "o": "Aivot",
      "t": "Isoaivojen poimut lisäävät aivokuoren pinta-alaa. Takana alhaalla ovat pikkuaivot, jotka hienosäätävät liikettä."
     },
     {
-     "v": "aivot",
+     "only": "gyr(us|i)\\b|parietal lobule|occipital lobe|insula$|callosum|septum pellucidum|fornix|thalamus$|habenula|commissure|lamina terminalis|midbrain|medulla oblongata|\\|pons$|cerebellum|third ventricle|cerebral aqueduct|fourth ventricle|optic (nerve|chiasm|tract)|caudate|putamen|pallidus|internal capsule|colliculus|mammillary|tuber cinereum|white matter|interventricular foramen|hippocampus|amygdala|central canal|Alin otsapoimu|Pikkuaivoteltta|stria (medullaris|terminalis)|geniculate",
+     "nimet": "^(Aivokurkiainen|Kolmas aivokammio|Neljäs aivokammio|Keskiaivot|Aivosilta|Ydinjatke)\\|",
      "cut": [
       "pysty",
       0.5
@@ -446,27 +468,36 @@
       0.35
      ],
      "o": "Aivot halki",
-     "t": "Keskiviivassa näkyy aivokurkiainen, joka yhdistää aivopuoliskot. Sen alla ovat aivokammiot ja aivorunko."
+     "t": "Keskiviivassa näkyy vaalea aivokurkiainen, joka yhdistää aivopuoliskot. Sen alla ovat kolmas ja neljäs aivokammio (sininen) sekä aivorunko."
     },
     {
-     "v": "korva",
+     "only": "tympanic membrane|malleus|incus|stapes|inner ear|semicircular|cochlea|vestibulocochlear",
+     "ghost": "auditory canal|auricle",
+     "fit": "tympanic membrane|malleus|semicircular|cochlea",
+     "nimet": "^(Tärykalvo|Vasara|Alasin|Jalustin|Simpukan eteiskäytävä)|kaarikäytävä\\|",
+     "e": "L",
      "d": [
-      0.62,
-      0.18,
+      -0.3,
+      0.25,
       1
      ],
-     "o": "Korva",
+     "o": "Väli- ja sisäkorva",
      "t": "Tärykalvon värinä siirtyy vasaran, alasimen ja jalustimen kautta simpukkaan. Kaarikäytävät aistivat pään kiertoliikettä."
     },
     {
      "v": "hammas",
+     "nimet": "^(Hammaskiille|Hammasluu|Hammasydin), alaleuan 2. poskihammas",
+     "cut": [
+      "pysty",
+      0.5
+     ],
      "d": [
       1,
-      0.12,
+      0.1,
       0.35
      ],
      "o": "Hammas",
-     "t": "Kiille on kehon kovinta ainetta. Sen alla ovat hammasluu ja ydin, jossa kulkevat hermot ja verisuonet."
+     "t": "Hammas on leikattu halki. Kiille on kehon kovinta ainetta. Sen alla ovat hammasluu ja punainen ydin, jossa kulkevat hermot ja verisuonet."
     }
    ]
   },

@@ -30,13 +30,14 @@ export async function start(A, F) {
   const name = el('p', 'la'), head = el('h2'), text = el('p'), row = el('div', 'napit'), prev = button('Edellinen', () => go(at - 1)), pause = button('Tauko', () => hold(!paused)), next = button('Seuraava', () => at < tour.a.length - 1 ? go(at + 1) : stop()), end = button('Lopeta', () => stop()); next.className = 'p'; text.setAttribute('role', 'status'); row.append(prev, pause, next, end); box.append(bar, name, head, text, row); document.body.append(box);
   const hold = v => {if (!v && tour && at === tour.a.length - 1 && left <= 0) return go(0); paused = v; pause.textContent = v ? (at === tour?.a.length - 1 && left <= 0 ? 'Alusta' : 'Jatka') : 'Tauko'; run();};
   const match = (r, e) => {const x = new RegExp(r, 'i'); return A.P.filter(p => p.m && (!e || p.e === e || !p.e && p.c.x > 0) && x.test(`${p.n}|${p.en || ''}`));};
+  let own = null; // the outlines this tour has set
   function go(i) {
-    at = Math.max(0, Math.min(tour.a.length - 1, i)); const s = tour.a[at], key = JSON.stringify([s.v, s.only, s.f]); left = total = calm ? 1e9 : s.s || Math.max(7, 3 + s.t.length/15);
+    at = Math.max(0, Math.min(tour.a.length - 1, i)); const s = tour.a[at], key = JSON.stringify([s.v, s.only, s.f, s.ghost, s.e]); left = total = calm ? 1e9 : s.s || Math.max(7, 3 + s.t.length/15);
     name.textContent = `${tour.n}, ${at + 1}/${tour.a.length}`; head.textContent = s.o; text.textContent = s.t; prev.disabled = !at; next.textContent = at < tour.a.length - 1 ? 'Seuraava' : 'Valmis'; hold(false);
     if (s.f) {if (key !== base) F.go(s.f[0], 0, s.f[1], 1); if (!F.playing) setTimeout(() => {if (tour && !F.playing) $('play').click();}, 60);}
     else {
       if (F.tab !== 'rakenne') F.go('rakenne'); if (A.plane()) A.setPlane(null);
-      if (key !== base) {A.setView(s.v || 'koko', 1); F.ghosts.clear(); if (s.only) {A.setScope(new Set(match(s.only, s.e).map(p => p.k)), 'esittely'); F.ghosts = new Set(s.ghost ? match(s.ghost, s.e).map(p => p.k) : []); A.apply();}}
+      if (key !== base) {A.setView(s.v || 'koko', 1); F.ghosts.clear(); if (s.only) {A.setScope(new Set(match(s.only, s.e).map(p => p.k)), 'esittely'); F.ghosts = own = new Set(s.ghost ? match(s.ghost, s.e).map(p => p.k) : []); A.apply();}}
       A.setEx(s.ex || 0); if (s.cut) {A.setPlane(s.cut[0]); $('cutpos').value = s.cut[1]; A.cutAt();}
     }
     F.tour = s.hi || s.nimet ? {hot:new Set(s.hi ? match(s.hi, s.e).map(p => p.k) : []), names:new Set(match(s.nimet || s.hi, s.e).map(p => p.k))} : null; // hi: parts coloured, nimet: the only parts named (without it the coloured ones)
@@ -46,8 +47,8 @@ export async function start(A, F) {
     const t = L.find(t => t.id === id); if (!t) return false; show(false); spin(false); A.sheet(false); A.select(null); A.hint(); tour = t; base = ''; box.hidden = false; document.body.classList.add('kierros'); go(0); next.focus({preventScroll:true}); run(); return true;
   }
   function stop(quiet) { // the last scene stays on the screen, so that it can be looked at further
-    if (!tour) return; const s = tour.a[at]; tour = null; F.tour = null; box.hidden = true; document.body.classList.remove('kierros'); A.pace(1100); if (quiet) return;
-    if (s.only) {F.ghosts.clear(); A.setView('koko');} else if (!s.f) A.link(s.v === 'koko' ? '' : s.v); else A.link(s.f.join('/')); A.nudge(); open.focus({preventScroll:true});
+    if (!tour) return; const s = tour.a[at]; tour = null; F.tour = null; box.hidden = true; document.body.classList.remove('kierros'); A.pace(1100); if (F.ghosts === own) {F.ghosts = new Set(); if (quiet) A.apply();} own = null; if (quiet) return;
+    if (s.only) A.setView('koko'); else if (!s.f) A.link(s.v === 'koko' ? '' : s.v); else A.link(s.f.join('/')); A.nudge(); open.focus({preventScroll:true});
   }
   addEventListener('hashchange', () => {if (!pan.hidden) show(false); if (tour && !location.hash.startsWith('#esittely-')) stop(true);});
   F.finds.push(...L.map(t => ({n:t.n, l:'Esittely', q:'esittely kierros demo ' + t.k, go:() => play(t.id)})));
