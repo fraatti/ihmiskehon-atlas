@@ -1,0 +1,4 @@
+import fs from 'fs';import {MeshoptDecoder as D} from '../npm/node_modules/meshoptimizer/index.module.js';await D.ready;
+const m=JSON.parse(fs.readFileSync('site/data/osat.json')),p=m.parts.find(p=>p.en==='skin'),c=m.chunks[p.g],B=fs.readFileSync('site/'+c.f);let o=p.o;const g=k=>{const r=B.subarray(o,o+p.b[k]);o+=p.b[k];return r};
+const v=new Uint8Array(p.v*16),w=new Uint8Array(p.v*8);D.decodeVertexBuffer(v,p.v,16,g(0));D.decodeVertexBuffer(w,p.v,8,g(1));const I=[p.f,p.f1].map((n,k)=>{const a=new Uint8Array(n*4);D.decodeIndexBuffer(a,n,4,g(2+k));return a});
+fs.writeFileSync('as/iho.v',v);fs.writeFileSync('as/iho.w',w);I.forEach((a,k)=>fs.writeFileSync('as/iho.i'+k,a));fs.writeFileSync('as/iho.json',JSON.stringify({p,lo:m.lo,sc:m.sc,c,n:m.parts.filter(q=>q.g===p.g).length}));console.log(JSON.stringify(p).slice(0,600),c,B.length)

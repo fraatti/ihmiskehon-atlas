@@ -16,8 +16,13 @@ export function norwood(x, y, z) {
 }
 
 /* where hair grows on the body: hairs per square centimetre, length mm, width mm, direction, share that is lost in old age (0 none) */
+const SHAFT = [[783, 158], [765, 176], [740, 187], [704, 186]]; // height and depth of the middle of the penis
 function site(x, y, z, nx, ny, nz) {
   const a = abs(x), s = x < 0 ? -1 : 1; let d = 0, L = 10, w = .13, D = [0, -1, 0], old = 0, curl = 0;
+  if (y < 800 && y > 675 && a < 46 && z > 124) { // none on the penis, a few on the scrotum
+    let q = 1e9; for (let i = 0; i < 3; i++) {const [y0, z0] = SHAFT[i], [y1, z1] = SHAFT[i+1], v = y1 - y0, u = z1 - z0, t = min(1, max(0, ((y - y0)*v + (z - z0)*u)/(v*v + u*u))); q = min(q, hypot(x, y - y0 - v*t, z - z0 - u*t));}
+    if (q < 21) return null; if (y < 772 && a < 42 && z > 128) return {d:.9, L:13, w:.12, D:[s*.4, -1, .1], old:.3, curl:.8};
+  }
   const arm = a > 178 + ss(1000, 1100, y)*-8 && y < 1290;
   if (arm) {
     if (y > 1010) {d = 1.3*ss(1260, 1180, y); L = 7; w = .09; D = [-s*.35, -1, 0];}

@@ -1,0 +1,5 @@
+import fs from 'fs';import {MeshoptEncoder as M} from '../npm/node_modules/meshoptimizer/index.module.js';await M.ready;
+const D='../site/data/',m=JSON.parse(fs.readFileSync(D+'osat.json')),p=m.parts.find(p=>p.en==='skin'),c=m.chunks[p.g],B=fs.readFileSync('../site/'+c.f),u=f=>new Uint8Array(fs.readFileSync(f)),v=u('iho.v'),w=u('iho.w'),n=v.length/16,old=p.b.reduce((a,b)=>a+b),I=['iho.i0','iho.i1'].map(f=>u(f));
+const e=[M.encodeVertexBuffer(v,n,16),M.encodeVertexBuffer(w,n,8),...I.map(x=>M.encodeIndexBuffer(x,x.length/4,4))],E=Buffer.concat(e),d=E.length-old,out=Buffer.concat([B.subarray(0,p.o),E,B.subarray(p.o+old)]);
+for(const r of m.parts)if(r.g===p.g&&r.o>p.o)r.o+=d;p.v=n;p.f=I[0].length/4;p.f1=I[1].length/4;p.b=e.map(x=>x.length);c.n=out.length;fs.writeFileSync('../site/'+c.f,out);
+const nl=fs.readFileSync(D+'osat.json','utf8').includes(',\n'),ps=m.parts;delete m.parts;fs.writeFileSync(D+'osat.json',JSON.stringify(m).slice(0,-1)+',"parts":['+(nl?'\n':'')+ps.map(x=>JSON.stringify(x)).join(nl?',\n':',')+(nl?'\n':'')+']}');console.log(n,p.f/3,p.f1/3,out.length);
