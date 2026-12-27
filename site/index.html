@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123c3c">
 <script>
-var LEIMAT = {"luut.muoto.json": "24f03c02", "lihakset.muoto.json": "2cec2375", "elimet.muoto.json": "1cbacaf4", "suonet.muoto.json": "4c156921", "hermosto.muoto.json": "efb4f7b7", "iho.muoto.json": "47f0cdd6", "lisat.muoto.json": "5d9a9d1a", "leikkaus.muoto.json": "bd676a83"}; // marks of the shape files, written by leima.py
+var LEIMAT = {"luut.muoto.json": "24f03c02", "lihakset.muoto.json": "380c27e8", "elimet.muoto.json": "1cbacaf4", "suonet.muoto.json": "8288a4a0", "hermosto.muoto.json": "cf89c708", "iho.muoto.json": "1b99d420", "lisat.muoto.json": "82d0c4b7", "leikkaus.muoto.json": "bd676a83"}; // marks of the shape files, written by leima.py
 // only the chosen body is fetched: #nainen… is the female one (see nainen.js)
 (function () {var NAINEN = false; var h = NAINEN && location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
   var f = NAINEN && /^#nainen(-|$)/.test(location.hash); try {f = f || NAINEN && !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
