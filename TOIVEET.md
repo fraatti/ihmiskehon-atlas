@@ -46,6 +46,7 @@ Päivitetty 27.12.2026.
 | Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä katsottu 12 kuvan sarjoina MacBook Air M1:llä; väärät tekniikat vielä katsomatta |
+| Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
 | Portaat, laatikko ja pallot liikkeisiin | 🔧 | |
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
