@@ -19,7 +19,7 @@ Päivitetty 27.12.2026.
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | ✅ | 72 lihasta korjattu, kuvat; polven sisempi sivuside ei enää painu luuhun |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
-| Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot ja jalkojen valtimot valmiit; olkapään, kyynärpään, kasvojen, kaulan ja lantion valtimot kesken |
+| Valtimot ja laskimot kiinni toisiinsa | ✅ | laskimot ja valtimot yhtenäisiä, kuvat ja testi; liikkeissä jää pieniä rakoja kylkiluuvälien laskimoihin ja polven valtimoverkkoon |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | ✅ | kuva leikattuna, kanava jatkuu ihoon asti |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | ✅ | kaikki mallinnetut osat katsottu; siteet ja kalvot säikeisiä, ulompi sulkijalihas muotoiltu; yksi pieni rannesiteistä jää karkeaksi |
@@ -49,13 +49,13 @@ Päivitetty 27.12.2026.
 | Raajojen ohjaus ja liikkuvuuden rajat | ✅ | mitatut rajat, yliliikkuvuus |
 | Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
-| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
+| Liikkeet sulaviksi, jokainen läpi kuvasarjana | ✅ | kaikki liikkeet ja väärät tekniikat katsottu kuvasarjoina, ja nykäykset mitattu; kolme liikettä tasoitettu, testi |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🟡 | 250 asentoa mitataan jokaisella viennillä; lattian ja otteiden painauma kesken |
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | ✅ | asento, housut ja satula korjattu, kuvat; keskileikkaukseen jää pieni aukko satulan alle polkaisun alussa |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
 | Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä, satulaa ja otteita vasten | ✅ | testi mittaa kosketuksen 250 asennossa, satulan sisällä ei yhtään osaa |
-| Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt, kuvat viidestä asennosta; kainaloon jää terävä poimu |
+| Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt; olkapään taakse jää terävä poimu, kun käsi on ylhäällä. Pehmennys kokeiltu kahdesti: lihaksia ja suonia tuli ihon läpi, joten jätetty ennalleen |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
 | Tasainen kuvanopeus liikkeissä | ✅ | MacBook Air M1: 60 kuvaa/s, käännettäessä 50; iPhone 17 Pro: ei pätki (käyttäjän havainto) |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |

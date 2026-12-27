@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.31.0, 27.12.2026
+
+**Uutta**
+- Korvantakavaltimo.
+
+**Korjattu**
+- Olkapään, kaulan, kasvojen, kyynärpään ja lantion valtimot ovat yhtenäisiä.
+- Askelkyykky, vapaauinti ja selkäuinti eivät nyi. Testi mittaa kaikkien liikkeiden tasaisuuden.
+
 ## 0.30.0, 27.12.2026
 
 **Uutta**

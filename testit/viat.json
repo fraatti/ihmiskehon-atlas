@@ -204,6 +204,16 @@
    "laji": "vika",
    "kohde": "^perhosuinti:paa\\|katkos$",
    "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^(layup|potku)\\|nyka$",
+   "syy": "Mittauksiin perustuva nopea liike: jalka iskeytyy maahan tai potkaisee palloa. Lantion ja pään liike on samoissa kuvissa tasainen."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^selkauinti(:suora)?\\|nyka$",
+   "syy": "Käsi menee veteen ja kääntyy vetoon. Suunta vaihtuu jyrkästi, mutta kiihtyvyys muuttuu tasaisesti usean kuvan ajan."
   }
  ],
  "rakenne": [
