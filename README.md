@@ -6,7 +6,7 @@ Opetuskäyttöön, ei diagnoosiin.
 
 ## Mitä siinä on
 
-- **Rakenne:** miehen kehossa on 1 348 osaa suomeksi ja latinaksi. Osia voi hakea, eristää, räjäyttää ja leikata. Mukana ovat myös korvan sisäosat: kuuloluut, simpukka ja kaarikäytävät. Hammas-näkymä avaa hampaan kerroksiksi: kiille, hammasluu, ydin, juurisementti ja juurikalvo.
+- **Rakenne:** miehen kehossa on 1 448 osaa suomeksi ja latinaksi. Osia voi hakea, eristää, räjäyttää ja leikata. Mukana ovat myös korvan sisäosat: kuuloluut, simpukka ja kaarikäytävät. Hammas-näkymä avaa hampaan kerroksiksi: kiille, hammasluu, ydin, juurisementti ja juurikalvo.
 - **Kiinnitysalueet ja reitit:** lihasten lähtö- ja kiinnitysalueet luissa, hermon ja valtimon reitti lihakseen sekä luiden nimetyt kohdat, joista voi pitää visan.
 - **Röntgen ja magneettikuva:** kuva lasketaan mallista kudosten mitatuilla vaimennus- ja relaksaatioarvoilla, ja murtuma tai repeämä näkyy siinä. Vertailuksi on oikeita potilaskuvia avoimista artikkeleista.
 - **Liikkuvuus:** vapaassa asennossa nivelet pysähtyvät miehiltä mitattuihin rajoihin. Säädin vie jäykästä notkeaan, ja yliliikkuvuutta voi kokeilla Beightonin testin liikkeillä.
@@ -60,7 +60,8 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 - Mitatuiksi merkityt liikkeet on tallennettu ihmisiltä ja sovitettu tähän kehoon.
 - Lihasten kuormitus on laskettu arvio, ei mittaus. Laskettua järjestystä on verrattu julkaistuihin lihassähkömittauksiin (`site/data/emg.json`).
 - Mitoista rakennetut osat on merkitty sanalla "mallinnettu". Niiden mitat on verrattu julkaistuihin mittauksiin, ja myös poikkeamat näkyvät sivulla.
-- Hampaiden sisärakenne on kahdeksassa hampaassa. Alaetuhampaiden ja alaleuan 2. poskihampaiden kerrokset on mitattu toisten ihmisten hampaista mikrotomografialla ja muovattu tämän mallin hampaisiin. Yläkulmahampaan kerrokset, juurisementti, juurikalvo ja alaleuan hammaskuopat on mallinnettu julkaistujen mittojen mukaan.
+- Hampaiden sisärakenne on kaikissa 28 hampaassa. Kiille, hammasluu ja ydin on mitattu toisten ihmisten hampaista mikro- ja kartiokeilatomografialla ja muovattu tämän mallin hampaisiin. Juurisementti, juurikalvo, hammaskuopat ja useimpien kiilteen alaraja on mallinnettu.
+- Kilpirauhanen on toisen miehen tietokonetomografiakuvasta. Selkäydin on tehty julkaistuista mitoista.
 - Lähdemallissa osa hermojen ja suonten haaroista oli irti rungostaan. Välit on yhdistetty lyhyillä mallinnetuilla osilla.
 - Välikorva ja sisäkorva on mitattu toisen ihmisen ohimoluusta (OpenEar) ja sovitettu tähän kehoon 2–3 mm:n tarkkuudella. Oikea korva on peilikuva.
 - Korvalehti on mitattu toisen aikuiskokoisen ihmisen korvasta (AudioEar3D). Aineisto ei kerro sukupuolta eikä ikää. Takapinta on mallinnettu. Sama korva on liitetty ihoon, ja oikea on vasemman peilikuva.

@@ -73,7 +73,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     else if(uMc[i].w>799.&&uMc[i].w<1999.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
     else p+=n*mb(uMc[i].w)*w*uSev;mk=max(mk,w);}}
   if(uHam.x>1.5&&t5.w>0.&&uSev>0.){float s=mix(uHam.y,uHam.z,uSev); // teeth: 2 bone and gum give way, 3 acid thins the enamel, 6 the gum draws back
-    if(uHam.x<2.5){float cr=1470.4-(q.z-142.)*.303,lo=s*5.4,z=smoothstep(127.,133.,q.z)*(1.-smoothstep(1.,4.,q.y-cr));if(PT(8).y>5.5&&PT(8).y<6.5){float top=cr-lo+.35*sin(q.z*1.3+q.x*.9);p.y-=max(0.,q.y-top)*z*smoothstep(.0,.08,s);}else p.y-=lo*.42*smoothstep(cr-9.,cr-1.,q.y)*z;}
+    if(uHam.x<2.5){float yb=q.z-142.,cr=1466.8-yb*.471+yb*yb*.00505,lo=s*5.4,z=smoothstep(127.,133.,q.z)*(1.-smoothstep(3.5,6.5,q.y-cr));if(PT(8).y>5.5&&PT(8).y<6.5){float top=cr-lo+.35*sin(q.z*1.3+q.x*.9);p.y-=max(0.,q.y-top)*z*smoothstep(.0,.08,s);}else p.y-=lo*.42*smoothstep(cr-9.,cr-1.,q.y)*z;}
     else if(uHam.x<3.5){vec3 o=vec3(q.x-uHa.x,(q.y-uHa.y)*.35,q.z-uHa.z);if(dot(n,o)>0.)p-=n*.62*s*smoothstep(uHa.y-5.,uHa.y-1.,q.y);}
     else{float w=1.-smoothstep(.35,1.,distance(q,uHa)/uHe.w);p.y-=3.2*s*w*smoothstep(uHa.y-7.,uHa.y-.5,q.y);}}
   if(uSev>0.&&t6.x<9.5){vec4 a=PT(10),b=PT(11);if(a.x!=0.||a.y>0.||b.z>0.){float w=span(b,flow)*uSev; // the whole part swells, shrinks, turns nodular or winds
@@ -489,7 +489,7 @@ export class Core {
     return this.sl ||= [0, 1, 2, 3, 4, 5].map(k => {const s = this.solid[k%5], b = new Batch(this.geo, tissue(s.plain.defines.KIND, true, k > 4), this.P.length); b.customDepthMaterial = s.customDepthMaterial; b.castShadow = b.receiveShadow = true; b.renderOrder = 1; b.visible = false; this.scene.add(b); return b;});
   }
   side(p, b) { // 0 the plane goes through the part, 1 it stays whole, 2 it is cut away
-    const u = U.uPl.value, layered = this.pd[(p.k*COLS + 8)*4 + 1]; if (U.uCut.value > 1.5) return layered > 15.5 && layered < 19.5 ? 0 : 1; if (p.en === 'skin') return 0;
+    const u = U.uPl.value, layered = this.pd[(p.k*COLS + 8)*4 + 1]; if (U.uCut.value > 1.5 && this.ehja?.has(p.k)) return 1; if (U.uCut.value > 1.5) return layered > 15.5 && layered < 19.5 ? 0 : 1; if (p.en === 'skin') return 0;
     const c = (b.min.x + b.max.x)*u.x + (b.min.y + b.max.y)*u.y + (b.min.z + b.max.z)*u.z, h = (b.max.x - b.min.x)*Math.abs(u.x) + (b.max.y - b.min.y)*Math.abs(u.y) + (b.max.z - b.min.z)*Math.abs(u.z), d = c*.5 - u.w, r = h*.5 + .1; return d - r > 0 ? 2 : d + r < 0 ? 1 : 0;
   }
   aged(p, a) { // change of the normals with age for skin part p, four signed bytes per vertex
@@ -516,7 +516,7 @@ export class Core {
       if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5, d = Math.max(.05, c.distanceTo(cam.position) - r*.6);
       L.push([d, p, to, r*k/d]);
     }
-    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*2; to.add(p, light); tri += (light ? p.f1 : p.f)/3;}
+    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5); to.add(p, light); tri += (light ? p.f1 : p.f)/3;}
     if (kv) tri += this.comb(cam, f, b);
     this.triangles = tri; this.shown = L.length;
   }

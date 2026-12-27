@@ -1,0 +1,12 @@
+// node sairaudet_muutos.mjs <folder with data/sairaudet.json and data/osat.json> : the gum now has an opening for every tooth, so the pictures with a gum show the neighbouring teeth as well (as layers, which the cut needs)
+import fs from 'fs';const R=process.argv[2].replace(/\/?$/,'/'),f=R+'data/sairaudet.json',raw=fs.readFileSync(f,'utf8'),J=JSON.parse(raw),P=JSON.parse(fs.readFileSync(R+'data/osat.json')).parts,G={FMA59764:' lower ',FMA59763:' upper '};let n=0;
+for(const s of J.sairaudet){if(!Array.isArray(s.show))continue;const all=new Set([...s.show,...(s.ghost||[])]),before=s.show.length;for(const g in G){if(!s.show.includes(g))continue;P.forEach((p,i)=>{if(p.ham===undefined||!p.en.includes(G[g])||all.has(p.id)||all.has(P[p.ham].id)&&!(s.hammas?.taso||s.hammas?.leikkaus))return;s.show.push(p.id)})}if(s.show.length>before){n++;console.log(s.id,before,'->',s.show.length)}}
+{const s=J.sairaudet.find(x=>x.id==='hampaan_lohkeaminen'),t=P.find(p=>p.id==='hammas_central_incisor_lower_kiille_L');if(s?.hammas)s.hammas.vain=P[t.ham].id}
+{const s=J.sairaudet.find(x=>x.id==='valilevyn_pullistuma');if(s&&!s.show.includes('cauda')){s.show.push('cauda');for(const k of s.marks)if(k.osa==='spinal_n_L'){k.osa='cauda';k.p=[7,-62.5,942.5]} /* the squeezed L5 root now lies inside the canal */ console.log('valilevyn_pullistuma: juuri ratsuhännästä')}}
+fs.writeFileSync(f,JSON.stringify(J)+(raw.endsWith('\n')?'\n':''));console.log('muutettu',n);
+// the texts about what is missing
+const g=R+'data/tietoa.json';if(fs.existsSync(g)){let t=fs.readFileSync(g,'utf8');for(const[a,b]of[
+['selkäydinhermojen juuret, kiertäjähermo ja kilpirauhanen. Niiden','selkäydinhermojen juuret ja kiertäjähermo. Niiden'],
+['Yläkulmahampaan sisäkerrokset, juurisementti, juurikalvo ja alaleuan hammaskuopat on mallinnettu mittojen mukaan.','Juurisementti, juurikalvo, hammaskuopat ja useimpien hampaiden kiilteen alaraja on mallinnettu mittojen mukaan.'],
+['Hampaan sisus näkyy vain kahdeksassa hampaassa. Hammaskuopat on tehty vain alaleukaan.','Hampaiden sisus on mitattu toisten ihmisten hampaista ja sovitettu tämän kehon hampaisiin. Ohuimpien juurikanavien päät on mallinnettu.'],
+['Selkäydin, osa hermoista ja kilpirauhanen ovat kaavamaisia.','Selkäydin ja osa hermoista ovat kaavamaisia. Kilpirauhanen on miesten keskiarvoa pienempi.']]){if(t.includes(b))continue;if(t.split(a).length!==2){console.log('EI LÖYDY, muuta käsin:',b);continue}t=t.replace(a,b)}fs.writeFileSync(g,t);JSON.parse(t)}

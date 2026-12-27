@@ -9,6 +9,8 @@
 - **HuBMAP Human Reference Atlas**, naisen elimiä, CC BY 4.0, siirretty. https://humanatlas.io
 - **Neljän hampaan mikrotomografia** (ds-uct-002), Pereira, Tonelli, Antunes, Miranda ja Silveira 2020, alaetuhampaiden kerrokset, CC BY 4.0, rajattu kuvista, kevennetty ja muovattu. https://doi.org/10.5281/zenodo.3877625
 - **Viisaudenhampaan mikrotomografia**, Sender ja Strait, alaleuan 2. poskihampaan kerrokset, CC0. https://doi.org/10.5281/zenodo.8111165
+- **STS-Tooth**, Wang ym. 2025, 22 hampaan sisäkerrokset, CC BY 4.0, rajattu kuvista, kevennetty ja muovattu. https://doi.org/10.5281/zenodo.10597292
+- **TotalSegmentator-aineisto**, Wasserthal ym. 2023, kilpirauhasen muoto, CC BY 4.0, siistitty ja sovitettu. https://doi.org/10.5281/zenodo.10047292
 - **OpenEar**, Sieber ym. 2019, korvakäytävä, välikorva, sisäkorva ja ohimoluun hermot, CC BY 4.0, kevennetty, jaettu osiin ja sovitettu. https://doi.org/10.1038/sdata.2018.297, aineisto https://zenodo.org/records/1473724
 - **AudioEar3D** v1.1, Huang, Wang, Liu, Ni, Zhang, Liu ja Li 2023, korvalehti (näyte 024), CC BY 4.0, siistitty, täydennetty mallinnetulla takapinnalla ja korvakäytävän suulla, kevennetty, sovitettu ja peilattu oikealle. https://doi.org/10.5281/zenodo.7592895
 - **Röntgen-, magneetti- ja tietokonetomografiakuvat**, 60 kuvaa avoimista artikkeleista, CC BY. Tekijät ja lisenssit kuvittain: [KUVALAHTEET.md](KUVALAHTEET.md)
