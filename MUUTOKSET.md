@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.33.0, 27.12.2026
+
+**Uutta**
+- Alaleuan hermokanava, jossa hermo ja valtimo kulkevat, sekä viisaudenhampaiden kuopat.
+
+**Korjattu**
+- Korvasylkirauhanen on lähempänä mitattua kokoa.
+
 ## 0.32.0, 27.12.2026
 
 **Uutta**

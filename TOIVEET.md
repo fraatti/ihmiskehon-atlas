@@ -15,7 +15,7 @@ Päivitetty 27.12.2026.
 | Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 169 osaa, selaintesti ja kuvat |
 | Suomenkieliset nimet | 🟡 | 1 182 nimeä: 230 vahvistettu avatusta lähteestä, 434 johdettu, 518 yleisen termistön mukaan; 30 nimeä korjattu Finton mukaan |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
-| Hampaan kerrokset | 🟡 | alaleuan hermot ja viisaudenhampaat lisätty; leukaluun hermokanava ja viisaudenhampaiden kuopat puuttuvat |
+| Hampaan kerrokset | ✅ | kerrokset, leuan hermokanava, viisaudenhampaat ja niiden kuopat; kuvat leikattuna |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | ✅ | 72 lihasta korjattu, kuvat; polven sisempi sivuside ei enää painu luuhun |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
@@ -28,7 +28,7 @@ Päivitetty 27.12.2026.
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
-| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 60 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³ |
+| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | ✅ | 60 osaa, kuvat; korvasylkirauhanen 22 cm³, mitatun vaihtelun sisällä (keskiarvo 28) |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | ✅ | jalkapohja, suoliluun side, olkapään raot ja lanneselän peitinkalvo valmiit, kuvat |
 
 ## Leikkauskuvat
