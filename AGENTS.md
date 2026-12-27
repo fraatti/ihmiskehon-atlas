@@ -42,10 +42,24 @@ GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun 
 - Tavoite: 60 kuvaa sekunnissa MacBook Air M1:llä ja iPhonella, muisti alle 500 Mt puhelimessa. Mittaa oikealla laitteella ennen kuin sanot jotain nopeaksi.
 - Koodi, jossa kommentit ovat englanniksi ja käyttöliittymän teksti suomeksi, on tapa koko repossa.
 
+## Mikä malli mihinkin työhön
+
+Valitse kevyin malli, joka selviää työstä. Nosta tasoa vasta, kun kevyempi on epäonnistunut tai työ kuuluu selvästi raskaammalle.
+
+| Malli | Milloin |
+|---|---|
+| Haiku | Luettelot, lähteiden ja linkkien tarkistus, nimien ja termien vertailu, tekstien läpikäynti |
+| Sonnet | Testit, kuvien katselu, käyttöliittymä, välineet ja laitteet, rajatut korjaukset, toimintojen koeajo |
+| Opus | Anatomian mallinnus, muodon ja liikkeen laskenta, varjostimet, vaikeat viat ja yhdistäminen |
+| Fable | Vain kun Opus ei ole onnistunut tai omistaja pyytää |
+
+- Kesken olevaa työtä jatkaa sama agentti samalla mallilla. Uusi agentti vain uuteen aiheeseen.
+- Jos kevyempi malli epäonnistuu kahdesti samassa kohdassa, siirrä työ seuraavalle tasolle ja kerro sille, mitä on jo kokeiltu.
+- Pyydä lyhyt raportti (enintään noin 120 sanaa) ja kuva tai mittaus todisteeksi.
+
 ## Usean agentin työ
 
 - Yksi pieni kokonaisuus kerrallaan: yksi osa tai alue, testattuna, noin 30–45 minuutissa. Valmis pala luovutetaan heti, eikä se odota muita.
-
 - Kukin työskentelee omalla kopiollaan ja toimittaa asennusskriptin, joka muuttaa vain omat osansa tunnuksen mukaan, pysähtyy ristiriitaan eikä tee toisella ajolla mitään.
 - Muutokset yhdistetään yksi kerrallaan, ja jokaisen jälkeen ajetaan testit ja katsotaan kuvat.
 - Enintään muutama selain yhtä aikaa. Pysäytä vain omat ohjelmasi, prosessin numerolla.
