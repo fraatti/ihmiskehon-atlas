@@ -48,10 +48,10 @@ export async function start(A) {
 
   /* ---------- pose ---------- */
   let posed = false, manual = {}, mob = {z:0, loose:0}, fingers = null, side = 'B', heat = false, clip = null, t = 0, speed = 1, load = 0, at = 'hand', dirtyPose = false, solveAt = 0, demo = null, cond = null, sev = 1;
-  const bar = gym();
-  function show(G) {core.bones(G); posed = true; bar.place(G); if (clip?.virhe) F.pins = clip.virhe.pins.map(m => ({at:new T.Vector3(...zup(M.pt(G[body.ix[m.g]], m.p))).multiplyScalar(.01), r:m.r, n:m.n, bare:false})); A.layout?.(); shade(G);}
+  const bar = gym(), sea = scenery();
+  function show(G) {core.bones(G); posed = true; bar.place(G); sea.place(); if (clip?.virhe) F.pins = clip.virhe.pins.map(m => ({at:new T.Vector3(...zup(M.pt(G[body.ix[m.g]], m.p))).multiplyScalar(.01), r:m.r, n:m.n, bare:false})); A.layout?.(); shade(G);}
   function shade(G) {const g = A.ground, P0 = G ? M.pt(G[0], [0,-60,900]) : [0,-60,900]; g.m.value.set(P0[0]*.01, -P0[1]*.01); [['footL', [88,-95,20]], ['footR', [-88,-95,20]], ['handL', [257,-157,748]], ['handR', [-257,-157,748]]].forEach(([n, p], i) => {const q = G ? M.pt(G[body.ix[n]], p) : p; g.c.value[i].set(q[0]*.01, -q[1]*.01, clamp(1 - (q[2]-20)/160, 0, 1));});}
-  function rest() {posed = dirtyPose = false; shade(); Object.assign(body.q, body.rest); body.root = M.id(); core.bones(body.g.map(() => M.id())); core.posed = false; relax(); bar.hide(); for (const p of P) if (shown[p.k][0] || shown[p.k][1]) {shown[p.k] = [0, 0]; core.set1(p, 5, 1, -1); core.set1(p, 5, 2, 0);} heat = false; F.noFloor = false; A.wake(1);}
+  function rest() {posed = dirtyPose = false; shade(); Object.assign(body.q, body.rest); body.root = M.id(); core.bones(body.g.map(() => M.id())); core.posed = false; relax(); bar.hide(); sea.hide(); for (const p of P) if (shown[p.k][0] || shown[p.k][1]) {shown[p.k] = [0, 0]; core.set1(p, 5, 1, -1); core.set1(p, 5, 2, 0);} heat = false; F.noFloor = false; A.wake(1);}
   function posePlain() {
     body.mob = mob; Object.assign(body.q, body.rest); for (const k in manual) body.set(k, manual[k]); body.settle(body.q); body.load = load; body.at = at; grab(body.q); if (fingers) body.q.ote = fingers; body.stand = true; body.balance = true; body.plant(); show(body.fk(body.q)); A.wake(1);
     const near = null; asked = {q:{...body.q}, root:body.root, load, at, stand:true, on:body.on, near}; redo = 6; ask(asked);
@@ -89,6 +89,16 @@ export async function start(A) {
     let any = false; const k = calm ? 1 : 1 - Math.exp(-dt*14);
     for (const p of P) {const s = shown[p.k], w = want?.[p.k], a = w ? w.a : 0, b = w ? clamp(Math.sqrt(1/clamp(w.r, .45, 1.9)) - 1, -.28, .42)*(/latissimus|trapezius|rhomboid|serratus|oblique|abdominis|intercostal|iliocostalis|longissimus|multifidus|spinalis|lumborum/.test(p.en) ? .15 : .75) : 0; if (!units[p.k]) continue; if (Math.abs(a - s[0]) > .004 || Math.abs(b - s[1]) > .002) {s[0] += (a - s[0])*k; s[1] += (b - s[1])*k; core.set1(p, 5, 1, w ? s[0] : -1); core.set1(p, 5, 2, s[1]); any = true;} else if (w) core.set1(p, 5, 1, s[0]);}
     return any;
+  }
+  /* the surface of the water in the strokes and the ball in the kick: clip.pinta is the height of the surface in mm, clip.pallo the place, the frame of the hit and the flight per frame */
+  function scenery() {
+    const time = {value:0}, wave = {value:4}, m = new T.ShaderMaterial({transparent:true, depthWrite:false, side:T.DoubleSide, uniforms:{time, wave}, vertexShader:'varying vec2 p; void main() {p = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.);}',
+      fragmentShader:'uniform float time, wave; varying vec2 p; void main() {float e = 1. - smoothstep(.55, 1., length(p/vec2(11., 17.))), a = 6.2832*(p.y/wave - time), r = sin(a + .9*sin(p.x*.55)) + .6*sin(2.*a + 1.7*sin(p.x*.8 + 1.)); gl_FragColor = vec4(mix(vec3(.10,.36,.50), vec3(.55,.80,.90), .5 + .3*r), e*(.20 + .05*r)); if (gl_FragColor.a < .004) discard; \n#include <colorspace_fragment>\n}'});
+    const w = new T.Mesh(new T.PlaneGeometry(22, 34), m), b = new T.Mesh(new T.SphereGeometry(1.1, 32, 20), new T.MeshStandardMaterial({color:'#e9ece8', roughness:.55})); w.rotation.x = -Math.PI/2; w.renderOrder = 9; b.castShadow = b.receiveShadow = true; w.visible = b.visible = false; A.scene.add(w, b);
+    return {hide() {w.visible = b.visible = false;}, place() {
+      const c = clip, on = !!posed && !!c, z = c?.pinta, o = c?.pallo; w.visible = on && z != null; if (w.visible) {w.position.set(0, z*.01, 0); wave.value = c.matka*.01/2; time.value = t*c.fps0/c.f*2;} // two waves pass in a cycle, so the seam does not show
+      b.visible = on && !!o; if (b.visible) {const k = Math.max(0, t*c.fps0 - o.f), q = o.p.map((x, i) => x + o.v[i]*k); b.visible = k < 7; b.position.set(...zup(q)).multiplyScalar(.01); b.rotation.x = k*.3;}
+    }};
   }
   function gym() { // barbell and dumbbells
     const g = new T.Group(), steel = new T.MeshStandardMaterial({color:'#cfd6d6', metalness:.95, roughness:.22}), iron = new T.MeshStandardMaterial({color:'#15191b', metalness:.4, roughness:.5}), disc = iron.clone(), cyl = (r, l, m) => {const c = new T.Mesh(new T.CylinderGeometry(r, r, l, 40), m); c.castShadow = c.receiveShadow = true; return c;};
@@ -308,7 +318,7 @@ export async function start(A) {
   function runClip(c, b) {
     lastF = null;    A.link('liike/' + c.id); $('free').hidden = true; reset(); demo = cond = null; $('note').hidden = true; clip = plain = c; c.fps0 = clips.fps; t = 0; pel = null; want = null; c.vesi = /uinti/.test(c.id); c.maassa = /^punnerrus|istumaan|jooga|karry/.test(c.id); c.noForce = c.vesi || c.maassa; {const n = c.r.length/6, X = [3,4].map(k => {let a = 1e9, b = -1e9; for (let i = 0; i < n; i++) {const v = c.r[i*6+k]; a = Math.min(a, v); b = Math.max(b, v);} return b-a;}); c.free = Math.max(...X) > 350;} at = c.kuorma?.paikka === 'none' || !c.kuorma ? 'hand' : c.kuorma.paikka; load = c.kuorma && c.kuorma.paikka !== 'none' ? c.kuorma.kg[0] : 0; F.noFloor = c.vesi; heat = !c.noForce; poseClip(true); mark(b);
     whole(); transport({n:c.n, scrub:1, speed:c.vauhti, kg:c.kuorma && c.kuorma.paikka !== 'none' ? c.kuorma.kg : c.vesi ? null : [0, 40]}); play(true); meters(); if (!c.noForce) {$('topm').hidden = false; $('topm').textContent = 'Lasketaan…';}
-    $('about').replaceChildren(...faultBox(c), ...emgBox(c.id), el('p', '', [c.t, c.kohde ? `Mitattu: ${c.kohde}.` : ''].filter(Boolean).join(' ')), el('p', 'k', [c.mitattu ? (c.tapa ? 'Mitattu, ' + c.tapa + '.' : 'Mitattu liike.') : 'Liikerata on tehty tyypillisten nivelkulmien mukaan, ei mittauksesta.', c.noForce ? 'Lihasvoimia ei näytetä, koska malli osaa laskea vain jalkojen tuen lattiaan.' : '', c.huom].filter(Boolean).join(' ')), srcs([c.src].flat().filter(Boolean)));
+    $('about').replaceChildren(...faultBox(c), ...emgBox(c.id), el('p', '', [c.t, c.kohde ? `Mitattu: ${c.kohde}.` : ''].filter(Boolean).join(' ')), el('p', 'k', [c.tehty || (c.mitattu ? (c.tapa ? 'Mitattu, ' + c.tapa + '.' : 'Mitattu liike.') : 'Liikerata on tehty tyypillisten nivelkulmien mukaan, ei mittauksesta.'), c.noForce ? 'Lihasvoimia ei näytetä, koska malli osaa laskea vain jalkojen tuen lattiaan.' : '', c.huom].filter(Boolean).join(' ')), srcs([c.src].flat().filter(Boolean)));
     room = null; setTimeout(() => clip === c && A.frame([sweep(c)], DIRS[c.id] || [.75,.08,1]), 0);
   }
   const DIRS = {};

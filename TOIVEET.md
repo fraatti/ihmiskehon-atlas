@@ -42,8 +42,8 @@ Päivitetty 27.12.2026.
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🔧 | pysähdys silmukan lopussa korjattu, kuvasarjat kesken |
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 32–42 kuvaa/s MacBook Air M1:llä, tavoite 60 |
-| Uintitekniikat ja väärät tekniikat | 🔧 | nykyiset on kuvattu kuivalla maalla |
-| Pallon potku | 🔧 | |
+| Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
+| Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
 | Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🔧 | |
 | Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
 | Lihakset samanvärisiä kaikissa liikkeissä, väri selitetty | ✅ | kuvat |
