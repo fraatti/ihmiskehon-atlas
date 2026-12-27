@@ -12,20 +12,20 @@ Päivitetty 27.12.2026.
 
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
-| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 101 osaa, selaintesti ja kuvat |
-| Suomenkieliset nimet | 🔧 | siteiden nimiä tarkistetaan sanastoista |
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 103 osaa, selaintesti ja kuvat |
+| Suomenkieliset nimet | 🟡 | 1 182 nimestä 571 vahvistettu tai johdettu vahvistetusta, 611 ilman avattua lähdettä, latina näkyy; vääriä ei löytynyt |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🔧 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
-| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat ja pakarat valmiit (irrallisia ryhmiä 77 → 0), kädet, kaula, vartalo ja pää kesken |
+| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat, pakarat, kädet ja hartiapunos valmiit, kaula, vartalo, lantio ja pää kesken |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
 | Peräaukkokanava ja sulkijalihakset | 🔧 | kanava ja sisempi sulkijalihas puuttuvat, peräsuoli päättyy umpinaisena sulkijalihaksen alapuolelle |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🔧 | aineistoa etsitään |
-| Jalkapohjan kalvojänne, lannerangan ja suoliluun side, olkapään raot | 🔧 | |
+| Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja valmis, muut kesken |
 
 ## Leikkauskuvat
 
@@ -49,7 +49,7 @@ Päivitetty 27.12.2026.
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 32–42 kuvaa/s MacBook Air M1:llä, tavoite 60 |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
-| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🔧 | |
+| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | nivelkulmat julkaistuihin, kuvat; tyypit ja säätimet katsottava vielä läpi julkaistulla sivulla |
 | Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
 | Lihakset samanvärisiä kaikissa liikkeissä, väri selitetty | ✅ | kuvat |
 
@@ -78,6 +78,6 @@ Päivitetty 27.12.2026.
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
-| Versionumero sivulla, muutosloki ja tagit | 🟡 | versio 0.9.0 sivulla ja lokissa, Git-tagi puuttuu GitHubista |
+| Versionumero sivulla, muutosloki ja tagit | 🟡 | versio 0.10.0 sivulla ja lokissa, Git-tagi puuttuu GitHubista |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |

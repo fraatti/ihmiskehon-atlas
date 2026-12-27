@@ -31,7 +31,7 @@ export function mobile({$, button, html, nudge}) {
     if (!on) return; const t = body.dataset.tab; if (t !== tab) {tab = t; tool = '';}
     const P = pose(), L = shows('run') ? ['spdl', 'ratel', 'agel', 'kgl', 'sevl'].filter(shows) : [], age = L.includes('agel'); if (age && !aged) tool = 'saadot'; aged = age;
     const there = {nivel:P, asento:P, notkeus:P, saadot:L.length, osat:shows('ymp') && !$('ymp').classList.contains('paljas'), auki:t !== 'kipu', halki:t !== 'kipu'}; if (tool && !there[tool]) tool = '';
-    chips.saadot.textContent = L.length === 1 ? {spdl:'Nopeus', ratel:$('raten').textContent, agel:'Ikä', kgl:'Paino', sevl:'Vaikeus'}[L[0]] : 'Säädöt';
+    chips.saadot.textContent = L.length === 1 && !body.classList.contains('pyoraily') ? {spdl:'Nopeus', ratel:$('raten').textContent, agel:'Ikä', kgl:'Paino', sevl:'Vaikeus'}[L[0]] : 'Säädöt';
     for (const k in chips) {chips[k].hidden = !there[k]; chips[k].setAttribute('aria-pressed', tool === k);} names.hidden = t === 'kipu' || t === 'visa'; names.setAttribute('aria-pressed', $('lab').getAttribute('aria-pressed')); dock.dataset.tool = tool;
     for (const i of ['info', 'note']) if (!$(i).classList.contains('tall')) $(i).scrollTop = 0;
   }

@@ -14,7 +14,7 @@ export const SYN = {
   rontgen:'röntgen röntgenkuva läpivalaisu luukuva', magneetti:'magneettikuva mri magneettikuvaus',
   hammas:'hampaan rakenne kiille hammasluu dentiini ydin pulpa juurikalvo juurisementti hammaskuoppa',
   korva:'kuulo sisakorva valikorva simpukka kuuloluut',
-  palvikalju:'hiustenlahto kaljuuntuminen', miestyypin_kaljuuntuminen:'hiustenlahto', akne:'finni finnit', vitiligo:'vitiligo', jalkasilsa:'sieni', kyykky:'jalkakyykky', punnerrus:'etunoja penkkipunnerrus', istumaannousu:'vatsalihasliike'
+  palvikalju:'hiustenlahto kaljuuntuminen', miestyypin_kaljuuntuminen:'hiustenlahto', akne:'finni finnit', vitiligo:'vitiligo', jalkasilsa:'sieni', kyykky:'jalkakyykky', punnerrus:'etunoja penkkipunnerrus', istumaannousu:'vatsalihasliike', pyoraily:'polkeminen polkea spinning pyora polkupyora fillari maantiepyora gravel maastopyora kaupunkipyora aikaajopyora ajoasento satulan korkeus runkokoko'
 };
 // words with no page of their own: the nearest subjects are offered, and the text says that they are only the nearest
 export const NEAR = [[/^(flunss|influen|koron|yska|kuume|nuha|kurkkuki)/, ['keuhkokuume', 'allerginen_nuha', 'astma']], [/^(ahdistu|uupum|stress|burn|unettom)/, ['masennus']], [/^(virtsatie|virtsarakon)/, ['munuaiskivet', 'virtsarakon_syopa']], [/^(ripul|ummetu|oksen|pahoinv)/, ['artyva_suoli', 'haavainen_paksusuolitulehdus', 'keliakia']], [/^(fibromy|reuma)/, ['nivelreuma']]];
@@ -37,6 +37,7 @@ const SELKASITEET = ['selkarangan etummainen pitkittaisside', 'selkarangan takim
 const FASETIT = ['kannattajanikaman ja kiertonikaman sivunivelten nivelrusto', ...['c2–c3', 'c3–c4', 'c4–c5', 'c5–c6', 'c6–c7', 'c7–t1', 'l1–l2', 'l2–l3', 'l3–l4', 'l4–l5'].map(k => 'nikamien ' + k + ' pikkunivelten'), 'nikaman l5 ja ristiluun pikkunivelten'];
 const SAGITTA = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].map(s => s + ' sagittaaliside');
 export const LAY = [
+  [/^(kantakalvo|jalkapohjan (kalvojanne|kalvo)|plantaarifaski\w*|aponeurosis plantaris)$/, ['jalkapohjan jannekalvo']],
   [/^(menisko-?femoraali\w*( side)?|wrisbergin (side|ligamentti))$/, ['ulomman nivelkierukan ja reisiluun']],
   [/^(sagitt?aali(side|siteet|nen side|set siteet)|sagittal bands?|ojentajajanteen (sagittaali)?(side|siteet)|nyrkkeilijan rystynen|boxer.?s knuckle)$/, SAGITTA],
   [/^((ojentajien )?jannelokero(t|iden seinat|iden valiseinat)?|ojentajalokerot|pidakesiteen valiseinat?|retinakulumin valiseinat?)$/, ['ojentajien pidakesi']],

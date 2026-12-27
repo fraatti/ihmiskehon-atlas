@@ -2,6 +2,17 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.10.0, 27.12.2026
+
+**Uutta**
+- Pyöräily: maantiepyörä, gravel, maastopyörä, kaupunkipyörä ja aika-ajopyörä, säädettävä geometria ja väärän kokoinen runko.
+- Jalkapohjan jännekalvo (mallinnettu).
+
+**Korjattu**
+- Versiossa 0.9.0 keho hajosi liikkeissä, koska kahdeksan sisäelimen luusidonnat olivat rikki. Testi estää saman virheen jatkossa.
+- Käsien ja hartiapunoksen hermot yhtenäisiksi.
+- Polven sivuside, nivelkapseli ja tukikalvot syvässä koukistuksessa.
+
 ## 0.9.0, 27.12.2026
 
 Ensimmäinen numeroitu versio. Aiemmat muutokset näkyvät Gitin historiassa.

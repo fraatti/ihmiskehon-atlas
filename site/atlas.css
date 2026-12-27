@@ -311,3 +311,7 @@ body.sheet #korva,body:has(:is(#info,#note):not([hidden])) #korva{display:none}
 @media(min-width:1001px){#kerrok{left:auto;right:0;width:330px;max-height:min(50vh,440px)}#kerrok #sys{grid-template-columns:1fr}}
 #tietoa .versio{color:var(--dim);font-size:15px;margin:0 0 4px}
 @media(min-width:1001px){body:has(:is(#info,#note):not([hidden])) #piilot{right:352px}}
+/* cycling: bike, frame size and set-up */
+.pyo h3{margin-top:16px}.pyo table{width:100%}.pyo table th{text-align:left;font-weight:400}.pyo tr.ohi td:nth-child(2){color:var(--hot);font-weight:600}.pyo h4{margin:12px 0 4px}
+.puh #ala #run .r2 .pyosl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;flex:1 1 100%}.puh #ala #run .r2 .pyosl .sl{display:grid;grid-template-columns:1fr auto;gap:0 6px;margin:2px 0 0;font-size:13px}.puh #ala #run .r2 .pyosl .sl>span:first-child{min-width:0}.puh #ala #run .r2 .pyosl output{min-width:0}.puh #ala #run .r2 .pyosl input{grid-column:1/-1;height:34px}
+body.pyoraily #t-liike:not([hidden]){display:flex;flex-direction:column}body.pyoraily #t-liike>*{order:4}body.pyoraily #t-liike>.again{order:0}body.pyoraily #about{order:1}body.pyoraily #meters{order:2}
