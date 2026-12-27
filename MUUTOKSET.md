@@ -2,6 +2,13 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.13.1, 27.12.2026
+
+**Korjattu**
+- Suoliluu-säärisiteen kalvo pysyy ulomman reisilihaksen päällä koko polven liikkeen ajan, ja lannerangan ja suoliluun side ulottuu suoliluun harjuun.
+- Raot epäkäslihaksessa ja rintalihaksessa kädet ylhäällä pienemmiksi, jänteiden väri neljään lihakseen.
+- Migreenin merkki osoittaa silmähermoon.
+
 ## 0.13.0, 27.12.2026
 
 **Uutta**
