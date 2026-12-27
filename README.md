@@ -25,6 +25,7 @@ npx serve site
 | `site/ote.js` | käsien ote ja tangon paikka |
 | `site/nainen.js` | naisen malli, sen lähteet ja vertailu mittauksiin |
 | `site/tekniikka.js` | väärät suoritustekniikat ja vertailu oikeaan |
+| `site/karvat.js` | hiukset, kulmakarvat ja ihokarvat |
 | `site/haku.js` | haun arkisanat |
 | `site/laskuri.js` | ratkaisun ajo taustasäikeessä |
 | `site/ihopala.js` | ihon leikkausmalli |

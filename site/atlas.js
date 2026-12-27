@@ -79,7 +79,7 @@ Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoo
 { // softbox studio used only for reflections and ambient light
   const s = new T.Scene(), box = (w,h,x,y,z,c,i) => {const m = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i), side:T.DoubleSide})); m.position.set(x,y,z); m.lookAt(0,0,0); s.add(m);};
   s.background = new T.Color('#25302f');
-  box(9,12,-9,6,8,'#fff1df',5); box(5,14,11,2,3,'#dff3ff',2.2); box(12,5,0,12,0,'#fff8ee',4); box(4,14,7,3,-10,'#cfe6e8',4.2); box(4,14,-9,1,-8,'#ffd2b0',2.6); box(16,16,0,-11,0,'#2b1a16',.8);
+  box(9,12,-9,6,8,'#fff1df',5); box(5,14,11,2,3,'#dff3ff',2.2); box(12,5,0,12,0,'#fff8ee',4); box(4,14,7,3,-10,'#cfe6e8',4.2); box(4,14,-9,1,-8,'#ffd2b0',2.6); box(16,16,0,-11,0,'#6a4c3e',1);
   const p = new T.PMREMGenerator(gl); scene.environment = p.fromScene(s, .035).texture; scene.environmentIntensity = .62;
 }
 const key = new T.DirectionalLight('#fff0dd', 2.7), rim = new T.DirectionalLight('#c4e2e4', 1.5), rim2 = new T.DirectionalLight('#ffd6b4', .8);
@@ -208,6 +208,7 @@ function layout() {
     }
   }
   if (tight) for (const p of L) {if (joint) p.to.multiplyScalar(.6); else {p.to.x *= .5; p.to.z *= .6;}}
+  const iho = L.find(p => p.en === 'skin'); if (iho) for (const p of L) if (p.kind === 4) p.to.copy(iho.to); // hair stays rooted in the skin
 }
 // what the picture is fitted to: around an opened joint on a phone the long neighbours may run out of the picture, otherwise the part itself would be tiny
 function focus() {
@@ -510,6 +511,7 @@ function tick(now) {
     if (moved) {shadowDirty = true; dirty = Math.max(dirty, 2); if (plane) cutAt();}
   }
   if (ratio < maxRatio && now - moveAt > 700 !== sharp) size(); // full sharpness at rest, the affordable one in motion
+  if (core) {const q = slow > 24 && slow < 1000 && now - moveAt < 700 ? .4 : 1; if (core.calmHair && core.calmHair !== q) dirty = Math.max(dirty, 1); core.calmHair = q;} // slow machine and moving: fewer, wider hairs
   if (dirty <= 0) {still(); return;} dirty--; acc = 0;
   if (!core?.solid) {gl.render(scene, cam); return;}
   SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(!!plane || SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld();
@@ -563,7 +565,7 @@ function still() {
       });
     };
     await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
-    await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
+    await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
     F = await features({T, core, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
