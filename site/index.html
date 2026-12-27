@@ -10,7 +10,7 @@
 // only the chosen body is fetched: #nainen… is the female one (see nainen.js)
 (function () {var h = location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
   var f = /^#nainen(-|$)/.test(location.hash); try {f = f || !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
-  (f ? ['nainen.json', 'nainen.bin'] : ['osat.json', 'luut.bin']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n; document.head.appendChild(l);});})();
+  (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n; document.head.appendChild(l);});})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <link rel="stylesheet" href="atlas.css">
@@ -86,7 +86,7 @@
 <div id="flip" role="group" aria-label="Katselusuunta"><button data-z="1">Edestä</button><button data-z="-1">Takaa</button></div>
 
 <div id="run" hidden>
-  <div class="r1"><button id="play" aria-pressed="false">Toista</button><b id="runn"></b><span id="now"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Kohta"><button id="more" hidden>Tiedot</button><button id="stop" aria-label="Lopeta">×</button></div>
+  <div class="r1"><button id="play" aria-pressed="false">Toista</button><b id="runn"></b><span id="now"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Kohta"><button id="ihona" aria-pressed="false" title="Näytä iho lihasten päällä" hidden>Iho</button><button id="more" hidden>Tiedot</button><button id="stop" aria-label="Lopeta">×</button></div>
   <button id="topm" type="button" hidden></button>
   <div class="r2">
     <label id="spdl"><span>Nopeus</span><input id="spd" type="range" min="-4" max="2" step="0.1" value="0"><output id="spdv">1×</output></label>

@@ -1,12 +1,13 @@
-// Training shorts of the movement tab, and the flank under the lifted arm. The shorts are not a part of the body: no name, cannot be touched, not counted. The cloth (data/housut.bin) moves with the same bones and body shape as the skin,
+// Training shorts of the movement tab, and the flank under the lifted arm. The shorts are not a part of the body: no name, cannot be touched, not counted. The cloth (data/housut.muoto.json) moves with the same bones and body shape as the skin,
 // and the skin and the hairs under it are not drawn (uHou in ydin.js), so nothing can come through.
+import {whole} from './muoto.js';
 import * as T from 'three';
 import {HEAD, U, vert} from './ydin.js';
 
 let made = null;
 export const wear = core => made ||= sew(core).catch(e => {made = null; throw e;}); // fetched once, the first time the shorts are needed; a failed fetch can be tried again
 async function sew(core) {
-  const r = await fetch('data/housut.bin'); if (!r.ok) throw Error('housut ' + r.status); const b = await r.arrayBuffer(), [n, m] = new Uint32Array(b, 0, 2), skin = core.P.find(p => p.en === 'skin');
+  const b = await whole('data/housut.bin'), [n, m] = new Uint32Array(b, 0, 2), skin = core.P.find(p => p.en === 'skin');
   // The flank under the arm: in the still body the skins of arm and trunk run through each other there. While the body moves, those vertices lie on a smooth flank instead.
   const at = 8 + n*24 + m*2 + (m & 1)*2, q = new Uint32Array(b, at, 1)[0], who = new Uint32Array(b, at + 4, q), row = new Uint8Array(b, at + 4 + q*4, q*16), c = core.c, still = new Uint8Array(skin.v*16);
   c.bindBuffer(c.COPY_READ_BUFFER, core.b.v); c.getBufferSubData(c.COPY_READ_BUFFER, skin.v0*16, still); c.bindBuffer(c.COPY_READ_BUFFER, null); const moving = still.slice(); who.forEach((v, i) => moving.set(row.subarray(i*16, i*16 + 16), v*16));

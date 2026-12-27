@@ -27,6 +27,7 @@ npx serve site
 | `site/tekniikka.js` | väärät suoritustekniikat ja vertailu oikeaan |
 | `site/karvat.js` | hiukset, kulmakarvat ja ihokarvat |
 | `site/housut.js` | treenishortsit liikkeiden ajaksi, itse mallinnettu, ei osa anatomiaa |
+| `site/muoto.js` | muototiedostojen avaus (`data/*.muoto.json`, tehty skriptillä `tyokalut/muotoile.py` `.bin`-tiedostoista) |
 | `site/haku.js` | haun arkisanat |
 | `site/laskuri.js` | ratkaisun ajo taustasäikeessä |
 | `site/ihopala.js` | ihon leikkausmalli |

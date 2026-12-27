@@ -1,9 +1,10 @@
-// Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.bin (meshopt-packed meshes).
+// Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.muoto.json (meshopt-packed meshes, see muoto.js).
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY} from './haku.js';
+import {shape} from './muoto.js';
 import * as nainen from './nainen.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
@@ -117,9 +118,7 @@ const wake = (sh) => {dirty = 3; if (sh) {shadowDirty = true; settled = 0;}};
 
 /* ---------- loading ---------- */
 async function stream(url, n, got) { // reads a file and tells how far it has come
-  const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status);
-  if (!r.body) {const b = new Uint8Array(await r.arrayBuffer()); await got(b, b.length, b.length); return;}
-  const rd = r.body.getReader(), o = new Uint8Array(n); let k = 0;
+  const rd = (await shape(url)).getReader(), o = new Uint8Array(n); let k = 0;
   for (;;) {const {done, value} = await rd.read(); if (done) break; if (k + value.length > n) throw Error(url + ' on väärän kokoinen'); o.set(value, k); k += value.length; await got(o, k, value.length);}
   if (k < n) throw Error(url + ' jäi kesken');
 }
@@ -578,7 +577,7 @@ function still() {
     await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    F = await features({T, core, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
+    F = await features({T, core, setMode, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
