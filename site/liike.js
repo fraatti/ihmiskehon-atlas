@@ -18,6 +18,13 @@ export const DOF = { // name, limits (deg), sign shown to the user
   aE:['Käden nosto', 1, 145], aP:['Noston suunta: sivulle – eteen', -11, 108], aR:['Olkavarren kierto', -80, 57], eF:['Kyynärpään koukistus', 0, 130], pS:['Kämmenen kääntö', -88, 80], wF:['Ranteen koukistus', -45, 45], wD:['Ranteen taivutus sivulle', -10, 25], fF:['Sormet nyrkkiin', 0, 1],
   hF:['Lonkan koukistus', -30, 115], hA:['Lonkan loitonnus', -28, 45, -1], hR:['Lonkan kierto', -40, 40], kF:['Polven koukistus', -2, 120], nF:['Nilkan koukistus', -40, 30], tF:['Varpaat', -30, 30],
   sFE:['Selän taivutus eteen', -25, 75, -1], sLB:['Selän taivutus sivulle', -30, 30], sAR:['Selän kierto', -20, 20], hN:['Pään nyökkäys', -45, 45], hY:['Pään kierto', -75, 75], hT:['Pään kallistus', -35, 35]};
+// Measured range of men, mean and SD (deg) at each end, in the signs of DOF. Mostly Moromizato 2016 (42 men, moved by the examiner); forearm Zwerus 2019, wrist to the side PMC6692155, neck PMC5808011, lower back Dreischarf 2014, big toe PMC4512018.
+export const ROM = {aE:[null, [174.7,6.5]], aP:[[-54.3,8.3], [130.7,8.6]], aR:[[-91.5,10.1], [58.4,10.9]], eF:[[-3.2,4.6], [141,5.1]], pS:[[-94,5.9], [86,4.4]], wF:[[-79,9.6], [87,8.5]], wD:[[-37.2,10.2], [23.2,11.6]],
+  hF:[[-17.9,3.9], [126.7,5.1]], hA:[[-13.7,7.7], [32.1,4.1]], hR:[[-46.7,7.6], [37.1,6.5]], kF:[[-2,3.7], [147.1,6.4]], nF:[[-50.1,6.1], [22.3,6.8]], tF:[null, [82.8,12.2]], sFE:[[-25.7,8.8], [54.1,9]], sLB:[[-24.8,4.4], [24.8,4.4]], hN:[[-66,6], [61,8]], hY:[[-65.5,8], [65.5,8]], hT:[[-44.5,8.5], [44.5,8.5]]};
+const LOOSE = {eF:-12, kF:-13.4}; // hyperextension measured in hypermobile people: elbow PMC11795088 (median), knee PMC13661152 (Beighton 6 or more)
+export function range(k, mob) { // limits shown to the user, deg. mob.z: how many SDs from the mean, mob.loose: hypermobile
+  const [, a, b] = DOF[k], m = ROM[k]; if (!mob || !m) return [a, b]; let lo = m[0] ? m[0][0] - mob.z*m[0][1] : a, hi = m[1] ? m[1][0] + mob.z*m[1][1] : b; if (k === 'eF' || k === 'kF') lo = Math.min(lo, k === 'eF' ? 5 : 3); if (mob.loose && LOOSE[k]) lo = Math.min(lo, LOOSE[k]); if (k === 'aE') hi = Math.min(hi, 180); return [Math.round(lo), Math.round(hi)];
+}
 export const MID = ['sFE','sLB','sAR','hN','hY','hT'];
 const CH = {arm:['aP','aE','aR','eF','pS','wD','wF','fF'], leg:['hF','hA','hR','kF','nF'], trunk:['sFE','sLB','sAR']};
 const TS = [1/1.875, 1/1.8645, 1/1.1356]; // MyoSim spreads one lumbar coordinate over five coupled joints
@@ -30,8 +37,11 @@ export class Body {
     this.q = {...this.rest}; const tot = this.g.reduce((a, g) => a + g.m, 0); this.g.forEach(g => {g.m *= 70/tot; g.j.forEach(j => {j.z = poly(j.c, this.rest[j.d]);});}); this.mass = 70;
     this.load = 0; this.at = 'hand'; this.root = M.id(); this.stand = true; this.balance = true; this.G = this.fk(this.q); this.prep();
   }
-  lim(k) {const [, a, b, s] = DOF[k.replace(/[RL]$/, '')] || DOF[k], f = k[0] === 'f' ? 1 : D; return s < 0 ? [-b*f, -a*f] : [a*f, b*f];}
+  lim(k) {const e = DOF[k] ? k : k.slice(0, -1), s = DOF[e][3], [a, b] = range(e, this.mob), f = k[0] === 'f' ? 1 : D; return s < 0 ? [-b*f, -a*f] : [a*f, b*f];}
   set(k, v) {const b = DOF[k] ? k : k.slice(0, -1); if (!DOF[b]) return; const [lo, hi] = this.lim(k); this.q[k] = Math.min(Math.max(hi, this.rest[k]), Math.max(Math.min(lo, this.rest[k]), v));}
+  settle(q) { // an arm goes less high the further back it points: overhead in front, 90 degrees at the back end of the sideways swing
+    if (this.mob) for (const s of 'RL') {const back = range('aP', this.mob)[0]*D, top = this.lim('aE' + s)[1], P = Math.min(0, q['aP' + s]); q['aE' + s] = Math.min(q['aE' + s], top + (Math.PI/2 - top)*Math.min(1, P/back));}
+  }
   fk(q, girdle) { // girdle: joint angles for collar bone and shoulder blade, when these are held still
     const o = [], all = q;
     for (const g of this.g) {q = girdle && /^(clav|scap)/.test(g.n) ? girdle : all;

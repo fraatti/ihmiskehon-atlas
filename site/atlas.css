@@ -245,3 +245,5 @@ body.sheet #palauta,body:not([data-tab=rakenne]) #palauta{display:none}
 body::before{height:120px;background:linear-gradient(rgba(7,28,30,.86) 20%,rgba(7,28,30,.55) 60%,transparent)}}
 body.kuvaus{background:#000}.kuvat{display:grid;gap:8px;margin-bottom:10px}
 .aito{margin:0;display:grid;gap:6px}.aito>div{position:relative;background:#000;border-radius:10px;overflow:hidden;line-height:0}.aito img{width:100%;height:auto}.aito i{position:absolute;aspect-ratio:1;border:2px solid #ffc861;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #0008}
+.mob{display:grid;gap:8px;margin:10px 0;padding:12px 0;border-block:1px solid #ffffff1f}.mob>button{justify-self:start}.mob p{margin:0}
+#labels span{animation:nimi .22s ease-out}@keyframes nimi{from{opacity:0}}@media (prefers-reduced-motion:reduce){#labels span{animation:none}}
