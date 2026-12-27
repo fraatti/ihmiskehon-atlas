@@ -64,20 +64,37 @@ if (nainen.on) nainen.layers(SYS, LOOK, SURFS);
 const SY = {}; for (const y of SYS) for (const s of y.s) SY[s] = y; const sysOf = s => SY[s];
 
 /* ---------- scene ---------- */
-const canvas = $('c'), small = Math.min(innerWidth, innerHeight) < 600;
+const small = Math.min(innerWidth, innerHeight) < 600;
 /* If the page dies while it loads (the phone runs out of memory and the browser opens it again), the next try is lighter: 1 = light meshes, no strands of hair, less sharp; 2 = no shadows either; 3 = stop and say so.
    The mark is written when loading starts and taken away when the page has run for a while or is closed in the ordinary way. */
 const fall = (() => {
   const K = 'atlas-kevyt2', H = 36e5*24*3; let v = {}; const get = () => {try {const s = localStorage.getItem(K); if (s) return s;} catch {} return /^atlas\{/.test(window.name) ? window.name.slice(5) : null;}, put = () => {const s = JSON.stringify(v); try {localStorage.setItem(K, s);} catch {} try {window.name = 'atlas' + s;} catch {}};
-  try {v = JSON.parse(get()) || {};} catch {} if (Date.now() - (v.t || 0) > H) v = {}; let n = v.n | 0; if (v.open) n = Math.min(3, n + 1);
-  const o = {n, why:v.why || (v.open ? 'sivu sulkeutui kesken' : ''), up(why) {v = {n:Math.min(3, n + 1), t:Date.now(), why}; put();}, ok() {v = {n, t:n ? v.t || Date.now() : 0, why:o.why}; put();}, clear() {v = {}; put();}};
+  try {v = JSON.parse(get()) || {};} catch {} if (Date.now() - (v.t || 0) > H) v = {}; let n = v.n | 0; if (v.open) n = Math.min(3, n + 1); if (!n && /grafiikka (katkesi|poikki)|virhe: .*(null|webgl)/i.test(vaihe.old)) {n = 1; v.why = 'grafiikka katkesi aiemmin';}
+  const o = {n, why:v.why || (v.open ? 'sivu sulkeutui kesken' : ''), up(why) {v = {n:Math.min(3, n + 1), t:Date.now(), why}; put();}, ok() {v = {n, t:n ? v.t || Date.now() : 0, why:o.why}; put();}, clear() {v = {}; put();}, least(k, why) {if (n >= k) return; o.n = n = k; o.why = why; v = {...v, n, t:Date.now(), why}; put();}};
   if (n < 3) {v = {n, t:Date.now(), open:1, why:o.why}; put();} addEventListener('pagehide', () => {if (v.open) o.ok();}); return o;
+})();
+/* After a crash the browser can hand out a graphics context that is lost from the start (every query answers null), and it takes a moment before it gives a working one: try again with a new canvas.
+   A browser with tracking protection may also leave single questions unanswered; those get the answer every phone of today would give. */
+const [canvas, context] = await (async () => {
+  for (let i = 0; i < 9; i++) {
+    let c = $('c'); if (i) {const d = c.cloneNode(false); c.width = c.height = 1; c.replaceWith(d); c = d;}
+    const g = c.getContext('webgl2', {alpha:true, depth:true, stencil:false, antialias:!fall.n, premultipliedAlpha:true, preserveDrawingBuffer:false, powerPreference:'high-performance'});
+    if (g && !g.isContextLost()) {
+      const ask = g.getShaderPrecisionFormat.bind(g), par = g.getParameter.bind(g), ext = g.getSupportedExtensions.bind(g);
+      if (!ask(g.VERTEX_SHADER, g.HIGH_FLOAT)) {vaihe('suojaus rajoittaa grafiikkatietoja'); g.getShaderPrecisionFormat = (a, b) => ask(a, b) || {rangeMin:127, rangeMax:127, precision:23};}
+      if (!par(g.VERSION)) g.getParameter = k => par(k) ?? (k === g.VERSION ? 'WebGL 2.0' : k === g.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00' : null);
+      if (!ext()) g.getSupportedExtensions = () => ext() || [];
+      return [c, g];
+    }
+    vaihe(`grafiikka poikki, yritys ${i + 1}`); fall.least(1, 'grafiikka oli poikki'); await new Promise(r => setTimeout(r, 300 + 250*i));
+  }
+  $('c').style.visibility = 'hidden'; loadFail('Selaimen grafiikka on jumissa. Sulje selain kokonaan, avaa se uudelleen ja tule takaisin tälle sivulle.'); return new Promise(() => {});
 })(), lite = fall.n > 0;
 // film-like curve: AgX keeps reds and blues natural where ACES pushed them to neon; a little contrast and colour is added back
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', '') +
   'vec3 CustomToneMapping(vec3 c){c=AgXToneMapping(c);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.12),0.);return clamp(pow(c,vec3(1.22))*1.10,0.,1.);}\n';
 vaihe(`koodi ladattu, taso ${fall.n}${fall.why ? ' (' + fall.why + ')' : ''}`); if (fall.n > 1) LOOKS.PLAIN = 1;
-const gl = new T.WebGLRenderer({canvas, antialias:!lite, alpha:true, powerPreference:'high-performance'});
+const gl = new T.WebGLRenderer({canvas, context, antialias:!lite, alpha:true, powerPreference:'high-performance'});
 vaihe('grafiikka auki'); gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.5;
 gl.shadowMap.enabled = fall.n < 2; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
 const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = maxRatio, sharp = true;
