@@ -207,7 +207,7 @@ const VIEWS = {
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäk|Korppilisäkkeen|Olkaluun poikittainen|Lapaluun (ylempi|alempi) poikittainen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
   kasisiteet:['Käden siteet', p => p.c.x > 0 && (p.r === 'kasi' && ['bone','lig','cart'].includes(p.s) && !/^kasi_|_sagitta_/.test(p.id) || p.s === 'bone' && /(radius|ulna)$/.test(p.en))],
-  polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && (/^(Eturisti|Takaristi|Polv|Nelipäisen reisilihaksen jänne|Sisempi nivelk|Ulompi nivelk|Ylemmän sääri-pohje)/.test(p.n) || /cartilage of (femoral condyles|medial tibial|lateral tibial)/.test(p.en))],
+  polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && (/^(Eturisti|Takaristi|Polv|Nelipäisen reisilihaksen jänne|Sisempi nivelk|Ulompi nivelk|Ulomman nivelk|Ylemmän sääri-pohje)/.test(p.n) || /cartilage of (femoral condyles|medial tibial|lateral tibial)/.test(p.en))],
   jalkasiteet:['Jalkaterän siteet', p => p.c.x > 0 && (p.r === 'jalkatera' && ['bone','lig','cart'].includes(p.s) || /(tibia|fibula)$/.test(p.en) || p.s === 'lig' && p.rbox.max.y < 1.6 && p.rbox.min.y < 1.1)],
   jalkatera:['Jalkaterä', p => p.r === 'jalkatera' && p.c.x > 0 && p.s !== 'skin'],
   luuranko:['Luuranko', p => ['bone','tooth','cart'].includes(p.s)],

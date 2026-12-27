@@ -8,12 +8,12 @@ Päivitetty 27.12.2026.
 
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
-| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 098 osaa, selaintesti ja kuvat |
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 100 osaa, selaintesti ja kuvat |
 | Suomenkieliset nimet | 🟡 | osa siteiden nimistä tarkistamatta |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🟡 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
-| Sormien jänteiden väri, takaristisiteen ja poikkisiteen muoto | 🔧 | |
+| Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
