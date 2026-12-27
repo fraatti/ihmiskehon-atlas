@@ -59,8 +59,8 @@ export async function start(A) {
   /* hands on the load: the grip and the place of the bar come from ote.js, one set for the muscle surface and one for the skin */
   const face = () => A.mode.iho === 2 ? 'skin' : 'muscle'; let faced = 'muscle';
   function grab(q) {q.ote = null; if (!(load > 0)) return; const back = at === 'back'; hold(q, faced = face(), back || at === 'hand' ? 'RL' : at.slice(-1), back);}
-  const frameAt = (c, x) => {const n = c.k.length, N = c.f; if (c.loop) x = ((x%N) + N)%N; x = clamp(x, 0, N-1); const i = Math.floor(x), j = c.loop ? (i+1)%N : Math.min(N-1, i+1), w = x-i, q = {...body.rest}; for (let k = 0; k < n; k++) q[c.k[k]] = (c.q[i*n+k]*(1-w) + c.q[j*n+k]*w)*D/10;
-    const r = [0,1,2,3,4,5].map(k => c.r[i*6+k]*(1-w) + c.r[j*6+k]*w), th = Math.hypot(r[0], r[1], r[2])/1000, R = th < 1e-6 ? M.id() : M.rot([r[0]/th/1000, r[1]/th/1000, r[2]/th/1000], th, [0,0,0]); R[3] = r[3]; R[7] = r[4]; R[11] = r[5]; return {q, root:R};};
+  const frameAt = (c, x) => {const n = c.k.length, N = c.f; if (c.loop) x = ((x%N) + N)%N; else x = clamp(x, 0, N-1); const i = Math.floor(x), j = c.loop ? (i+1)%N : Math.min(N-1, i+1), w = x-i, i0 = c.loop ? (i-1+N)%N : Math.max(0, i-1), j1 = c.loop ? (j+1)%N : Math.min(N-1, j+1), cr = (p0, p1, p2, p3) => p1 + .5*w*(p2 - p0 + w*(2*p0 - 5*p1 + 4*p2 - p3 + w*(3*(p1 - p2) + p3 - p0))), q = {...body.rest}; for (let k = 0; k < n; k++) q[c.k[k]] = cr(c.q[i0*n+k], c.q[i*n+k], c.q[j*n+k], c.q[j1*n+k])*D/10; // Catmull-Rom through the stored frames: the speed has no kink at a frame
+    const r = [0,1,2,3,4,5].map(k => cr(c.r[i0*6+k], c.r[i*6+k], c.r[j*6+k], c.r[j1*6+k])), th = Math.hypot(r[0], r[1], r[2])/1000, R = th < 1e-6 ? M.id() : M.rot([r[0]/th/1000, r[1]/th/1000, r[2]/th/1000], th, [0,0,0]); R[3] = r[3]; R[7] = r[4]; R[11] = r[5]; return {q, root:R};};
   // which feet carry and how much the floor pushes, read once from the whole clip (phases in the air included)
   function floor(c, x, vs) {
     if (c.vesi || c.maassa) return {on:[]}; const key = [load, at, vs.toFixed(2)].join(); let T = c.askel;
