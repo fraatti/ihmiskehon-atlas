@@ -11,7 +11,7 @@ var LEIMAT = {"luut.muoto.json": "9e4ea6d7", "lihakset.muoto.json": "ec70a807", 
 // only the chosen body is fetched: #nainen… is the female one (see nainen.js)
 (function () {var NAINEN = false; var h = NAINEN && location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
   var f = NAINEN && /^#nainen(-|$)/.test(location.hash); try {f = f || NAINEN && !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
-  (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n + (LEIMAT[n] ? '?v=' + LEIMAT[n] : ''); document.head.appendChild(l);});})();
+  (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {try {if (LEIMAT[n] && localStorage.getItem('atlas-tallessa') === LEIMAT[n]) return;} catch (e) {} var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n + (LEIMAT[n] ? '?v=' + LEIMAT[n] : ''); document.head.appendChild(l);});})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <link rel="stylesheet" href="atlas.css">

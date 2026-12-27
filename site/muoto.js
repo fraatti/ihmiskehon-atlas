@@ -16,6 +16,7 @@ export async function keep(urls) { // when the body is ready and nothing else is
   if (!globalThis.caches || !globalThis.LEIMAT || navigator.connection?.saveData) return; const c = await caches.open(STORE), want = urls.map(u => u.replace(/\.bin$/, '.muoto.json')).map(f => [f, LEIMAT[f.split('/').pop()]]).filter(a => a[1]).map(a => new URL(a[0] + '?v=' + a[1], document.baseURI).href);
   for (const k of await c.keys()) if (!want.includes(k.url)) await c.delete(k);
   for (const u of want) if (!await c.match(u)) {const r = await fetch(u, {cache:'force-cache'}); if (r.ok) await c.put(u, r);}
+  localStorage.setItem('atlas-tallessa', LEIMAT['luut.muoto.json']); // index.html: the bones need no early fetch any more
 }
 export async function shape(url) {
   const f = url.replace(/\.bin$/, '.muoto.json'), v = globalThis.LEIMAT?.[f.split('/').pop()], u = v ? f + '?v=' + v : f; // the mark changes only when the file does, so that a file already here is not fetched again
