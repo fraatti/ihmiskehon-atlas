@@ -1,0 +1,17 @@
+// agreement with measured muscle activity: node vert.mjs dir [v]
+import {open} from './mit.mjs';import fs from 'fs';const [,,dir,verb='',mit='huippu']=process.argv,KA=mit==='keski'; // keski: mean over the phase the study averaged (lift, or the whole repetition); huippu: greatest value of the repetition
+const X=await open(dir),{b}=X;
+const R={VL:/^vaslat/,VM:/^vasmed/,RF:/^recfem/,BF:/^bflh/,ST:/^semiten/,HAM:/^(bf|semi)/,GM:/^glmax/,GMED:/^glmed/,ES:/^(IL_|LTp|MF_)/,RA:/^rect_abd/,EO:/^EO/,IO:/^IO/,AD:/^DELT1/,MD:/^DELT2/,PD:/^DELT3/,BIC:/^BIC/,BRD:/^BRD/,TRI:/^TRI/,PEC:/^PECM/,LAT:/^LAT/,TR:/^TRP/,CALF:/^(gas|soleus)/,TA:/^tibant/};
+// measured %MVC. Loads: the study's share of the maximum, for a trained 70 kg man (squat 130, deadlift 160, dumbbell press 2x25, raise 2x12, curl 2x22 kg assumed)
+const T=[['kyykky',104,'80 % 1RM, Park 2026',{VL:84,VM:80,ES:55,RF:51,BF:27,GM:26,ST:21,RA:4}],
+['kehonpainokyykky',0,'oma paino, Isear 1997',{VL:63,VM:68,HAM:12}],
+['maastaveto',112,'70 % 1RM, Kwon 2026',{ES:82,BF:52,GM:45,VL:33,VM:32,RF:7.5,RA:5.5}],
+['askelkyykky',0,'oma paino, Wijethunga 2026',{VL:88,GM:53}],
+['pystypunnerrus',30,'60 % 1RM, Campos 2020',{AD:33.3,MD:27.9,PD:11.4}],
+['vipunosto',14.4,'60 % 1RM, Campos 2020',{MD:30.3,PD:24,AD:21.2}],
+['kulmasoutu',50,'soutu, Youdas 2016 (luokkien keskikohta)',{LAT:75,BIC:75,PD:75,TR:58,ES:40,RA:30}],
+['kavely',0,'Rajagopal 2016 -aineisto + Akizuki (pohkeet 30)',{CALF:30}]];
+const sp=(a,b)=>{const r=v=>{const s=[...v].map((x,i)=>[x,i]).sort((p,q)=>p[0]-q[0]),o=[];for(let i=0;i<s.length;){let j=i;while(j<s.length&&s[j][0]===s[i][0])j++;for(let k=i;k<j;k++)o[s[k][1]]=(i+j-1)/2;i=j}return o},x=r(a),y=r(b),m=(a.length-1)/2;let n=0,p=0,q=0;x.forEach((v,i)=>{n+=(v-m)*(y[i]-m);p+=(v-m)**2;q+=(y[i]-m)**2});return n/Math.sqrt(p*q)};
+const OMA={kyykky:.8*+(process.env.KY||108),maastaveto:.7*+(process.env.MA||116),pystypunnerrus:.6*+(process.env.PY||101),vipunosto:.6*+(process.env.VI||36)};/* same share of the greatest load the new model carries (maksimi.mjs: 108, 116, 84, 30 kg) */ if(verb==='oma')for(const r of T)if(OMA[r[0]])r[1]=OMA[r[0]];let A=[],B=[],E=[],rs=[];for(const [id,kg,src,m] of T){const c=X.get(id),k=Object.keys(m),pk=k.map(()=>0),N=48,av={kyykky:'n',maastaveto:'n',askelkyykky:'n',pystypunnerrus:'t',vipunosto:'t'}[id],me=k.map(()=>[0,0]);const hf=[];for(let n=0;n<=N;n++){const q=X.frame(c,(n%N)/N*c.f).q;hf.push(Math.max(q.hFL,q.hFR))}const top=Math.max(...hf),low=Math.min(...hf);for(let n=0;n<N;n++){X.solve(c,n/N*c.f,kg);k.forEach((g,i)=>{pk[i]=Math.max(pk[i],X.share(R[g],'L'),X.share(R[g],'R'));if(av==='t'||hf[n+1]<hf[n]-.004){const v=id==='askelkyykky'?Math.max(X.share(R[g],'L'),X.share(R[g],'R')):(X.share(R[g],'L')+X.share(R[g],'R'))/2;me[i][0]+=v;me[i][1]++}})}if(KA&&av)me.forEach((x,i)=>pk[i]=x[0]/x[1]);const e=k.map(g=>m[g]),v=pk.map(x=>x*100),r=k.length>2?sp(e,v):NaN,d=k.map((g,i)=>v[i]-e[i]),w=d.reduce((a,x)=>Math.abs(x)>Math.abs(a)?x:a,0);if(r===r)rs.push(r);A.push(...e);B.push(...v);E.push(...d.map(Math.abs));
+console.log(id.padEnd(17),'järj.korr',r.toFixed(2).padStart(5),'suurin ero',w.toFixed(0).padStart(4),'keskiero',(d.reduce((a,x)=>a+Math.abs(x),0)/d.length).toFixed(0).padStart(3),' ',k.map((g,i)=>`${g} ${e[i]}→${v[i].toFixed(0)}`).join('  '),'|',src)}
+console.log('KAIKKI lihas-liikeparit',A.length,'järj.korr',sp(A,B).toFixed(2),'liikkeiden keskimääräinen järj.korr',(rs.reduce((a,x)=>a+x,0)/rs.length).toFixed(2),'keskiero',(E.reduce((a,x)=>a+x,0)/E.length).toFixed(1),'suurin',Math.max(...E).toFixed(0));

@@ -465,11 +465,11 @@ export class Core {
       if (i%st === 0) {m[0] += x; m[1] += y; m[2] += z; n++; S.push(x, y, z); for (let j = 0; j < 4; j++) W[sk[i*8+j]] += sk[i*8+4+j];}
     }
     const box = new T.Box3(); p.sub = []; bx.forEach((a, g) => {const b = new T.Box3(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(a[3], a[4], a[5])); box.union(b); p.sub.push({g, c:b.getCenter(new T.Vector3()), h:b.getSize(new T.Vector3()).multiplyScalar(.5)});}); p.dom = W.indexOf(Math.max(...W));
-    p.rbox = box.clone(); p.box = box; const c = p.rc = new T.Vector3(...m).divideScalar(n); p.c = c.clone(); const k = [0,0,0,0,0,0];
-    for (let i = 0; i < S.length; i += 3) {const x = S[i] -= c.x, y = S[i+1] -= c.y, z = S[i+2] -= c.z; k[0]+=x*x; k[1]+=x*y; k[2]+=x*z; k[3]+=y*y; k[4]+=y*z; k[5]+=z*z;}
+    p.rbox = box.clone(); p.box = box; const c = p.rc = new T.Vector3(...m).divideScalar(n); p.c = c.clone(); const k = [0,0,0,0,0,0]; let near = 0, at = 1e9;
+    for (let i = 0; i < S.length; i += 3) {const x = S[i] -= c.x, y = S[i+1] -= c.y, z = S[i+2] -= c.z; const dd = x*x+y*y+z*z; if (dd < at) {at = dd; near = i;} k[0]+=x*x; k[1]+=x*y; k[2]+=x*z; k[3]+=y*y; k[4]+=y*z; k[5]+=z*z;}
     const ax = new T.Vector3(.1,1,.12); let l1 = 0; for (let i = 0; i < 24; i++) {const {x,y,z} = ax; ax.set(k[0]*x+k[1]*y+k[2]*z, k[1]*x+k[3]*y+k[4]*z, k[2]*x+k[4]*y+k[5]*z); l1 = ax.length(); ax.normalize();}
     let hi = .01, wd = 0; for (let i = 0; i < S.length; i += 3) {const x = S[i], y = S[i+1], z = S[i+2], d = x*ax.x+y*ax.y+z*ax.z; hi = Math.max(hi, Math.abs(d)); wd += Math.sqrt(Math.max(0, x*x+y*y+z*z-d*d));}
-    p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
+    p.near = new T.Vector3(S[near], S[near+1], S[near+2]).add(c); /* the point of the part itself closest to its middle: a curved or two-piece part is not at its middle */ p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
   }
   put(p, col, a, b, c, d) {const o = (p.k*COLS + col)*4, t = this.pd; t[o] = a; t[o+1] = b; t[o+2] = c; if (d !== undefined) t[o+3] = d; this.tp.needsUpdate = true;}
   set1(p, col, i, v) {this.pd[(p.k*COLS + col)*4 + i] = v; this.tp.needsUpdate = true;}

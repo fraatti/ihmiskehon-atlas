@@ -1,0 +1,4 @@
+// lever arm x muscle state of every unit in the test poses, for fitting the strengths
+import {open,D} from './mit.mjs';import fs from 'fs';const X=await open('uusi'),{b}=X;b.stand=false;const T=JSON.parse(fs.readFileSync('voimatavoitteet.json'));const raw=JSON.parse(fs.readFileSync('uusi/data/lihasmalli.json')),F0={};for(const c in raw)for(const m of raw[c].m)F0[m.n.replace(/_[rl]$/,'')]=m.F;
+const out=[];for(const t of T){Object.assign(b.q,b.rest);const [k,d]=t.dir,mid=k[0]==='s';for(const j in t.q)b.q[j+(j[0]==='s'?'':'R')]=t.q[j]*D;b.solve();const ch=mid?'trunk':/^[hkn]/.test(k)?'legR':'armR',KS=mid?['sFE','sLB','sAR']:ch==='legR'?['hF','hA','hR','kF','nF']:['aP','aE','aR','eF','pS','wD','wF'],i=KS.indexOf(k),o={};for(const u of b.unit)if(u.ch===ch){const v=u.r[i]*d*u.act/u.F*F0[u.b];if(v>0)o[u.b]=(o[u.b]||0)+v}out.push({...t,m:o})}
+fs.writeFileSync('voimat_m.json',JSON.stringify(out));
