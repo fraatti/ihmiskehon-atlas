@@ -1,0 +1,15 @@
+// asenna.mjs <site>: writes the changes of paketti/ into the parts of the given site (data/osat.json + *.bin). Other parts are copied byte for byte; the order of the parts stays.
+import fs from 'fs';import path from 'path';import crypto from 'crypto';import {MeshoptEncoder as E,MeshoptDecoder as D} from '../npm/node_modules/meshoptimizer/index.module.js';await E.ready;await D.ready;
+const R=path.resolve(process.argv[2])+'/',here=import.meta.dirname+'/paketti/',J=JSON.parse(fs.readFileSync(here+'muutos.json')),B=fs.readFileSync(here+'muutos.bin'),m=JSON.parse(fs.readFileSync(R+'data/osat.json')),P=m.parts,data=m.chunks.map(c=>fs.readFileSync(R+c.f));
+const segs=P.map(p=>{let a=p.o;return p.b.map(n=>{const s=data[p.g].subarray(a,a+n);a+=n;return s})}),get=([o,n])=>Uint8Array.from(B.subarray(o,o+n)),dvb=(s,n,z)=>{const r=new Uint8Array(n*z);D.decodeVertexBuffer(r,n,z,s);return r},dib=(s,n)=>{const r=new Uint32Array(n);D.decodeIndexBuffer(new Uint8Array(r.buffer),n,4,s);return r},by=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength);
+let nP=0,nW=0,no=[];
+for(const r of J){const i=P.findIndex(p=>p.id===r.id);if(i<0){no.push(r.id+' puuttuu');continue}const p=P[i],s=segs[i];let v=dvb(s[0],p.v,16),w=dvb(s[1],p.v,8);
+ if(r.x){ // skin: only weights, by place
+  const X=get(r.x),W=get(r.w),h=new Map();for(let k=0;k<r.v;k++)h.set(Buffer.from(X.subarray(k*6,k*6+6)).toString('hex')+(p.v===r.v?k:''),k);let n=0;for(let k=0;k<p.v;k++){const j=h.get(Buffer.from(v.subarray(k*16,k*16+6)).toString('hex')+(p.v===r.v?k:''));if(j!==undefined){w.set(W.subarray(j*8,j*8+8),k*8);n++}}console.log('iho: painot',n,'/',p.v,'pisteeseen');
+ }else{const h=crypto.createHash('sha1').update(v).digest('hex');if(h!==r.h){no.push(r.id+' on muuttunut toisaalla');continue}if(r.p){v=get(r.p);nP++}if(r.w)w=get(r.w)}
+ if(r.w)nW++;
+ if(r.add){const o0=p.v,g=new Uint32Array(get(r.add.f).buffer);v=Buffer.concat([v,get(r.add.v)]);w=Buffer.concat([w,get(r.add.w)]);p.v=v.length/16;for(const [z,key] of [[2,'f'],[3,'f1']]){const f=Uint32Array.from([...dib(s[z],p[key]),...[...g].map(x=>x+o0)]);p[key]=f.length;s[z]=E.encodeIndexBuffer(by(f),f.length,4)}p.silta=1;if(r.mi)p.mi=(p.mi?p.mi+' ':'')+r.mi}
+ v=new Uint8Array(v);w=new Uint8Array(w);s[0]=E.encodeVertexBuffer(v,p.v,16);s[1]=E.encodeVertexBuffer(w,p.v,8);if(Buffer.compare(dvb(s[0],p.v,16),v)||Buffer.compare(dvb(s[1],p.v,8),w))throw Error('purku '+p.id);
+ if('dom'in p){const c={};for(let k=0;k<w.length;k+=8)for(let j=0;j<4;j++)c[w[k+j]]=(c[w[k+j]]||0)+w[k+4+j];p.dom=+Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}p.b=s.map(q=>q.length)}
+const out=m.chunks.map(()=>[]),pos=m.chunks.map(()=>0);P.forEach((p,i)=>{p.o=pos[p.g];for(const s of segs[i]){out[p.g].push(s);pos[p.g]+=s.length}});m.chunks.forEach((c,q)=>{c.n=pos[q];fs.writeFileSync(R+c.f,Buffer.concat(out[q]))});
+delete m.parts;fs.writeFileSync(R+'data/osat.json',JSON.stringify(m).slice(0,-1)+',"parts":[\n'+P.map(x=>JSON.stringify(x)).join(',\n')+'\n]}');console.log('osia',J.length,'siirrettyjä',nP,'painot',nW,no.length?'EI ASENNETTU: '+no.join(', '):'kaikki asennettu');

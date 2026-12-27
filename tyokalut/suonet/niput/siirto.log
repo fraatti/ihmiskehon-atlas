@@ -1,0 +1,85 @@
+kierros 0 ulkona 5905 siirrettäviä 7214 suurin 12.3
+kierros 1 ulkona 378 siirrettäviä 642 suurin 5.0
+kierros 2 ulkona 340 siirrettäviä 488 suurin 2.4
+kierros 3 ulkona 321 siirrettäviä 425 suurin 1.8
+kierros 4 ulkona 311 siirrettäviä 371 suurin 0.6
+  siirtoa palautettu, osuus jäljellä keskim. 0.61
+kierros 0 ulkona 281 siirrettäviä 645 suurin 0.4
+kierros 1 ulkona 268 siirrettäviä 442 suurin 2.0
+kierros 2 ulkona 270 siirrettäviä 419 suurin 0.8
+kierros 3 ulkona 267 siirrettäviä 422 suurin 0.1
+293:FMA46768:lig:aponeurosis of epicranius jää ulos 0.6
+701:FMA46763:muscle:right temporoparietalis(R) jää ulos 0.5
+702:FMA46764:muscle:left temporoparietalis(L) jää ulos 0.5
+697:FMA46759:muscle:right frontalis(R) jää ulos 0.5
+698:FMA46760:muscle:left frontalis(L) jää ulos 0.5
+699:FMA46761:muscle:right occipitalis(R) jää ulos 0.4
+700:FMA46762:muscle:left occipitalis(L) jää ulos 0.4
+82 muuta osaa
+kierros 0 ulkona 1547 siirrettäviä 2799 suurin 2.1
+kierros 1 ulkona 116 siirrettäviä 755 suurin 0.6
+kierros 2 ulkona 73 siirrettäviä 369 suurin 0.3
+kierros 3 ulkona 65 siirrettäviä 319 suurin 0.3
+kierros 4 ulkona 62 siirrettäviä 296 suurin 0.3
+kierros 5 ulkona 62 siirrettäviä 276 suurin 0.4
+siirtyneitä osia 154 lihaksen/luun sisällä siirretyistä 7.6 -> 16.6 %
+siirto 18.9 mm (ulkona 12.1 -> -0.3), pisteitä 36 %, sisällä lihaksessa/luussa 14 -> 50 %, särmät p1 0.74 p99 1.57  948:Z22f6f:vein:Reisilaskimo(R) @[-31, -153, 747]
+siirto 15.8 mm (ulkona 12.3 -> -0.7), pisteitä 37 %, sisällä lihaksessa/luussa 10 -> 40 %, särmät p1 0.75 p99 1.45  949:Zd120c:vein:Reisilaskimo(L) @[29, -155, 760]
+siirto 8.9 mm (ulkona 7.4 -> -0.3), pisteitä 54 %, sisällä lihaksessa/luussa 9 -> 13 %, särmät p1 0.90 p99 1.13  951:Zd8e79:vein:Iso ihonalainen alaraajan laskimo(R) @[-40, -77, 270]
+siirto 8.4 mm (ulkona 6.5 -> -0.3), pisteitä 50 %, sisällä lihaksessa/luussa 3 -> 7 %, särmät p1 0.92 p99 1.11  952:Z2b31a:vein:Iso ihonalainen alaraajan laskimo(L) @[38, -75, 274]
+siirto 6.8 mm (ulkona 5.6 -> -0.0), pisteitä 41 %, sisällä lihaksessa/luussa 3 -> 11 %, särmät p1 0.72 p99 1.19  977:Z1d897:vein:Jalkaterän laskimot(R) @[-120, -195, -7]
+siirto 6.7 mm (ulkona 7.1 -> -0.2), pisteitä 2 %, sisällä lihaksessa/luussa 0 -> 8 %, särmät p1 0.98 p99 1.22  1106:Z6d2a9:nervep:Nivusseudun hermot(L) @[28, -137, 695]
+siirto 6.4 mm (ulkona 3.6 -> -0.1), pisteitä 2 %, sisällä lihaksessa/luussa 0 -> 8 %, särmät p1 0.91 p99 1.13  1105:Z9efca:nervep:Nivusseudun hermot(R) @[-30, -136, 696]
+siirto 6.3 mm (ulkona 5.8 -> -0.0), pisteitä 41 %, sisällä lihaksessa/luussa 3 -> 11 %, särmät p1 0.68 p99 1.28  978:Zee5f4:vein:Jalkaterän laskimot(L) @[113, -189, 13]
+siirto 6.1 mm (ulkona 0.9 -> -0.0), pisteitä 19 %, sisällä lihaksessa/luussa 13 -> 23 %, särmät p1 0.79 p99 1.28  892:Z9e428:artery:Jalkaterän valtimot(R) @[-132, -166, 3]
+siirto 5.8 mm (ulkona 5.4 -> -0.3), pisteitä 22 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.90 p99 1.04  1141:Z45684:nervep:Pohkeen ihohermo(R) @[-85, -12, 51]
+siirto 5.7 mm (ulkona 5.1 -> -0.2), pisteitä 24 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.91 p99 1.05  1142:Zb6be7:nervep:Pohkeen ihohermo(L) @[83, -13, 53]
+siirto 5.3 mm (ulkona 0.8 -> -0.0), pisteitä 16 %, sisällä lihaksessa/luussa 7 -> 5 %, särmät p1 0.81 p99 1.22  1148:Z8d8fd:nervep:Jalkapohjan hermot(L) @[123, -173, -2]
+siirto 5.2 mm (ulkona 2.6 -> -0.9), pisteitä 16 %, sisällä lihaksessa/luussa 21 -> 21 %, särmät p1 0.92 p99 1.07  1127:Z405eb:nervep:Lihas-ihohermo(R) @[-178, -84, 1227]
+siirto 4.9 mm (ulkona 0.5 -> -0.0), pisteitä 18 %, sisällä lihaksessa/luussa 12 -> 18 %, särmät p1 0.69 p99 1.21  1147:Z7e59e:nervep:Jalkapohjan hermot(R) @[-96, -224, -3]
+siirto 4.9 mm (ulkona 3.4 -> -0.1), pisteitä 79 %, sisällä lihaksessa/luussa 2 -> 20 %, särmät p1 0.88 p99 1.01  293:FMA46768:lig:aponeurosis of epicranius @[-18, -50, 1635]
+siirto 4.8 mm (ulkona 2.7 -> -0.1), pisteitä 2 %, sisällä lihaksessa/luussa 48 -> 29 %, särmät p1 1.00 p99 1.00  1126:Z3f89a:nervep:Värttinähermo(L) @[176, -58, 1233]
+siirto 4.5 mm (ulkona 1.8 -> -0.1), pisteitä 8 %, sisällä lihaksessa/luussa 0 -> 5 %, särmät p1 0.97 p99 1.03  862:Za380d:artery:Käden valtimot ja kämmenkaaret(L) @[283, -191, 666]
+siirto 4.5 mm (ulkona 1.5 -> -0.3), pisteitä 29 %, sisällä lihaksessa/luussa 20 -> 28 %, särmät p1 0.46 p99 1.50  956:Z495f8:vein:Pinnallinen kyynärlaskimo(L) @[156, -90, 1240]
+siirto 4.4 mm (ulkona 3.6 -> -0.8), pisteitä 8 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.98 p99 1.00  1108:Z21bd1:nervep:Reiden ulompi ihohermo(L) @[111, -162, 620]
+siirto 4.3 mm (ulkona 1.6 -> -0.3), pisteitä 7 %, sisällä lihaksessa/luussa 0 -> 1 %, särmät p1 0.98 p99 1.02  861:Z5056e:artery:Käden valtimot ja kämmenkaaret(R) @[-284, -191, 666]
+siirto 4.3 mm (ulkona 4.0 -> -0.0), pisteitä 36 %, sisällä lihaksessa/luussa 4 -> 7 %, särmät p1 0.81 p99 1.20  1144:Zfe9f1:nervep:Pinnallinen pohjehermo(L) @[95, -105, 67]
+siirto 4.3 mm (ulkona 3.9 -> -0.0), pisteitä 42 %, sisällä lihaksessa/luussa 10 -> 15 %, särmät p1 0.78 p99 1.11  1143:Z0d492:nervep:Pinnallinen pohjehermo(R) @[-112, -93, 49]
+siirto 4.1 mm (ulkona 3.2 -> -0.8), pisteitä 8 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.98 p99 1.01  1107:Zd26b2:nervep:Reiden ulompi ihohermo(R) @[-113, -162, 621]
+siirto 4.1 mm (ulkona 1.3 -> -0.5), pisteitä 10 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.86 p99 1.23  950:Z91a0e:vein:Sisempi lonkkalaskimo haaroineen @[0, -166, 785]
+siirto 4.1 mm (ulkona 2.6 -> -0.3), pisteitä 10 %, sisällä lihaksessa/luussa 3 -> 7 %, särmät p1 0.95 p99 1.03  957:Z47362:vein:Käden laskimot(R) @[-314, -156, 774]
+siirto 3.9 mm (ulkona 8.8 -> -2.4), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.84 p99 1.00  830:Zb2ef8:artery:Kivesvaltimo(L) @[18, -138, 691]
+siirto 3.8 mm (ulkona 2.6 -> -0.3), pisteitä 9 %, sisällä lihaksessa/luussa 2 -> 5 %, särmät p1 0.94 p99 1.04  958:Zb4e01:vein:Käden laskimot(L) @[313, -158, 771]
+siirto 3.5 mm (ulkona 8.3 -> -1.7), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.87 p99 1.00  933:Z50af3:vein:Kiveslaskimo(R) @[-21, -139, 690]
+siirto 3.5 mm (ulkona 6.0 -> -2.1), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.87 p99 1.00  829:Z4139b:artery:Kivesvaltimo(R) @[-20, -139, 691]
+siirto 3.5 mm (ulkona 1.4 -> -0.3), pisteitä 16 %, sisällä lihaksessa/luussa 3 -> 4 %, särmät p1 0.97 p99 1.03  1132:Z0f7bf:nervep:Käsivarren sisemmät ihohermot(L) @[153, -89, 1243]
+siirto 3.4 mm (ulkona -0.2 -> -0.6), pisteitä 20 %, sisällä lihaksessa/luussa 31 -> 31 %, särmät p1 0.81 p99 1.23  960:Zeac5e:vein:Olkavarsilaskimot(L) @[156, -94, 1242]
+siirto 3.3 mm (ulkona 3.0 -> -0.3), pisteitä 12 %, sisällä lihaksessa/luussa 6 -> 10 %, särmät p1 0.95 p99 1.02  886:Z0e5ea:artery:Etummainen säärivaltimo(R) @[-77, -89, 111]
+siirto 3.3 mm (ulkona 1.3 -> -0.3), pisteitä 9 %, sisällä lihaksessa/luussa 6 -> 6 %, särmät p1 0.98 p99 1.01  924:Z42e21:vein:Pinnallinen värttinälaskimo(R) @[-278, -102, 811]
+siirto 3.3 mm (ulkona 0.8 -> -0.0), pisteitä 6 %, sisällä lihaksessa/luussa 17 -> 27 %, särmät p1 0.93 p99 1.05  893:Z6d94b:artery:Jalkaterän valtimot(L) @[108, -223, -1]
+siirto 3.2 mm (ulkona 8.0 -> -1.9), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.88 p99 1.00  935:Za3790:vein:Kiveslaskimo(L) @[20, -140, 690]
+siirto 3.2 mm (ulkona 1.2 -> -0.3), pisteitä 2 %, sisällä lihaksessa/luussa 0 -> 2 %, särmät p1 0.99 p99 1.00  1112:Zabf17:nervep:Peittyneen aukon hermo(L) @[42, -26, 452]
+siirto 3.1 mm (ulkona 1.3 -> -0.3), pisteitä 1 %, sisällä lihaksessa/luussa 0 -> 4 %, särmät p1 1.00 p99 1.00  1111:Z58274:nervep:Peittyneen aukon hermo(R) @[-22, -123, 669]
+siirto 3.1 mm (ulkona 2.8 -> -0.3), pisteitä 12 %, sisällä lihaksessa/luussa 3 -> 7 %, särmät p1 0.96 p99 1.02  887:Zfd889:artery:Etummainen säärivaltimo(L) @[76, -89, 109]
+siirto 3.1 mm (ulkona 1.2 -> -0.3), pisteitä 10 %, sisällä lihaksessa/luussa 8 -> 10 %, särmät p1 0.97 p99 1.02  925:Zb1342:vein:Pinnallinen värttinälaskimo(L) @[277, -101, 815]
+siirto 3.1 mm (ulkona 1.3 -> -0.5), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.99 p99 1.01  1136:Zef1d7:nervep:Safeenushermo(L) @[71, -93, 87]
+siirto 3.1 mm (ulkona 2.3 -> -0.3), pisteitä 14 %, sisällä lihaksessa/luussa 2 -> 8 %, särmät p1 0.95 p99 1.01  1131:Zfcadc:nervep:Käsivarren sisemmät ihohermot(R) @[-169, -102, 1201]
+siirto 3.1 mm (ulkona 2.8 -> -0.0), pisteitä 1 %, sisällä lihaksessa/luussa 23 -> 32 %, särmät p1 0.99 p99 1.00  1125:Zcc5f9:nervep:Värttinähermo(R) @[-219, -102, 1164]
+siirto 3.0 mm (ulkona 1.0 -> -0.3), pisteitä 11 %, sisällä lihaksessa/luussa 14 -> 24 %, särmät p1 0.96 p99 1.06  1128:Zb3888:nervep:Lihas-ihohermo(L) @[230, -93, 1065]
+siirto 3.0 mm (ulkona 2.2 -> -0.3), pisteitä 1 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 1.00 p99 1.00  1138:Zc0562:nervep:Pakarahermot(L) @[110, -35, 455]
+siirto 3.0 mm (ulkona -0.0 -> -0.0), pisteitä 4 %, sisällä lihaksessa/luussa 98 -> 87 %, särmät p1 0.97 p99 1.06  1159:Z35aef:nervep:Hartiapunoksen vartalohaarat(R) @[-142, -102, 1206]
+siirto 3.0 mm (ulkona 2.0 -> 0.3), pisteitä 65 %, sisällä lihaksessa/luussa 2 -> 25 %, särmät p1 0.86 p99 1.09  701:FMA46763:muscle:right temporoparietalis(R) @[-75, -107, 1568]
+siirto 3.0 mm (ulkona 1.9 -> -0.3), pisteitä 4 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.99 p99 1.00  1135:Z1ccb4:nervep:Safeenushermo(R) @[-77, -95, 247]
+siirto 2.9 mm (ulkona 2.0 -> 0.5), pisteitä 79 %, sisällä lihaksessa/luussa 2 -> 22 %, särmät p1 0.83 p99 1.15  702:FMA46764:muscle:left temporoparietalis(L) @[71, -91, 1537]
+siirto 2.8 mm (ulkona 2.1 -> -0.3), pisteitä 1 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 1.00 p99 1.00  1137:Z33801:nervep:Pakarahermot(R) @[-111, -35, 458]
+siirto 2.8 mm (ulkona -0.2 -> -0.9), pisteitä 0 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 1.00 p99 1.00  1121:Z9378b:nervep:Kyynärhermo(R) @[-176, -66, 1139]
+siirto 2.7 mm (ulkona -0.1 -> -0.4), pisteitä 32 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.80 p99 1.10  841:Ze5d92:artery:Sisempi lonkkavaltimo haaroineen(L) @[10, -190, 743]
+siirto 2.7 mm (ulkona -0.0 -> -0.1), pisteitä 4 %, sisällä lihaksessa/luussa 99 -> 97 %, särmät p1 0.99 p99 1.01  1160:Zc678c:nervep:Hartiapunoksen vartalohaarat(L) @[130, -60, 1215]
+siirto 2.7 mm (ulkona 1.6 -> -0.3), pisteitä 18 %, sisällä lihaksessa/luussa 40 -> 50 %, särmät p1 0.91 p99 1.10  955:Zba89b:vein:Pinnallinen kyynärlaskimo(R) @[-175, -66, 1139]
+siirto 2.6 mm (ulkona -0.0 -> -0.6), pisteitä 10 %, sisällä lihaksessa/luussa 42 -> 29 %, särmät p1 0.82 p99 1.16  853:Zcf12a:artery:Olkavarsivaltimo(R) @[-160, -73, 1240]
+siirto 2.5 mm (ulkona -0.1 -> -0.6), pisteitä 6 %, sisällä lihaksessa/luussa 100 -> 100 %, särmät p1 0.85 p99 1.12  856:Z65bd7:artery:Syvä olkavarsivaltimo(L) @[183, -61, 1172]
+siirto 2.5 mm (ulkona -0.1 -> -0.5), pisteitä 11 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.90 p99 1.09  840:Z160f1:artery:Sisempi lonkkavaltimo haaroineen(R) @[-4, -163, 786]
+siirto 2.4 mm (ulkona 3.8 -> -0.3), pisteitä 18 %, sisällä lihaksessa/luussa 13 -> 44 %, särmät p1 0.80 p99 1.05  874:Z584e0:artery:Ulompi kaulavaltimo(R) @[-35, -127, 1435]
+siirto 2.4 mm (ulkona 4.6 -> -0.3), pisteitä 20 %, sisällä lihaksessa/luussa 18 -> 50 %, särmät p1 0.81 p99 1.05  880:Zab983:artery:Ulompi kaulavaltimo(L) @[35, -126, 1433]
+siirto 2.4 mm (ulkona -0.1 -> -0.5), pisteitä 7 %, sisällä lihaksessa/luussa 100 -> 100 %, särmät p1 0.87 p99 1.09  855:Z966b4:artery:Syvä olkavarsivaltimo(R) @[-185, -60, 1171]
+siirto 2.1 mm (ulkona -0.7 -> -0.6), pisteitä 2 %, sisällä lihaksessa/luussa 0 -> 0 %, särmät p1 0.98 p99 1.02  942:Z0bb48:vein:Sisempi lonkkalaskimo haaroineen(R) @[0, -163, 785]

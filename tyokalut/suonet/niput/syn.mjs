@@ -1,0 +1,7 @@
+// syn.mjs <site> <out.json>: single joint positions for tests, relative to the pelvis
+import fs from 'fs';import path from 'path';const [,,S,O]=process.argv,site=path.resolve(S);const {Body,M}=await import(site+'/liike.js'),D=Math.PI/180,J=f=>JSON.parse(fs.readFileSync(site+'/data/'+f)),b=new Body(J('luusto.json'),J('lihasmalli.json')),out={};
+const put=(n,o)=>{const q={...b.rest};for(const k in o){for(const s of b.rest[k]!==undefined?[k]:[k+'R',k+'L'])q[s]=k==='fF'?o[k]:o[k]*D}b.root=M.id();out[n]=b.fk(q)};
+put('lepo',{});for(const e of [30,60,90,120,145])for(const p of [0,45,90])put(`kasi ${e}/${p}`,{aE:e,aP:p});put('kasi 145/0 ulkokierto',{aE:145,aP:0,aR:57});put('kasi 90/0 ulkokierto',{aE:90,aP:0,aR:57});put('kasi 90/108',{aE:90,aP:108});
+for(const e of [60,100,130])put('kyynar '+e,{eF:e});for(const e of [45,90,120])put('polvi '+e,{kF:e});for(const e of [45,90,115])put('lonkka '+e,{hF:e});put('kyykky',{hF:115,kF:120,nF:30,sFE:-20});put('lonkka taakse',{hF:-30});put('lonkka sivulle',{hA:-28});put('lonkka 90 sivulle',{hF:90,hA:-28,hR:-30});
+put('selka eteen',{sFE:-75});put('selka taakse',{sFE:25});put('selka sivulle',{sLB:30});put('selka kierto',{sAR:20});put('nyokky',{hN:45});put('paa taakse',{hN:-45});put('paa kierto',{hY:75});put('paa kallistus',{hT:35});put('kammen',{pS:80});put('kammen alas',{pS:-88});put('ranne',{wF:45});put('ranne taakse',{wF:-45});put('nyrkki',{fF:1});put('nilkka',{nF:30});put('nilkka alas',{nF:-40});
+fs.writeFileSync(O,JSON.stringify(out));console.log(Object.keys(out).length)

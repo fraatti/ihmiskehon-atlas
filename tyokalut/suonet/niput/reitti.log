@@ -1,0 +1,33 @@
+  14 s iho (334, 147, 831)
+  39 s ('artery',) solmuja 8750 kiinteitä 143
+  43 s iho laskettu
+ 181 s esteet laskettu
+ 188 s kierros 0 silmukkasärmiä 1601 ero p95 2.2 suurin 10.1
+ 197 s kierros 1 silmukkasärmiä 1601 ero p95 2.2 suurin 7.8
+ 204 s kierros 2 silmukkasärmiä 1601 ero p95 2.2 suurin 7.8
+ 204 s siirto: solmuista yli 1 mm 80.7 %, p95 9.3, suurin 21.7 mm; kustannus alussa keskim. 25.3
+ 204 s seinät siirretty
+ 221 s ('vein',) solmuja 9156 kiinteitä 46
+ 225 s iho laskettu
+ 354 s esteet laskettu
+ 362 s kierros 0 silmukkasärmiä 1771 ero p95 3.2 suurin 28.2
+ 370 s kierros 1 silmukkasärmiä 1771 ero p95 2.2 suurin 12.3
+ 378 s kierros 2 silmukkasärmiä 1771 ero p95 2.2 suurin 14.2
+ 378 s siirto: solmuista yli 1 mm 85.0 %, p95 10.1, suurin 21.3 mm; kustannus alussa keskim. 26.9
+ 379 s seinät siirretty
+ 398 s ('nervep',) solmuja 23794 kiinteitä 70
+ 408 s iho laskettu
+ 595 s esteet laskettu
+ 614 s kierros 0 silmukkasärmiä 14501 ero p95 2.2 suurin 19.2
+ 633 s kierros 1 silmukkasärmiä 14501 ero p95 2.2 suurin 7.5
+ 652 s kierros 2 silmukkasärmiä 14501 ero p95 2.2 suurin 7.5
+ 652 s siirto: solmuista yli 1 mm 64.1 %, p95 11.2, suurin 25.6 mm; kustannus alussa keskim. 11.9
+ 653 s seinät siirretty
+ 653 s ('uro',) solmuja 179 kiinteitä 8
+ 653 s iho laskettu
+ 684 s esteet laskettu
+ 684 s kierros 0 silmukkasärmiä 2 ero p95 0.0 suurin 0.0
+ 684 s kierros 1 silmukkasärmiä 2 ero p95 0.0 suurin 0.0
+ 685 s kierros 2 silmukkasärmiä 2 ero p95 0.0 suurin 0.0
+ 685 s siirto: solmuista yli 1 mm 55.3 %, p95 7.1, suurin 9.3 mm; kustannus alussa keskim. 9.5
+ 685 s seinät siirretty

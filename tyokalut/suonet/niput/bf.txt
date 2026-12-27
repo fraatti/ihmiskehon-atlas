@@ -1,0 +1,8 @@
+172498 pistettä 93 asentoa
+s/asento 0.46244462331136066
+lihakset               pisteitä 79504, >1 mm läpi keskim. 0.067 %, pahin asento 0.31 % (syn kasi 145/90), jossain asennossa 1.48 %, suurin 15.4 mm
+luut ja rustot         pisteitä 22496, >1 mm läpi keskim. 0.044 %, pahin asento 0.24 % (jooga|148|muscle), jossain asennossa 0.80 %, suurin 9.7 mm
+siteet                 pisteitä 18975, >1 mm läpi keskim. 0.119 %, pahin asento 0.80 % (syn kammen), jossain asennossa 2.10 %, suurin 8.4 mm
+verisuonet             pisteitä 23003, >1 mm läpi keskim. 0.152 %, pahin asento 0.88 % (ojentajat|36|skin), jossain asennossa 2.35 %, suurin 17.3 mm
+hermot                 pisteitä 21064, >1 mm läpi keskim. 0.161 %, pahin asento 0.69 % (ojentajat|36|skin), jossain asennossa 2.94 %, suurin 14.4 mm
+muut                   pisteitä 7456, >1 mm läpi keskim. 0.105 %, pahin asento 0.76 % (syn kasi 145/90), jossain asennossa 2.03 %, suurin 14.3 mm

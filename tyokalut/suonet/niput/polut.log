@@ -1,0 +1,15 @@
+L lonkkavaltimon pään keskilinja reisivaltimosta 16.6 -> 1.7 mm, siirto enint 16.8
+R lonkkavaltimon pään keskilinja reisivaltimosta 7.4 -> 4.0 mm, siirto enint 9.9
+   R kivekseen 1.1, siirto 1.4 829:Z4139b:artery:Kivesvaltimo(R) - 1222:FMA7211:uro:right testis(R) lähin 0.1
+   R kivekseen 1.8, siirto 2.1 933:Z50af3:vein:Kiveslaskimo(R) - 1222:FMA7211:uro:right testis(R) lähin 0.0
+   L kivekseen 1.6, siirto 1.9 830:Zb2ef8:artery:Kivesvaltimo(L) - 1223:FMA7212:uro:left testis(L) lähin 0.0
+   L kivekseen 1.7, siirto 2.0 935:Za3790:vein:Kiveslaskimo(L) - 1223:FMA7212:uro:left testis(L) lähin 0.0
+   434:FMA22354:muscle:right sartorius(R) kärki sääriluusta 4.2 -> 0.1 mm, siirto enint 4.5
+   436:FMA22358:muscle:right semitendinosus(R) kärki sääriluusta 3.0 -> 0.4 mm, siirto enint 4.3
+   637:FMA43883:muscle:right gracilis(R) kärki sääriluusta 5.6 -> 0.2 mm, siirto enint 5.6
+   jänteet toistensa sisällä % [0.0, 1.5, 0.0] -> [0.0, 2.6, 14.8]  luun sisällä % [0.0, 13.8, 0.0]
+   435:FMA22355:muscle:left sartorius(L) kärki sääriluusta 4.4 -> 0.2 mm, siirto enint 4.6
+   437:FMA22359:muscle:left semitendinosus(L) kärki sääriluusta 3.2 -> 0.4 mm, siirto enint 4.2
+   638:FMA43884:muscle:left gracilis(L) kärki sääriluusta 5.6 -> 0.3 mm, siirto enint 5.8
+   jänteet toistensa sisällä % [0.0, 3.7, 0.0] -> [0.0, 2.7, 15.5]  luun sisällä % [0.0, 16.0, 0.0]
+muuttuneet [('434:FMA22354:muscle:right sartorius(R)', 4.5), ('435:FMA22355:muscle:left sartorius(L)', 4.6), ('436:FMA22358:muscle:right semitendinosus(R)', 4.3), ('437:FMA22359:muscle:left semitendinosus(L)', 4.2), ('637:FMA43883:muscle:right gracilis(R)', 5.6), ('638:FMA43884:muscle:left gracilis(L)', 5.8), ('829:Z4139b:artery:Kivesvaltimo(R)', 1.4), ('830:Zb2ef8:artery:Kivesvaltimo(L)', 1.9), ('838:Z4f646:artery:Ulompi lonkkavaltimo(R)', 9.9), ('839:Zbcb25:artery:Ulompi lonkkavaltimo(L)', 16.8), ('933:Z50af3:vein:Kiveslaskimo(R)', 2.1), ('935:Za3790:vein:Kiveslaskimo(L)', 2.0)]
