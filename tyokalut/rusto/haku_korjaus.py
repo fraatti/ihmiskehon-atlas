@@ -1,0 +1,9 @@
+# search words for the split hand ligaments in haku.js (table LAY only): haku_korjaus.py <julkaisu>
+import sys
+f=sys.argv[1].rstrip('/')+'/haku.js';s=open(f).read()
+old="'sormien ja kammenen siteet', 'ranteen siteet']],"
+if 'SORMISITEET' in s: sys.exit()
+assert s.count(old)==1 and s.count('export const LAY = [')==1
+s=s.replace(old,"...SORMISITEET, ...RANNESITEET]],\n  [/^rante?(en|essa)? *(nivel|sivu)?(siteet|side|siteen|sidetta)$/, RANNESITEET],\n  [/^(tfcc?|kolmiorusto|ranteen kolmiorusto)$/, ['ranteen kolmiorusto', 'alemman varttina-kyynarluunivelen']],\n  [/^(sl|scapholunaari\\w*|skafolunaari\\w*)[ -]*(side|ligamentti)?$/, ['veneluun ja puolikuuluun']],\n  [/^(kammenlevy|volaarilevy|volar plate)/, ['peukalon tyvinivelen kammenlevy', 'peukalon karkinivelen kammenlevy', ...['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].flatMap(s => ['tyvinivelen', 'keskinivelen', 'karkinivelen'].map(n => s + ' ' + n + ' kammenlevy'))]],\n  ...['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].map(s => [new RegExp('^' + s + ' *(nivel|sivu)?(siteet|side|siteen)$'), [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']]),")
+s=s.replace('export const LAY = [',"const SORMISITEET = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].flatMap(s => [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']);\nconst RANNESITEET = ['veneluun ja', 'puolikuuluun ja', 'ranteen kolmiorusto', 'ranteen varttinaluun puoleinen sivuside', 'ranteen kyynarluun puoleinen sivuside', 'ranteen nivelkapseli', 'ranteen sateittainen', 'alemman varttina-kyynarluunivelen', 'varttinaluun ja', 'varttinaluun, veneluun', 'kyynarluun ja', 'kolmioluun ja', 'ranneluiden valiset', 'herneluun ja', 'ison ranneluun ja', 'ison ja pienen', 'pienen monikulmaluun ja', 'ranne- ja kammenluiden', 'kammenluiden', 'kammenen pinnallinen'];\nexport const LAY = [",1)
+open(f,'w').write(s)

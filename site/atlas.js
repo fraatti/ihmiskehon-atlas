@@ -35,11 +35,11 @@ const LOOK = {
   skin:   {a:'#d0a187', b:'#b77f65', r:.52, cc:.12, kind:3},
 };
 // surface type for the shader: [test, type, bump strength, subsurface softness]; first match wins
-const SURF = [[/^dental pulp/,16,0,.6],[/^periodontal lig/,17,.5,.5],[/^cementum of/,18,.12,.55],[/^(enamel|dentine) of/,19,.05,.8],[/^Sarveiskalvo/,12,0,0],[/^Värikalvo/,10,0,0],[/^Kovakalvo \(silmä/,11,0,.6],[/liver|spleen|kidney|gallbladder|adrenal/,1,.16,.35],[/lung/,3,.35,.7],
+const SURF = [[/articular cartilage/,8,.10,.9],[/^dental pulp/,16,0,.6],[/^periodontal lig/,17,.5,.5],[/^cementum of/,18,.12,.55],[/^(enamel|dentine) of/,19,.05,.8],[/^Sarveiskalvo/,12,0,0],[/^Värikalvo/,10,0,0],[/^Kovakalvo \(silmä/,11,0,.6],[/liver|spleen|kidney|gallbladder|adrenal/,1,.16,.35],[/lung/,3,.35,.7],
   [/gyrus|gyri|lobule|cuneus|insula|pole of|cerebell|cortex|operculum/,2,.35,.9],[/stomach|colon|intestine|duoden|jejun|ileum|appendix|rectum|esoph|bladder|mesent/,4,.45,.8],[/labial|gingiva|^ear$|auricle/,13,.35,1]];
 const SURFS = {bone:[6,.8,.25], tooth:[7,.05,.7], cart:[8,.35,.8], artery:[9,.45,.4], vein:[9,.45,.4], nervep:[13,.5,.6], lymf:[9,.35,.6], heart:[5,.5,.45], muscle:[0,1,.35], lig:[0,1,.6], skin:[0,1,1], nerve:[0,.4,.8]};
 // organs that need their own colour, matched on the English source name
-const OWN = [[/auricle/,'#d9a184','#c98d72'],[/^enamel of/,'#f1f1ec','#e2e3dd'],[/^dentine of/,'#e8c987','#d6b06a'],[/^dental pulp/,'#c5423c','#9c2c2a'],[/^cementum of/,'#bf9f72','#a78558'],[/^periodontal lig/,'#d98a86','#bd6e6c'],[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
+const OWN = [[/articular cartilage/,'#dfeaee','#c9d9e0'],[/auricle/,'#d9a184','#c98d72'],[/^enamel of/,'#f1f1ec','#e2e3dd'],[/^dentine of/,'#e8c987','#d6b06a'],[/^dental pulp/,'#c5423c','#9c2c2a'],[/^cementum of/,'#bf9f72','#a78558'],[/^periodontal lig/,'#d98a86','#bd6e6c'],[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
   [/liver/,'#74332a','#54211b'],[/gallbladder/,'#5f8a3a','#41652a'],[/kidney/,'#84453a','#643027'],[/spleen/,'#643341','#48202c'],
   [/pancrea/,'#e0b27c','#c78f58'],[/stomach|esoph/,'#d99a88','#bf7366'],[/colon|appendix|rectum/,'#c9927a','#a96b58'],[/taenia/,'#ecd3bd','#d8b79d'],
   [/bronchus|trachea/,'#dccfc0','#b9a690'],[/labial/,'#bb7a6d','#a5645a'],[/gingiva/,'#cf8a83','#b5706b'],[/bladder/,'#d8a58c','#be8069'],
@@ -149,7 +149,7 @@ function dress(p) {
   const j = (seed/997 - .5), amt = {muscle:.12, nerve:.16, bone:.05, digest:.05}[p.s] || .03;
   for (const c of [a, b]) c.offsetHSL(j*amt*.16, j*amt*.4, (((seed*7)%997)/997 - .5)*amt*.55);
   const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
-  const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
+  const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : /articular cartilage/.test(p.en) ? .2 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : /articular cartilage/.test(p.en) ? .85 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
   core.put(p, 0, 0, 0, 0, 0); core.put(p, 1, a.r, a.g, a.b, rough); core.put(p, 2, b.r, b.g, b.b, cc); core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0);
   const heart = p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || !nainen.on && /^(Keuhko(valtimo|laskimot) haaroineen|Nouseva aortta|Aortan kaari|Keuhkovaltimorunko|(Ala|Ylä)onttolaskimo)/.test(p.n), lung = /lung|bronchus/.test(p.en);
   core.put(p, 5, y, -1, 0, 0); core.put(p, 6, p.k2 === 3 ? 10 : p.k2 === 2 ? 9 : p.k2 === 1 ? FLOW[p.s] || 0 : 0, p.wide, 0, heart ? 1 : lung && /lung/.test(p.en) ? (p.rc.x > 0 ? 2 : 3) : 0); core.put(p, 7, g.r, g.g, g.b, p.glass ? /^Mykiö/.test(p.n) ? 0 : .25 : p.s === 'skin' ? .32 : p.s === 'fat' ? 1.1 : hair ? .1 : .34);
@@ -202,7 +202,8 @@ const VIEWS = {
   lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäkkeen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
-  polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && /^(Eturisti|Takaristi|Polv|Sisempi nivelk|Ulompi nivelk)/.test(p.n)],
+  kasisiteet:['Käden siteet', p => p.c.x > 0 && (p.r === 'kasi' && ['bone','lig','cart'].includes(p.s) || p.s === 'bone' && /(radius|ulna)$/.test(p.en))],
+  polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && (/^(Eturisti|Takaristi|Polv|Sisempi nivelk|Ulompi nivelk)/.test(p.n) || /cartilage of (femoral condyles|medial tibial|lateral tibial)/.test(p.en))],
   jalkatera:['Jalkaterä', p => p.r === 'jalkatera' && p.c.x > 0 && p.s !== 'skin'],
   luuranko:['Luuranko', p => ['bone','tooth','cart'].includes(p.s)],
   rontgen:['Röntgenkuva', null], magneetti:['Magneettikuva', null],
@@ -272,7 +273,7 @@ function focus() {
 
 /* ---------- framing ---------- */
 let fly = null;
-const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
+const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], kasisiteet:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
@@ -438,7 +439,7 @@ function setView(k, quiet) {
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.off ? 0 : y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
-  const limb = k === 'kasi' || k === 'jalkatera'; if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'kasi' ? 1.9 : 3)) faint.add(p.k); // what reaches far up the limb is only an outline
+  const limb = /^kasi$|^kasisiteet$|^jalkatera$/.test(k); if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'jalkatera' ? 3 : 1.9)) faint.add(p.k); // what reaches far up the limb is only an outline
   if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
   if (k === 'korva') for (const p of P) if (auricle(p)) {if (earMode === 1) faint.add(p.k); else if (!earMode) hidden.add(p.k);} // whole, as an outline round the small parts, or off
   $('korva').hidden = k !== 'korva';

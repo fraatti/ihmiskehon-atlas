@@ -1,0 +1,20 @@
+// Splits the combined ligament parts of the wrist and of the fingers into named parts: node lisaa_kasi.mjs <site>/  (no shape changes; old ids and numbers stay on the capsules, the rest go last)
+import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';import {MeshoptEncoder as M,MeshoptDecoder as D} from '../npm/node_modules/meshoptimizer/index.module.js';await M.ready;await D.ready;
+const HERE=path.dirname(fileURLToPath(import.meta.url))+'/',R=process.argv[2],m=JSON.parse(fs.readFileSync(R+'data/osat.json')),P=m.parts,K=JSON.parse(fs.readFileSync(HERE+'kasi_osat.json'));
+if(P.some(p=>p.id.startsWith('sormi2_'))){console.log('käden siteet jo jaettu');process.exit()}
+const data=m.chunks.map(c=>fs.readFileSync(R+c.f)),segs=P.map(p=>{let a=p.o;return p.b.map(n=>{const s=data[p.g].subarray(a,a+n);a+=n;return s})}),ix=id=>{const i=P.findIndex(p=>p.id===id);if(i<0)throw id;return i};
+const LAHDE='Muoto on perusmallista. Osa on nimetty vertaamalla sitä Z-Anatomy-atlaksen nimettyihin osiin.';let a0=0,a1=0,b0=0,b1=0;
+for(const old of new Set(K.map(k=>k.old))){const i=ix(old),p=P[i],s=segs[i],v=new Uint8Array(p.v*16),w=new Uint8Array(p.v*8),f=new Uint32Array(p.f),l=new Uint32Array(p.f1);D.decodeVertexBuffer(v,p.v,16,s[0]);D.decodeVertexBuffer(w,p.v,8,s[1]);D.decodeIndexBuffer(new Uint8Array(f.buffer),p.f,4,s[2]);D.decodeIndexBuffer(new Uint8Array(l.buffer),p.f1,4,s[3]);a0+=p.f/3;a1+=p.f1/3;
+ const L=K.filter(k=>k.old===old),T=new Int16Array(p.f/3).fill(-1),own=Array.from({length:p.v},()=>new Set()),U=new Uint16Array(v.buffer),at=q=>[0,1,2].map(z=>m.lo[z]+U[q*8+z]/65535*m.sc);
+ L.forEach((k,n)=>k.f.forEach(t=>{if(T[t]>=0)throw 'päällekkäin';T[t]=n;for(let q=0;q<3;q++)own[f[t*3+q]].add(n)}));if(T.some(t=>t<0))throw old+' jäi kolmioita';
+ const same=new Map();for(let t=0;t<T.length;t++)same.set([...f.subarray(t*3,t*3+3)].sort((a,b)=>a-b).join(),T[t]);
+ const G=L.map(()=>[]);for(let t=0;t<l.length;t+=3){const q=[...l.subarray(t,t+3)],e=same.get([...q].sort((a,b)=>a-b).join());let n=e;if(n===undefined){const c={};q.forEach(z=>own[z].forEach(o=>c[o]=(c[o]||0)+1));n=+Object.keys(c).sort((a,b)=>c[b]-c[a])[0]}G[n].push(...q)}
+ const nw=L.map((k,n)=>{const F=[];for(const t of k.f)F.push(f[t*3],f[t*3+1],f[t*3+2]);const g=G[n].length?G[n]:F,all=Uint32Array.from([...g,...F]),[re,u]=M.reorderMesh(all,true,false),x=new Uint8Array(u*16),y=new Uint8Array(u*8),pt=[];for(let q=0;q<re.length;q++)if(re[q]<u){x.set(v.subarray(q*16,q*16+16),re[q]*16);y.set(w.subarray(q*8,q*8+8),re[q]*8);pt.push(at(q))}
+  if(k.ao)k.ao[0].forEach((q,n)=>{if(re[q]<u){x[re[q]*16+6]=k.ao[1][n];x[re[q]*16+7]=k.ao[2][n]}});
+  const map=q=>new Uint8Array(Uint32Array.from(q,z=>re[z]).buffer),E=[M.encodeVertexBuffer(x,u,16),M.encodeVertexBuffer(y,u,8),M.encodeIndexBuffer(map(F),F.length,4),M.encodeIndexBuffer(map(g),g.length,4)];b0+=F.length/3;b1+=g.length/3;
+  return{pt,E,r:{...(k.id===old?p:{}),id:k.id,n:k.n,l:k.l,s:'lig',d:k.d,e:k.e,v:u,f:F.length,c:k.c.map(([id,...q])=>[ix(id),...q]),x:0,k:0,en:'',f1:g.length,g:p.g,o:0,b:E.map(q=>q.length),mi:LAHDE}}});
+ const num=nw.map(z=>{if(z.r.id===old){P[i]=z.r;segs[i]=z.E;return i}P.push(z.r);segs.push(z.E);return P.length-1});
+ // the other parts pointed at the lump: point at the nearest of the new parts
+ P.forEach((q,n)=>{if(num.includes(n))return;q.c=q.c.map(c=>{if(c[0]!==i)return c;let b=0,d=1e9;nw.forEach((z,o)=>{for(const t of z.pt){const e=(t[0]-c[1])**2+(t[1]-c[2])**2+(t[2]-c[3])**2;if(e<d){d=e;b=o}}});return[num[b],...c.slice(1)]})})}
+const out=m.chunks.map(()=>[]),pos=m.chunks.map(()=>0);P.forEach((p,i)=>{p.o=pos[p.g];for(const s of segs[i]){out[p.g].push(s);pos[p.g]+=s.length}});m.chunks.forEach((c,q)=>{const b=Buffer.concat(out[q]);c.n=b.length;if(!b.equals(data[q])){fs.writeFileSync(R+c.f,b);console.log(c.f,data[q].length,'->',b.length)}});
+delete m.parts;fs.writeFileSync(R+'data/osat.json',JSON.stringify(m).slice(0,-1)+',"parts":[\n'+P.map(x=>JSON.stringify(x)).join(',\n')+'\n]}');console.log('osia',P.length,'siteitä',K.length,'kolmioita',a0,'->',b0,'kevyt',a1,'->',b1);
