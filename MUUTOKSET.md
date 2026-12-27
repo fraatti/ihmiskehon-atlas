@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.22.0, 27.12.2026
+
+**Korjattu**
+- Leikkauspinnan reunat eivät ole enää portaittaisia, kun puhelimella zoomaa lähelle.
+- Jalkojen, lantion ja kaulan laskimot ovat sileitä ja yhtenäisiä ja pysyvät ihon alla.
+- Sappirakko on ontto ja seinämällinen, ja sappitiet haarautuvat siististi. Perna ei mene mahalaukun sisään.
+- Pyöräily: kädet tarttuvat tankoon oikein, ja shortsien reuna on siisti satulan kohdalla.
+
 ## 0.21.0, 27.12.2026
 
 **Uutta**

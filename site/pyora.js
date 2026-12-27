@@ -76,7 +76,7 @@ export class Rider {
       const miss = off(best); return {x, nF, miss};
     };
     const lap = (h, tilt, rock) => {const L = []; hard = false; let x = [60*D, 0, 0, 80*D], bad = 0; const mid = this.mid; for (let i = 0; i < N; i++) {const a = i/N*2*Math.PI, r = seat(h, tilt, -rock*Math.cos(a)), o = leg(a, r, x, mid); x = o.x; bad = Math.max(bad, o.miss); L.push({...o, root:r});} return {L, bad:hard ? 99 : bad};};
-    const lean2 = L => ({tilt:.6*L, bend:-.4*L}); // share of the pelvis and the lower back in the lean of the trunk: a modelling choice
+    const lean2 = L => {const tilt = Math.min(.55*L, 32*D); return {tilt, bend:tilt - L};}; // share of the pelvis and the lower back in the lean of the trunk: a modelling choice. Tilted further, the pelvis would bring the buttocks over the edge of the saddle
     const at = i => ((i % N) + N) % N, knees = W => {let a = 0, z = 9; W.L.forEach((o, i) => {a = Math.max(a, o.x[3]); z = Math.min(z, o.x[3]);}); return [z/D, a/D];};
 
     /* 1. arms and trunk: the trunk leans until the elbow has the angle of the riding position */
@@ -94,7 +94,7 @@ export class Rider {
         if (pad) {const e = M.pt(G.ulnaL, this.hold[4]); o.push((e[0] - pad[0] - 14)*.2, (e[1] - pad[1] - 22)*.05, (e[2] - pad[2] - 48)*.3);} return o;};
       const o = fit([L0, ...Q], res, Array(8).fill(1e-4), 40, 1e-4), r = set(o.x), G = this.chain('handL', q, r); return {L:o.x[0], at:M.pt(G.handL, hd.p), ax:V(M.pt(G.handL, V(hd.p, hd.ax, 100)), M.pt(G.handL, hd.p), -1).map(x => x/100), ext:pad ? (p => [p[0] - G0[0], G0[1] - p[1], p[2] - G0[2]])(M.pt(G.handL, hd.p)) : null, cost:o.e, x:o.x.slice(1), miss:Math.hypot(o.r[0], o.r[1], o.r[2]), turn:Math.hypot(o.r[3], o.r[4], o.r[5])/130/D, root:r, sh:M.pt(G.humL, this.hold[2]), el:M.pt(G.ulnaL, this.hold[4])};
     };
-    let L = {drop:47, gravel:44, flat:38, swept:18, aero:68}[t.bar]*D, A = null; if (sh === null || sh === undefined) {sh = setSaddle(.6*L); for (let i = 0; i < 2; i++) {A = arms(sh, A ? A.L : L); sh = setSaddle(.6*A.L);}} const wish = sh; sh = clamp(sh, B.post[0], B.post[1]); if (sh !== wish) note.post = sh > wish ? 'low' : 'high'; let part = 1; const far = () => A.miss > (pad ? 20 : 3.5) || A.turn > 12;
+    let L = {drop:47, gravel:44, flat:38, swept:18, aero:68}[t.bar]*D, A = null; if (sh === null || sh === undefined) {sh = setSaddle(lean2(L).tilt); for (let i = 0; i < 2; i++) {A = arms(sh, A ? A.L : L); sh = setSaddle(lean2(A.L).tilt);}} const wish = sh; sh = clamp(sh, B.post[0], B.post[1]); if (sh !== wish) note.post = sh > wish ? 'low' : 'high'; let part = 1; const far = () => A.miss > (pad ? 20 : 3.5) || A.turn > 12;
     const settle = l => {A = arms(sh, l); while (far() && part > 0 && (s.br || s.bh)) {part = Math.max(0, +(part - .2).toFixed(1)); move(part); note.hand = true; A = arms(sh, L);} // the hands cannot hold a bar that is out of reach: it stays where they still can
     while (far() && Math.abs(s.sf) > 1) {s.sf *= .5; note.hand = true; A = arms(sh, L);} while (far() && sh > B.post[0] + 10) {sh -= 10; note.hand = true; A = arms(sh, A.L);}}; settle(A ? A.L : L); if (auto) for (let i = 0; i < 4; i++) {const w = clamp(setSaddle(lean2(A.L).tilt), B.post[0], B.post[1]); if (w === sh) break; sh = w; settle(A.L);}
     /* 2. legs. A saddle so high that the knee would open past 30 degrees is met by rocking the pelvis from side to side */
@@ -272,7 +272,7 @@ export function cycling(c) {
     units ||= MUS.flatMap(([m, , re]) => c.parts.map((p, k) => p.s === 'muscle' && re.test(p.en) ? [k, m, /right/.test(p.en) ? Math.PI : 0] : null).filter(Boolean)); const w = c.parts.map(() => null); for (const [k, m, o] of units) w[k] = {a:Math.min(1, emgAt(m, step, a + o)*2), r:1, N:0, max:1}; return w;
   }
   return {on(k) {clip = k; document.body.classList.add('pyoraily'); const s = $('spd'); s.min = -2; s.max = .4; S.sh = null; reset(); solve(); right();}, box, get active() {return !!clip;}, points:() => pic.points(), rods() { // the bar where the hands hold it, for the pressing of the palms (painauma.js)
-      const B = now.bike, [p, a] = B.bar.grips[S.grip] || B.bar.grips.kahvat, l = Math.hypot(...a); return [1, -1].map(e => ({p:[p[0]*e, -(p[1] + B.stem[0]), p[2] + B.stem[1] + B.bb], ax:[a[0]*e/l, -a[1]/l, a[2]/l], r:14, l:55, a:4}));
+      const B = now.bike, x = now.ext || [0, 0, 0], [p, a] = B.bar.grips[S.grip] || B.bar.grips.kahvat, l = Math.hypot(...a); /* x: the extensions of a time trial bar are set to the hands */ return [1, -1].map(e => ({p:[(p[0] + x[0])*e, -(p[1] + x[1] + B.stem[0]), p[2] + x[2] + B.stem[1] + B.bb], ax:[a[0]*e/l, -a[1]/l, a[2]/l], r:14, l:55, a:4}));
     }, want, pic, state:() => ({S, now}), set(o) {Object.assign(S, o); preset = ''; again('type' in o || 'size' in o);}, use,
     place(G, x) {if (!clip) return pic.hide(); pic.turn(x/N*2*Math.PI, e => G[c.body.ix[e > 0 ? 'footL' : 'footR']]);},
     off() {if (!clip) return; clip = null; document.body.classList.remove('pyoraily'); pic.hide(); ui.box?.remove(); ui = {}; const s = $('spd'); s.min = -4; s.max = 2;},

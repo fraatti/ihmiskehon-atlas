@@ -223,6 +223,15 @@ await test('Piilotetut osat', () => {
   hide(0, 1, 2); press('Piilotetut (3)'); ok(!g.goneL.hidden, 'luettelo ei avaudu'); g.goneL.children[0].children[2].children[1].onclick(); same([...hidden], [1, 2], 'luettelosta valittu osa ei palaudu'); press('Palauta kaikki'); ok(!hidden.size && g.gone.hidden, 'kaikki eivät palaudu');
 });
 /* ---------- pace ---------- */
+await test('Leikkauspinnan tarkkuus', () => {
+  // the cut face is drawn from a map. Coming closer must make a finer map, or its edges are in steps (seen on a phone, 27.12.2026)
+  const m = /export (const enough = [^\n]+)/.exec(text('leikkaus.js')); if (!m) return ok(false, 'enough puuttuu tiedostosta leikkaus.js'); const enough = new Function(m[1] + ' return enough;')();
+  const next = (px, long, max) => Math.max(px*.85, long/max), body = {t:next(.0011, 1.9, 2048), rough:false};
+  ok(enough(body, next(.0011, 1.9, 2048), .0011, true), 'sama näkymä piirretään turhaan uudelleen');
+  for (const zoom of [2, 4, 12]) {const px = .0011/zoom; ok(!enough(body, next(px, 1.9/zoom, 2048), px, true), `${zoom}-kertainen zoomaus jää karkeaan karttaan`);}
+  ok(enough(body, next(.0008, 1.4, 1280), .0008, false), 'pieni zoomaus liikkeen aikana piirtää kartan turhaan'); ok(!enough({t:.002, rough:true}, .001, .0011, true), 'karkea luonnos jää näkyviin');
+});
+
 await test('Tahti', async () => {
   const {pacer, strength} = await load('tahti.js').catch(() => ({})); if (!pacer) return ok(false, 'tahti.js puuttuu');
   /* a made-up screen and device: a picture that takes "need" ms is ready at the next beat of the screen after that; sharp: how much of the time goes away with the sharpness */

@@ -94,10 +94,12 @@ void main(){vec2 t=((vec2(dot(vP,uU),dot(vP,uV))-uWin.xy)/uWin.zw*.5+.5)*uSize-.
   #include <colorspace_fragment>
 }`;
 
+// Is the map W still good enough? next: the grain a new map of this view would get, px: one pixel of the screen (same unit). A map of the whole body is coarse on a phone, so coming closer must make a new one
+export const enough = (W, next, px, still) => px > W.t*.95 || !W.rough && W.t <= next*(still ? 1.1 : 1.7);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), v3 = () => new T.Vector3();
 export class Cutface {
   constructor(core, {small = false, wake = () => {}} = {}) {
-    const g = core.gl, c = g.getContext(), P = core.P, N = P.length; this.core = core; core.leikkaus = this; this.wake = wake; this.max = small || core.P[0]?.f === core.P[0]?.f1 ? 1280 : 2560; this.on = false; this.fat = [0, 0, 0]; this.renders = 0;
+    const g = core.gl, c = g.getContext(), P = core.P, N = P.length; this.core = core; core.leikkaus = this; this.wake = wake; this.small = small || core.P[0]?.f === core.P[0]?.f1; this.max = this.small ? 2048 : 2560; this.on = false; this.fat = [0, 0, 0]; this.renders = 0;
     this.ok = !!(c.getExtension('EXT_color_buffer_float') || c.getExtension('EXT_color_buffer_half_float')); if (!this.ok) return;
     const near = {minFilter:T.NearestFilter, magFilter:T.NearestFilter, generateMipmaps:false}, G = this.un = {uU:{value:v3()}, uV:{value:v3()}, uWin:{value:new T.Vector4(0, 0, 1, 1)}, uSize:{value:new T.Vector2(1, 1)}, uHalf:{value:new T.Vector2(1, 1)}, uMm:{value:1}, tS:{value:null}, tI:{value:null}, tD:{value:null}, tM:{value:null}, tQ:{value:null}, tH:{value:null}, tF:{value:null}, uF0:{value:v3()}, uF1:{value:v3()}, uFat:{value:v3()}, uRow:{value:0}, uN:{value:N}, uHole:{value:64*Math.ceil(N/64)}, uTaa:{value:0}};
     this.sum = new T.WebGLRenderTarget(4, 4, {...near, type:T.HalfFloatType, depthBuffer:false}); this.ids = new T.WebGLRenderTarget(4, 4, {...near, depthBuffer:true}); this.dist = new T.WebGLRenderTarget(4, 4, {depthBuffer:false, generateMipmaps:false}); this.mean = new T.WebGLRenderTarget(N, 2, {...near, type:T.HalfFloatType, depthBuffer:false});
@@ -159,7 +161,9 @@ export class Cutface {
     for (const a of [w.x, w.y, w.z, w.w, U.uBr.value, U.uHb.value.x, U.uHb.value.y, U.uTau.value.w && U.uFx.value.x ? U.uTau.value.x : 0, U.uSev.value, U.uAge2.value.x, U.uAge.value.x, U.uAir.value.x, U.uAir.value.y, U.uAir.value.z, U.uKeh.value.x, core.tb.version, U.uFx.value.y ? core.tg.version : 0, m, fat ? 1 : 0]) mix(a); for (const k of U.uMk.value) {mix(k.x); mix(k.y); mix(k.w);}
     const W = this.win, same = this.sig === h, still = this.last && this.last.equals(cam.matrixWorld), rough = !same && performance.now() - (this.at || 0) < 400; (this.last ||= new T.Matrix4()).copy(cam.matrixWorld);
     if (same && W && X0 >= W.x0 - 1e-4 && X1 <= W.x1 + 1e-4 && Y0 >= W.y0 - 1e-4 && Y1 <= W.y1 + 1e-4 && (px > W.t*.95 || W.full && !W.rough || px > W.t*.6 && !still && !W.rough)) return;
-    const gx = (X1 - X0)*.12, gy = (Y1 - Y0)*.12, a = {x0:Math.max(x0, X0 - gx) - .02, x1:Math.min(x1, X1 + gx) + .02, y0:Math.max(y0, Y0 - gy) - .02, y1:Math.min(y1, Y1 + gy) + .02}, lim = this.max*(rough ? .5 : 1), long = Math.max(a.x1 - a.x0, a.y1 - a.y0); a.t = Math.max(px*(rough ? 1.7 : .85), long/lim); a.full = a.t > px*.86; a.rough = rough; this.win = a; this.sig = h;
+    const gx = (X1 - X0)*.12, gy = (Y1 - Y0)*.12, a = {x0:Math.max(x0, X0 - gx) - .02, x1:Math.min(x1, X1 + gx) + .02, y0:Math.max(y0, Y0 - gy) - .02, y1:Math.min(y1, Y1 + gy) + .02}, lim = rough ? this.small ? 640 : 1280 : this.small && !still ? 1280 : this.max, long = Math.max(a.x1 - a.x0, a.y1 - a.y0); a.t = Math.max(px*(rough ? 1.7 : .85), long/lim); a.rough = rough;
+    if (same && W && X0 >= W.x0 - 1e-4 && X1 <= W.x1 + 1e-4 && Y0 >= W.y0 - 1e-4 && Y1 <= W.y1 + 1e-4 && enough(W, a.t, px, still)) {if (!still && W.t > px*1.05) {clearTimeout(this.later); this.later = setTimeout(() => this.wake(), 420);} return;}
+    this.win = a; this.sig = h;
     const sw = clamp(Math.ceil((a.x1 - a.x0)/a.t), 8, this.max), sh = clamp(Math.ceil((a.y1 - a.y0)/a.t), 8, this.max); a.w = sw; a.h = sh; this.draw(a, sw, sh, fat); this.at = performance.now();
     if (rough || !still) {clearTimeout(this.later); this.later = setTimeout(() => this.wake(), 420);} // sharpened when it has come to rest
   }
