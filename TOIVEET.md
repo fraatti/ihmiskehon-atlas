@@ -2,6 +2,10 @@
 
 Merkit: ✅ valmis ja tarkistettu · 🟡 käytössä, puutteita jäljellä · 🔧 työn alla · ⬜ jonossa
 
+⏸ tarkoituksella tauolla
+
+Työ on valmis, kun jokainen rivi on ✅ (⏸ ei estä valmistumista). Vihreä merkki vaatii, että tulos on katsottu kuvista ja mitattu, jos se on mitattavissa. Riviä ei merkitä vihreäksi muuttamalla vaatimusta helpommaksi. Jos avointa lähdettä ei löydy, se kerrotaan rivillä ja sivulla Tietoa mallista.
+
 Päivitetty 27.12.2026.
 
 ## Rakenne
@@ -9,9 +13,9 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 100 osaa, selaintesti ja kuvat |
-| Suomenkieliset nimet | 🟡 | osa siteiden nimistä tarkistamatta |
+| Suomenkieliset nimet | 🔧 | siteiden nimiä tarkistetaan sanastoista |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
-| Hampaan kerrokset | 🟡 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
+| Hampaan kerrokset | 🔧 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | |
@@ -19,8 +23,8 @@ Päivitetty 27.12.2026.
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🔧 | |
-| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | ⬜ | aineisto etsittävä |
-| Jalkapohjan kalvojänne, lannerangan ja suoliluun side, olkapään raot | ⬜ | |
+| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🔧 | aineistoa etsitään |
+| Jalkapohjan kalvojänne, lannerangan ja suoliluun side, olkapään raot | 🔧 | |
 
 ## Leikkauskuvat
 
@@ -30,7 +34,7 @@ Päivitetty 27.12.2026.
 | Umpinainen kudos näkyy umpinaisena | 🔧 | syy löytyi piirtotavasta, uusi leikkauspinta tekeillä |
 | Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | 🔧 | samassa työssä |
 | Ontto terska ja muut ontelot | 🔧 | |
-| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | ⬜ | |
+| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🔧 | |
 | Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
 
 ## Liike
@@ -58,8 +62,8 @@ Päivitetty 27.12.2026.
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
-| Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | 🟡 | lihavuuden vyötärö 4 cm liian suuri |
-| Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu puuttuu, osa arvoista arvioita |
+| Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | 🔧 | lihavuuden vyötärö 4 cm liian suuri |
+| Röntgen ja magneettikuva, koko keho | 🔧 | suolikaasu puuttuu, osa arvoista arvioita |
 
 ## Käyttö ja tekniikka
 
@@ -70,8 +74,8 @@ Päivitetty 27.12.2026.
 | Kameran ohjaus ja esittelyt | ✅ | kaikki seitsemän esittelyä katsottu kohtaus kerrallaan |
 | Ulkonäkö sama levossa ja liikutettaessa | ✅ | kuvien ero mitattu |
 | Nopeus läheltä ja leikattuna | 🔧 | nyt noin 30–45 kuvaa/s MacBook Air M1:llä |
-| Huomaamaton lataus | 🟡 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
+| Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
-| Naisen keho | ⬜ | piilotettu toistaiseksi |
+| Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |
