@@ -1,0 +1,5 @@
+// torque capacity per target: node kyky.mjs dir  -> for each target: measured, model now, and per-muscle parts
+import {open,D} from './mit.mjs';import fs from 'fs';const dir=process.argv[2],X=await open(dir),{b}=X;b.stand=false;const T=JSON.parse(fs.readFileSync('voimatavoitteet.json')).concat(JSON.parse(process.env.LISA||'[]'));
+const out=[];for(const t of T){Object.assign(b.q,b.rest);const [k,d]=t.dir,mid=k[0]==='s';for(const j in t.q)b.q[j+(j[0]==='s'?'':'R')]=t.q[j]*D;b.solve();const ch=mid?'trunk':/^[hkn]/.test(k)?'legR':'armR',KS=mid?['sFE','sLB','sAR']:ch==='legR'?['hF','hA','hR','kF','nF']:['aP','aE','aR','eF','pS','wD','wF'],i=KS.indexOf(k),o={};let s=0,pas=0;for(const u of b.unit)if(u.ch===ch){const v=u.r[i]*d*u.act;if(v>0){o[u.b]=(o[u.b]||0)+v;s+=v}pas+=u.r[i]*d*u.pas}out.push({...t,m:o,s,pas});
+ if(!process.env.Q)console.log(t.n.padEnd(26),'mitattu',t.t.toFixed(0).padStart(4),'malli',s.toFixed(0).padStart(4),'pass',pas.toFixed(0).padStart(4),(s/t.t).toFixed(2),Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([k,v])=>k+' '+v.toFixed(0)).join(' '))}
+fs.writeFileSync('kyky_'+dir+'.json',JSON.stringify(out));

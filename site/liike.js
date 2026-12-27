@@ -259,27 +259,23 @@ export function shoulderArm(b, E, P) { // metres per radian of the whole movemen
 // How strong each muscle group is, as a multiple of the source model. The source model's limb muscles give two to four times the torque measured in men at the ankle, the hip and the back of the thigh,
 // so with one common factor those muscles looked idle. The factors are fitted (tyokalut/liike/voimat.py) so that the greatest isometric torque of each joint equals the one measured in young men, times 1.6 for men with years of strength training (Maden-Wilkinson 2020):
 // lower limb Anderson 2007 (knee straightening 196, bending 104, hip bending 136, ankle lifting 40 Nm at 70 kg), ankle pushing 155 PMC3949211, hip straightening 324 for a trained man (3.59 Nm/kg at 70-85 % of the greatest deadlift, Choe 2021; without the 1.6), hip to the sides PMC8179216, shoulder Holzbaur 2007 through Vidt 2012, Lategan 2011 and doi 10.3390/jfmk11010020, elbow Sale 1993 and PMC6467829.
-// Trunk: trained men, extension 440 and flexion 297 Nm (PMC5833971), without the 1.6. Forearm, hand and rotator cuff keep the 1.6 alone, because no fitting measurement was found.
-// Thigh and hip are an exception: they keep the strength of the source model (hip straightening about 800 Nm, knee bending 350, both far above measurements). Fitted to measured torque they ranked the hamstrings and the buttocks clearly higher in the squat and the deadlift than EMG does (tyokalut/liike/vert.mjs), so their percentages are too low rather than their order wrong.
+// Trunk: trained men, extension 440 and flexion 297 Nm (PMC5833971), without the 1.6. Forearm and hand keep the 1.6 alone, because no fitting measurement was found.
+// Thigh and hip are an exception: they keep the strength of the source model, so the hip is about 2.5 times stronger than measured (straightening 745-853 Nm against 324, knee bending 362-397 against 150-167). The percentages of the buttocks and the hamstrings are therefore too low, while their order among the muscles fits EMG (tyokalut/liike/vert.mjs: squat 0.90, deadlift 0.95).
+// Fitted to measured torque by functional group (tyokalut/liike/sovita_jalka.py; node paikkaa.mjs <folder> lonkka) they rise above the back extensors in the squat (rank 0.64), because back extensors (model 22, EMG 55 %) and rectus femoris (1, 51 %) come out too low.
+// Shoulder: one common factor for every muscle of the joint, fitted to the seven shoulder torques (tyokalut/liike/sovita_olka.py). No measurement tells the three parts of the deltoid or the cuff muscles apart, so separate factors per part were not determined by the data.
 const STRENGTH = [
   [/^(vas|recfem)/, 1.01],
   [/^(bflh|semi|bfsh|glmax|iliacus|psoas|sart|tfl|add|grac|glm|piri)/, 1.4],
   [/^(gas|soleus)/, 0.59],
   [/^(tibpost|fhl|fdl|per)/, 0.73],
   [/^(tibant|edl|ehl)/, 0.87],
-  [/^DELT1/, 2.08],
-  [/^DELT2/, 2.17],
-  [/^DELT3/, 6.27],
-  [/^PEC/, 1.95],
-  [/^(LAT|TMAJ)/, 2.05],
-  [/^CORB/, 1.83],
+  [/^(DELT|PEC|LAT|TMAJ|TMIN|CORB|SUPSP|INFSP|SUBSC)/, 2.21],
   [/^TRI/, 3.03],
   [/^ANC/, 1.57],
   [/^(BIC|BRA$|BRD)/, 1.42],
   [/^(IL_|LTp|MF_|QL)/, 2.37],
   [/^(rect_abd|EO|IO)/, 3.0],
-  [/^Ps/, 2.14],
-  [/^SUPSP/, 2.86]];
+  [/^Ps/, 2.14]];
 const STRONG = {hF:250, hA:130, hR:60, kF:250, nF:160}; // Nm, typical strength of each leg joint, used only to share load between the legs
 // Reserve in Nm that costs as much as one muscle at full effort: ligaments and joint shape carry part of the twisting and side loads, almost nothing of the main bending.
 const SLACK = {hA:1.5, hR:30 /* the small deep rotators of the hip are not in the model */, pS:4, wD:5, wF:3, sL:1.6, sA:1.6};
@@ -294,14 +290,14 @@ export const MAP = [[/adductor brevis/,'addbrev'],[/adductor longus/,'addlong'],
   [/rectus abdominis/,'rect_abd'],[/iliocostalis lumborum/,'IL_*'],[/longissimus thoracis/,'LTp*'],[/quadratus lumborum/,'QL_*'],[/multifidus/,'MF_*'],[/external oblique/,'EO*'],[/internal oblique/,'IO*'],
   [/descending part of trapezius/,'TRPd'],[/transverse part of trapezius/,'TRPt'],[/ascending part of trapezius/,'TRPa'],[/serratus anterior/,'SERR'],[/rhomboid major/,'RHMa'],[/rhomboid minor/,'RHMi'],[/levator scapulae/,'LEVS']];
 
-// Smallest sum of squared efforts that balances the joints: min 1/2 sum(a^2) + 1/2 sum((R/s)^2) with 0 <= a <= 1 and A a + stops + Q + R = 0,
+// Smallest sum of cubed efforts that balances the joints: min 1/3 sum(a^3) + 1/2 sum((R/s)^2) with 0 <= a <= 1 and A a + stops + Q + R = 0,
 // where s is the reserve of each joint and every stop is a passive support, one-way or two-way. Solved exactly through its small dual with a damped Newton method.
 function optimise(A, Q, slack, stops, y0) {
   const n = Q.length, N = A.length, S = slack.map(s => s*s), y = y0?.length === n ? y0 : new Array(n).fill(0), a = new Float64Array(N), P = stops.map(s => ({j:s.j, c:s.s*s.s, one:s.one})), at = (r, y) => {let v = 0; for (let k = 0; k < n; k++) v += r[k]*y[k]; return v;}; let R = [];
-  const phi = y => {let v = 0; for (let k = 0; k < n; k++) v += y[k]*y[k]*S[k]/2 - y[k]*Q[k]; for (let i = 0; i < N; i++) {const t = -at(A[i], y); v += t <= 0 ? 0 : t < 1 ? t*t/2 : t - .5;} for (const p of P) {const t = -at(p.j, y); if (t > 0 || !p.one) v += p.c*t*t/2;} return v;};
+  const phi = y => {let v = 0; for (let k = 0; k < n; k++) v += y[k]*y[k]*S[k]/2 - y[k]*Q[k]; for (let i = 0; i < N; i++) {const t = -at(A[i], y); v += t <= 0 ? 0 : t < 1 ? t*Math.sqrt(t)*2/3 : t - 1/3;} for (const p of P) {const t = -at(p.j, y); if (t > 0 || !p.one) v += p.c*t*t/2;} return v;};
   for (let it = 0; it < 80; it++) {
     const H = [], g = new Array(n), add = (r, c, h) => {for (let k = 0; k < n; k++) {if (!r[k]) continue; g[k] -= r[k]*c; if (h) for (let m = 0; m < n; m++) H[k][m] += h*r[k]*r[m];}}; for (let k = 0; k < n; k++) {H[k] = new Array(n).fill(0); H[k][k] = S[k] + 1e-9; g[k] = y[k]*S[k] - Q[k];}
-    for (let i = 0; i < N; i++) {const t = -at(A[i], y), c = a[i] = t <= 0 ? 0 : t < 1 ? t : 1; if (c) add(A[i], c, c < 1 ? 1 : 0);}
+    for (let i = 0; i < N; i++) {const t = -at(A[i], y), c = a[i] = t <= 0 ? 0 : t < 1 ? Math.sqrt(t) : 1; if (c) add(A[i], c, c < 1 ? .5/Math.max(c, .001) : 0);} // least sum of cubed efforts (Crowninshield and Brand 1981): effort is the square root of the dual pull
     for (const p of P) {const t = -at(p.j, y); if (t > 0 || !p.one) add(p.j, p.c*t, p.c);}
     R = y.map((v, k) => -v*S[k]); if (Math.max(...g.map(Math.abs)) < 1e-4) break;
     const d = lin(H, g.map(v => -v)), f0 = phi(y), sl = d.reduce((x, v, k) => x + v*g[k], 0); let t = 1; while (t > 1e-6 && phi(y.map((v, k) => v + t*d[k])) > f0 + 1e-4*t*sl) t *= .5; for (let k = 0; k < n; k++) y[k] += t*d[k];

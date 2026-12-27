@@ -1,0 +1,2 @@
+// smallest carried share at the top of each load slider: node liuku.mjs dir
+import {open} from './mit.mjs';const X=await open(process.argv[2]),{b}=X,o=[];for(const [id,c] of X.all){if(String(id).includes(':')||c.noForce)continue;const hi=c.kuorma&&c.kuorma.paikka!=='none'?c.kuorma.kg[1]:null;if(hi==null)continue;let m=1,w='';for(let n=0;n<32;n++){X.solve(c,n/32*(c.f-1),hi);for(const [k,v] of Object.entries(b.part||{}))if(v<m){m=v;w=k}}if(m<.999)o.push(id+' '+hi+' kg: '+m.toFixed(2)+' '+w)}console.log(process.argv[2],o.join('; ')||'kaikki kannetaan')
