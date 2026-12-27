@@ -12,14 +12,14 @@ Päivitetty 27.12.2026.
 
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
-| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 148 osaa, selaintesti ja kuvat |
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 168 osaa, selaintesti ja kuvat |
 | Suomenkieliset nimet | 🟡 | 1 182 nimestä 571 vahvistettu tai johdettu vahvistetusta, 611 ilman avattua lähdettä, latina näkyy; vääriä ei löytynyt |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🟡 | alaleuan hermot ja viisaudenhampaat lisätty; leukaluun hermokanava ja viisaudenhampaiden kuopat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
-| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat, pakarat, kädet ja hartiapunos valmiit, kaula, vartalo, lantio ja pää kesken |
-| Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
+| Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
+| Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot työn alla, valtimot niiden jälkeen |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | 🔧 | kanava on tehty, mutta ihossa ei ole aukkoa |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
@@ -28,7 +28,7 @@ Päivitetty 27.12.2026.
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; aivojen ja kallon rako otsalla korjattavana |
-| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 42 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³; makuhermo ja muutama haara puuttuu |
+| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 60 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³ |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja valmis, muut kesken |
 
 ## Leikkauskuvat
@@ -71,11 +71,14 @@ Päivitetty 27.12.2026.
 | Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
 | Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | ✅ | kuvat puhelimen ja tietokoneen koossa, juotu määrä täsmää joka hetkellä (testi) |
+| Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | 🔧 | ohuet suonet ja karvatuppi kulkevat rasvapallojen läpi, nimiä ei voi napauttaa |
+| Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | ⬜ | ihon rakenteen korjausten jälkeen |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
+| Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | 🔧 | rinta työntyy liikaa eteen, vähärasvainen iho on sileä, alaraja 10 % |
 | Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu lisätty; osa arvoista arvioita, keuhkojen ja luun hienorakenne puuttuu kuvasta |
 
 ## Käyttö ja tekniikka

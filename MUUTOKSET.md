@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.15.0, 27.12.2026
+
+**Uutta**
+- Pään hermoja: silmän loitontajahermo, kasvohermon ja kuulo-tasapainohermon juuret, täryjänteen jatko kielihermoon, korva-ohimohermo sekä puremalihasten hermot.
+
+**Korjattu**
+- Kaulan ja pään hermot liittyvät toisiinsa ja aivorunkoon. Kiertäjähermo ja silmän liikehermot on rakennettu uudelleen.
+- Lihasten hermotustietoja tarkennettu.
+
 ## 0.14.1, 27.12.2026
 
 **Uutta**
