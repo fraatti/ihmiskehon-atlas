@@ -1,0 +1,61 @@
+// The cross-section of the skin (ihopala.js): no structure may run through another. The shapes are read from the finished geometry, without a browser and without three.js.
+// Tubes are rings of spheres, a cut follicle or corpuscle is a half tube behind its cut face, a gland or fat lobule is an ellipsoid with its bumps. Depth of penetration in mm of the picture.
+// Allowed: a tube that ends inside another one (a junction), glands on the follicle they open into, strands of one muscle, fat against fat. Every tube is seen along its whole route. Every tube has to end in something, at the edge of the block, or thin out.
+// node testit/iho.mjs [--sivusto kansio] [--reitit]
+import fs from 'node:fs'; import path from 'node:path';
+import {load, finish, has, SITE} from './apu.mjs';
+const LIM = .015, bad = [];
+/* ---------- the few parts of three.js the block needs to be built ---------- */
+class V3 {constructor(x = 0, y = 0, z = 0) {this.x = x; this.y = y; this.z = z;} toArray() {return [this.x, this.y, this.z];} set(x, y, z) {this.x = x; this.y = y; this.z = z; return this;} clone() {return new V3(this.x, this.y, this.z);} fromArray(a) {return this.set(...a);}}
+class Curve { // centripetal Catmull-Rom through the points, by arc length
+  constructor(p) {this.p = p.map(v => v.toArray()); this.n = 200;}
+  at(t) {const P = this.p, l = P.length, q = (l-1)*t; let i = Math.floor(q), w = q - i; if (i >= l-1) {i = l-2; w = 1;} const ext = (a, b) => a.map((v, k) => 2*v - b[k]), p1 = P[i], p2 = P[i+1], p0 = i ? P[i-1] : ext(P[0], P[1]), p3 = i + 2 < l ? P[i+2] : ext(P[l-1], P[l-2]), d = (a, b) => Math.sqrt(Math.hypot(...a.map((v, k) => v - b[k]))); let d0 = d(p0, p1), d1 = d(p1, p2), d2 = d(p2, p3); if (d1 < 1e-4) d1 = 1; if (d0 < 1e-4) d0 = d1; if (d2 < 1e-4) d2 = d1;
+    return p1.map((x1, k) => {const x0 = p0[k], x2 = p2[k], x3 = p3[k], a = ((x1-x0)/d0 - (x2-x0)/(d0+d1) + (x2-x1)/d1)*d1, b = ((x2-x1)/d1 - (x3-x1)/(d1+d2) + (x3-x2)/d2)*d1; return x1 + a*w + (-3*x1 + 3*x2 - 2*a - b)*w*w + (2*x1 - 2*x2 + a + b)*w*w*w;});}
+  tab() {if (this.L) return; const n = this.arcLengthDivisions || 200; this.L = [0]; let q = this.at(0); for (let i = 1; i <= n; i++) {const c = this.at(i/n); this.L.push(this.L[i-1] + Math.hypot(...c.map((v, k) => v - q[k]))); q = c;}} updateArcLengths() {this.L = null; this.tab();} getLength() {this.tab(); return this.L.at(-1);}
+  u(t) {this.tab(); const L = this.L, s = t*L.at(-1); let a = 0, b = L.length - 1; while (b - a > 1) {const m = a + b >> 1; L[m] <= s ? a = m : b = m;} return (a + (s - L[a])/((L[b] - L[a]) || 1))/(L.length-1);} getPointAt(t) {return new V3(...this.at(this.u(t)));}
+  getTangentAt(t) {const u = this.u(t), a = this.at(Math.max(0, u - 1e-4)), b = this.at(Math.min(1, u + 1e-4)), d = b.map((v, k) => v - a[k]), l = Math.hypot(...d) || 1; return new V3(...d.map(v => v/l));}
+}
+class Geo {constructor() {this.attributes = {};} setAttribute(k, a) {this.attributes[k] = a;} setIndex(i) {this.index = i;} dispose() {}}
+class Mesh {constructor(g, m, n) {this.geometry = g; this.count = n; this.M = []; this.position = new V3();} setMatrixAt(i, m) {this.M[i] = m.e;} dispose() {}} class Any {constructor(o) {Object.assign(this, o);} setFromEuler() {return this;} dispose() {}}
+const T = new Proxy({Vector3:V3, CatmullRomCurve3:Curve, BufferGeometry:Geo, IcosahedronGeometry:class extends Geo {}, Mesh, InstancedMesh:Mesh, Float32BufferAttribute:class {constructor(a, n) {this.array = a; this.itemSize = n;}}, InstancedBufferAttribute:class {constructor(a, n) {this.array = a; this.itemSize = n;}}, DataUtils:{toHalfFloat:() => 0}, Quaternion:Any, Euler:Any, Matrix4:class {compose(p, q, s) {this.e = {p:p.toArray(), k:s.toArray()}; return this;}},
+  Color:class {constructor() {this.r = this.g = this.b = 0;} clone() {return new this.constructor();} set() {return this;} copy() {return this;} lerp() {return this;}}, Group:class {constructor() {this.children = [];} add(o) {this.children.push(o);}}}, {get:(o, k) => o[k] ?? (k[0] === k[0].toLowerCase() ? k : Any)});
+const {skinBlock, IDS} = await load('ihopala.js'), X = 3, Z = 1.6, BOT = -2, KIND = ['valtimo', 'laskimo', 'hermo', 'karvankohottajalihas', 'hikirauhanen', 'hikitiehyt', 'hiussuoni', 'Meissnerin keränen'];
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]), out = c => Math.max(c[0] - X, c[2] - Z); // out: distance outside the cut faces that are seen
+function read(b) {
+  const name = (g, i) => g.attributes.aId ? g.attributes.aId.array[i] : 0;
+  const by = k => b.group.children.find(o => o.name === 'ihopala-' + k), at = (g, k, i) => {const a = g.attributes[k], n = a.itemSize; return Array.from(a.array.slice(i*n, i*n + n));}, L = [];
+  {const g = by('putket').geometry, N = g.attributes.aC.array.length/3; let t = null, was = null; for (let i = 0; i < N; i++) {const q = at(g, 'aI', i); if (q[2] >= 2) {if (t) t.caps = (t.caps || 0) + (q[2] === 2); was = null; continue;} const c = at(g, 'aC', i); if (was && dist(was, c) < 1e-9) continue; if (!t || t.kind !== q[0] || q[1] <= t.s) L.push(t = {n:KIND[q[0]], kind:q[0], c:[], r:[], id:[]}); t.c.push(c); t.id.push(name(g, i)); t.r.push(q[3]); t.s = q[1]; was = c;}}
+  {const g = by('tupet').geometry, N = g.attributes.aC.array.length/3; let t = null, was = null; for (let i = 0; i < N; i++) {const q = at(g, 'aU', i); if (q[0] !== 2) {was = null; if (t) t.done = 1; continue;} const c = at(g, 'aC', i); if (was && dist(was, c) < 1e-9) continue; if (!t || t.done) L.push(t = {n:q[3] > 1.5 ? 'Pacinin keränen' : 'karvatuppi', half:1, c:[], r:[], id:[]}); t.c.push(c); t.id.push(name(g, i)); t.r.push(q[2]); was = c;}}
+  {const g = by('karvat').geometry, N = g.attributes.aC.array.length/3; let t = null, was = null; for (let i = 0; i < N; i++) {const h = at(g, 'aH', i), c = at(g, 'aC', i); if (h[2] < .02 || was && dist(was, c) < 1e-9) continue; if (!t || h[0] !== t.s) L.push(t = {n:'karva', hair:1, s:h[0], c:[], r:[], id:[]}); t.c.push(c); t.r.push(h[2]*(1 - .3*h[1])); t.id.push(name(g, i)); was = c;}}
+  const E = []; for (const k of ['rasva', 'rasva-tausta']) {const o = by(k), S = o.geometry.attributes.aS.array; o.M.forEach((m, i) => {if (S[i*4] < 1.5) E.push({n:S[i*4] < .5 ? 'rasvalohko' : 'talirauhanen', p:m.p, k:m.k, seed:S[i*4+2]});});} return {L, E};
+}
+const age = a => ({L, E}) => ({L:L.map(t => t.kind === 6 ? {...t, c:t.c.map(c => [c[0], c[1] + (Math.min(c[1], 1.38 + (c[1]-1.38)*.25) - c[1])*a*.85, c[2]])} : t.half && t.n === 'karvatuppi' ? {...t, r:t.r.map(r => r*(1 - .12*a))} : t), E:E.map(e => ({...e, k:e.k.map(v => v*(e.n === 'rasvalohko' ? 1 - .13*a : 1 + .08*a))}))});
+/* pulled apart: the same move as apart() in the shader */
+const step = (a, b, x) => {const t = Math.min(1, Math.max(0, (x - a)/(b - a))); return t*t*(3 - 2*t);}, away = (c, id) => {const k = IDS?.[id]?.[1] || 0; return [k*step(2.55, 2.75, c[0]), 0, k*step(1, 1.15, c[2])];}, add = (a, b) => a.map((v, i) => v + b[i]);
+const pulled = ({L, E}) => ({L:L.map(t => ({...t, box:null, c:t.c.map((c, i) => add(c, away(c, t.id[i])))})), E:E.map(e => {const m = e.n === 'talirauhanen' ? away(e.p, 9) : [0, 0, 0]; return {...e, p:add(e.p, m), out:Math.max(m[0], m[2])};})});
+/* how deep a sphere (c, r) goes into a lobule or a gland, along the line from its centre */
+const into = (e, c, r) => {const q = c.map((v, i) => (v - e.p[i])/e.k[i]), l = Math.hypot(...q) || 1e-6, u = q.map(v => v/l), w = Math.hypot(...u.map((v, i) => v*e.k[i])), s = e.seed, b = .09*Math.sin(u[0]*3.1 + s*40)*Math.sin(u[1]*2.7 + s*17) + .06*Math.sin(u[2]*4 + s*9 + u[1]*2); return Math.min((1 + b - l)*w + r, r + (e.n === 'rasvalohko' ? .045 : .13) + (e.out || 0) - out(c));};
+/* every tube is seen from end to end: no stretch sinks into the cut face of the dermis, behind a fat lobule or into the backing. What lies inside a tube it joins is left out, and so is the coil of the sweat gland, whose turns lie behind each other. */
+function seen(L, E, put) {
+  for (const t of L) {if (t.half || t.hair || t.kind === 4) continue; const at = [], where = []; t.c.forEach((c, i) => {if (c[1] > 1.96 || c[0] < -X || c[2] < -Z || L.some(u => u !== t && !u.hair && u.c.some((e, j) => dist(c, e) < u.r[j] + t.r[i]*.5))) return; where.push(c); const x = c[0] - X > c[2] - Z, o = out(c);
+    at.push(o + t.r[i]*.35 > 0 && !E.some(e => {const [p, q] = x ? [2, 0] : [0, 2], d = ((c[p] - e.p[p])/e.k[p])**2 + ((c[1] - e.p[1])/e.k[1])**2; return d < .8 && e.p[q] + e.k[q]*Math.sqrt(1 - d) > c[q] + t.r[i];}));});
+    const share = at.filter(v => v).length/(at.length || 1), parts = at.reduce((n, v, i) => n + (v && !at[i-1]), 0); if (at.length && (share < 1 || parts > 1)) put(t.n, `näkyvissä vain ${Math.round(share*100)} %, paloja ${parts}`, 1 - share + parts*.1, where[at.indexOf(false)]);}
+}
+function depth({L, E}, ends) {
+  const got = {}, put = (a, b, d, c) => {if (d <= LIM) return; const k = [a, b].sort().join(' ja '); (got[k] ||= {d:0, n:0}).n++; if (d > got[k].d) Object.assign(got[k], {d, c});};
+  const S = (t, i, u, j) => {const c = t.c[i], e = u.c[j]; let d = t.r[i] + u.r[j] - dist(c, e); if (d > 0 && u.half) d = Math.min(d, t.r[i] + out(e) - out(c)); if (d > 0 && t.half) d = Math.min(d, u.r[j] + out(c) - out(e)); return d;};
+  const box = t => t.box ||= [0, 1, 2].map(k => [Math.min(...t.c.map((c, i) => c[k] - t.r[i])), Math.max(...t.c.map((c, i) => c[k] + t.r[i]))]), apart = (a, b) => a.some((v, k) => v[0] > b[k][1] || v[1] < b[k][0]);
+  const join = (t, u) => [0, t.c.length-1].filter(i => u.c.some((e, j) => dist(t.c[i], e) < u.r[j] + .012)); // ends of t that lie in u
+  L.forEach((t, a) => L.forEach((u, b) => {if (b <= a || t.kind === 3 && u.kind === 3 || t.half && u.hair || apart(box(t), box(u))) return; const J = [...join(t, u).map(i => [t.c[i], t.r[i]]), ...join(u, t).map(j => [u.c[j], u.r[j]])]; if (t.half) J.length = 0;
+    for (let i = 0; i < t.c.length; i++) for (let j = 0; j < u.c.length; j++) {const d = S(t, i, u, j); if (d > LIM && !J.some(([p]) => dist(p, t.c[i]) < (t.r[i] + u.r[j])*2 + .03 && dist(p, u.c[j]) < (t.r[i] + u.r[j])*2 + .03)) put(t.n, u.n, d, t.c[i]);}}));
+  for (const t of L) if (t.kind === 4) for (let i = 0; i < t.c.length; i++) for (let j = i + 1, s = 0; j < t.c.length; j++) {s += dist(t.c[j], t.c[j-1]); if (s > 5*t.r[i]) put(t.n, t.n, S(t, i, t, j), t.c[i]);} // the coil against itself
+  for (const t of L) for (const e of E) for (let i = 0; i < t.c.length; i++) {if (dist(t.c[i], e.p) > t.r[i] + 1.4*Math.max(...e.k)) continue; let d = into(e, t.c[i], t.r[i]); if (t.half) {const fw = out(e.p) + Math.max(...e.k); if (e.n === 'talirauhanen') d -= .1; d = Math.min(d, fw - out(t.c[i]) + 9);} put(t.n, e.n, d, t.c[i]);}
+  for (const t of L) for (let i = 0; i < t.c.length; i++) if (t.c[i][1] < -.15) put(t.n, 'lohkon takaseinä', t.r[i] - .3 - out(t.c[i]), t.c[i]);
+  if (ends) seen(L, E, put);
+  if (ends) for (const t of L) if (!t.half && !t.hair) for (const i of [0, t.c.length-1]) {const c = t.c[i]; if ((t.kind === 3 || t.kind === 7 ? t.r[i] : Math.max(...(i ? t.r.slice(-4) : t.r.slice(0, 4)))) < .0125 || t.caps || c[1] > 1.9 || c[1] < BOT + .02 || L.some(u => u !== t && u.c.some((e, j) => dist(c, e) < u.r[j] + .012)) || t.kind === 4 && dist(t.c[0], t.c.at(-1)) < .01) continue; put(t.n, 'avoin pää', 1, c);}
+  return got;
+}
+if (has('--reitit')) {const m = Int16Array.from(skinBlock(T, {fresh:true}).made); fs.writeFileSync(path.join(SITE, 'ihopala-reitit.js'), `// Ready ways of the tubes in the skin block, made by: node testit/iho.mjs --reitit\nexport default '${Buffer.from(m.buffer).toString('base64')}';\n`); console.log(`reitit tallennettu, ${m.length} lukua`); process.exit(0);}
+let n = 0; for (const small of [false, true]) {const g = read(skinBlock(T, {small})); n = g.L.length + g.E.length; if (g.L.length < 60 || g.E.length < 200) bad.push(`rakenteita on vain ${n}`);
+  for (const [name, a, x] of [['20 v', 0], ['85 v', 1], ['räjäytetty', 0, 1]]) {if (x && !IDS) continue; const r = depth(x ? pulled(g) : age(a)(g), !a && !x); for (const [k, v] of Object.entries(r).sort((a, b) => b[1].d - a[1].d)) bad.push(`${small ? 'puhelin' : 'tietokone'}, ${name}: ${k} ${v.d.toFixed(3)} mm (${v.n} kohtaa, pahin ${v.c.map(x => x.toFixed(2)).join(', ')})`);}}
+finish(bad, `${n} rakennetta, kaksi ikää, räjäytys ja kaksi laitetta`, 25);

@@ -8,8 +8,15 @@
      capillary 0.008 mm       -> 0.03, vessels and nerves widened 2-4x for legibility
    All parameters are uniforms: geometry is built once and never touched again. */
 
+import REITIT from './ihopala-reitit.js';
+
 const X = 3, Z = 1.6, TOP = 2, BOT = -2;            // half width, half depth, skin surface, underside
 const PERI = 4*(X + Z), LES = .65, ACNE = 1.95;     // perimeter, lesion centre, x of the follicle that gets plugged
+
+const ways = () => {const b = atob(REITIT), u = Uint8Array.from(b, c => c.charCodeAt(0)), L = new Int16Array(u.buffer); L.at = 0; return L;};
+// every structure that can be picked, hidden or shown alone; the first five are the layers from the surface down. The number behind is how far it moves out when the block is pulled apart (mm).
+export const IDS = [['', 0], ['sarveiskerros', 0], ['orvaskesi', 0], ['nystykerros', 0], ['verinahka', 0], ['ihonalaiskudos', 0], ['karva', 1.1], ['karvatuppi', 1.1], ['karvasipuli', 1.1], ['talirauhanen', 1.1], ['karvankohottajalihas', 1.1], ['hikirauhanen', 1.7], ['hikitiehyt', 1.7], ['hikihuokonen', 1.7],
+  ['valtimo', .55], ['laskimo', .55], ['pintapunos', .55], ['hiussuonet', .55], ['hermo', 1.7], ['meissner', 1.7], ['pacini', 1.7], ['hermopaate', 1.7]], ID = Object.fromEntries(IDS.map(([n], i) => [n, i])), LAY = [0, .05, .3, .72, 1.88]; // LAY: depth of the top of each layer in the picture
 
 /* ---------- small helpers ---------- */
 const rng = s => () => {s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296;};
@@ -82,13 +89,15 @@ function bake(T, N) {
 
 /* ---------- GLSL shared by every material ---------- */
 const COMMON = `
-uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB;
-varying vec3 vP,vN;
+uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB; uniform float uSt[${IDS.length}],uLv[${IDS.length}],uSel,uEx;
+varying vec3 vP,vN; varying float vId;
 float hump(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
 float lesR(vec2 p){vec2 d=p-vec2(${LES},${Z}); return length(d*vec2(1.,1.15))+.22*sin(p.x*3.1+p.y*2.)*.5+.1*sin(p.y*7.+p.x*4.);}
 float blis(vec2 p){float r=length((p-vec2(${LES}-.1,${Z}))*vec2(1.,1.12))/1.02; return uBlis*.66*pow(max(0.,1.-r*r),.62);}`;
 const VERT = `
-uniform vec3 uO[8];
+uniform vec3 uO[8]; attribute float aId;
+// pulled apart: straight out of the cut face the structure belongs to
+vec3 apart(vec3 c){return uEx*uLv[int(aId+.5)]*vec3(smoothstep(2.55,2.75,c.x),0.,smoothstep(1.,1.15,c.z));}
 // height of the dermis side of the surface: undulation, furrows, wrinkles, wheal, nodule, papule, pores
 float wrk(vec2 p){float n=textureLod(uA,p*.13,2.).r-.5,s=abs(sin(p.x*2.35+n*5.+.45*sin(p.y*1.3))),t=abs(sin(p.x*1.1+p.y*2.4+n*7.)); return -uAge*(.15*exp(-s*s*26.)+.05*exp(-s*s*4.)+.09*exp(-t*t*24.));}
 float baseH(vec2 p){
@@ -112,8 +121,8 @@ vec3 bump(vec3 n,vec3 t,vec3 b,float h,float hx,float hy,float k){return normali
 float peg(float a){float c=.5+.5*cos(6.2832*2.9*a+1.1*sin(a*1.7+.5)+.8*sin(a*4.1)); return pow(c,1.25)*(.8+.2*sin(a*5.3+1.));}`;
 
 /* Material factory: 'shape' moves the vertex, 'paint' sets col, rough, wet, ao, glow, nrm (object space). */
-function skinMat(T, uni, {attr = '', shape, vary = '', paint, fh = '', side}) {
-  const vs = COMMON + VERT + attr + vary + `void shape(inout vec3 p,inout vec3 n){${shape} vP=p;vN=n;}`;
+function skinMat(T, uni, {attr = '', shape, vary = '', paint, fh = '', side, mid}) {
+  const vs = COMMON + VERT + attr + vary + `void shape(inout vec3 p,inout vec3 n){vec3 ec=${mid || 'p'}; ${shape} vP=p;vN=n;vId=aId; p+=apart(ec); if(uSt[int(aId+.5)]<.5)p=vec3(0.,-60.,0.);}`;
   const world = 'vec4 worldPosition=modelMatrix*vec4(transformed,1.);';
   const project = 'vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;';
   const m = new T.MeshPhysicalMaterial({color:'#fff', roughness:.5, clearcoat:1, clearcoatRoughness:.22, side:side ?? T.FrontSide, specularIntensity:.8});
@@ -124,7 +133,11 @@ function skinMat(T, uni, {attr = '', shape, vary = '', paint, fh = '', side}) {
       .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*objectNormal;')
       .replace('#include <begin_vertex>', '').replace('#include <project_vertex>', project).replace('#include <worldpos_vertex>', world);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + FRAG + vary + fh)
-      .replace('#include <normal_fragment_maps>', `vec3 col=vec3(.5),nrm=normalize(vN),glow=vec3(0.); float rough=.5,wet=.5,ao=1.; {${paint}}
+      .replace('#include <normal_fragment_maps>', `vec3 col=vec3(.5),nrm=normalize(vN),glow=vec3(0.); float rough=.5,wet=.5,ao=1.,sid=vId; {${paint}}
+        #ifdef HOLES
+        if(uSt[int(sid+.5)]<.5)discard;
+        #endif
+        if(uSel>.5){bool me=abs(sid-uSel)<.5; col*=me?1.12:.5; glow=me?glow+col*.3:glow*.4;}
         diffuseColor.rgb=col; roughnessFactor=rough; totalEmissiveRadiance+=glow; normal=normalize(normalMatrix*nrm)${side ? '' : ''}; {vec3 vd=normalize(vViewPosition); float nv=dot(normal,vd); if(nv<.12)normal=normalize(normal+vd*(.12-nv));}`)
       .replace('#include <clearcoat_normal_fragment_begin>', 'vec3 clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.75));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=wet;')
@@ -132,7 +145,7 @@ function skinMat(T, uni, {attr = '', shape, vary = '', paint, fh = '', side}) {
       .replace('#include <aomap_fragment>', `float lum=dot(reflectedLight.directDiffuse,vec3(.4)); reflectedLight.directDiffuse*=mix(vec3(1.4,.9,.78),vec3(1.),smoothstep(0.,.3,lum))*mix(.45,1.,ao);
         reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*ao+col*col*vec3(.2,.085,.06)*ao; reflectedLight.indirectSpecular*=ao; reflectedLight.directSpecular*=ao; clearcoatSpecularIndirect*=ao; clearcoatSpecularDirect*=mix(.3,1.,ao);`);
   };
-  m.customProgramCacheKey = () => 'ihopala' + shape.length + '_' + paint.length;
+  m.customProgramCacheKey = () => 'ihopala' + shape.length + '_' + paint.length + (m.defines.HOLES || '');
   const d = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:side ?? T.FrontSide});
   d.onBeforeCompile = s => {Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vs)
     .replace('#include <begin_vertex>', 'vec3 transformed=position,_n=normal;shape(transformed,_n);').replace('#include <project_vertex>', project).replace('#include <worldpos_vertex>', world);};
@@ -149,12 +162,12 @@ function buf(T, spec) {
 const V = {sub:(a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add:(a, b, k = 1) => [a[0] + b[0]*k, a[1] + b[1]*k, a[2] + b[2]*k], dot:(a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
   cross:(a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]], nor:a => {const l = Math.hypot(...a) || 1; return a.map(v => v/l);}};
 
-export function skinBlock(T, {small = false} = {}) {
+export function skinBlock(T, {small = false, fresh = false} = {}) {
   const group = new T.Group(), R = rng(42), trash = [], q = small ? .5 : 1; group.name = 'ihopala';
   const [tA, tB] = bake(T, small ? 256 : 512); trash.push(tA, tB);
-  const P = {age:0, hair:1, orvaskesi:1, hilse:0, tulehdus:0, tukos:0, kasvain:0, syvyys:.3, rakkula:0, paukama:0};
-  const NAME = {age:'uAge', hair:'uHair', orvaskesi:'uEpi', hilse:'uFlake', tulehdus:'uInf', tukos:'uAcne', kasvain:'uTum', syvyys:'uDeep', rakkula:'uBlis', paukama:'uWheal'};
-  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}}, goal = {...P}, colGoal = uni.uCol.value.clone();
+  const P = {age:0, hair:1, orvaskesi:1, hilse:0, tulehdus:0, tukos:0, kasvain:0, syvyys:.3, rakkula:0, paukama:0, rajahdys:0};
+  const NAME = {age:'uAge', hair:'uHair', orvaskesi:'uEpi', hilse:'uFlake', tulehdus:'uInf', tukos:'uAcne', kasvain:'uTum', syvyys:'uDeep', rakkula:'uBlis', paukama:'uWheal', rajahdys:'uEx'};
+  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}, uSt:{value:IDS.map(() => 1)}, uLv:{value:IDS.map(i => i[1])}, uSel:{value:0}}, goal = {...P}, colGoal = uni.uCol.value.clone();
   for (const k in P) uni[NAME[k]] = {value:P[k]};
 
   /* ---- layout ---- */
@@ -164,11 +177,14 @@ export function skinBlock(T, {small = false} = {}) {
   const PORE = -.28;                                                  // a of the sweat pore
   const open = [...FOL.map(f => {const p = wall(f.a, TOP, 0); return new T.Vector3(p[0], p[2], .13);}), ...INNER.map(p => new T.Vector3(p[0], p[1], .1)), new T.Vector3(PORE, Z, .05), new T.Vector3(1.4, .35, .05)];
   uni.uO.value = open;
-  const obst = [], shade = [];                                        // keep-out circles for fat, contact shadow splats
+  const shade = [];                                                   // contact shadow splats
+  /* Everything that takes room is kept as a chain of spheres [x, y, z, r, id, front]. 'front' marks a body cut open at the face, which is empty in front of its cut. */
+  const solid = [], CELL = .3, cells3 = new Map(), key3 = (x, y, z) => (x + 50)*10000 + (y + 50)*100 + z + 50, take = (c, r, id, tag, front) => {const o = {c, r, id, tag, front}, k = key3(...c.map(v => Math.floor(v/CELL))); solid.push(o); cells3.has(k) ? cells3.get(k).push(o) : cells3.set(k, [o]);};
+  const near3 = (c, R, f) => {const lo = c.map(v => Math.floor((v - R)/CELL)), hi = c.map(v => Math.floor((v + R)/CELL)); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (const o of cells3.get(key3(x, y, z)) || []) f(o);};
   const papillae = []; for (let a = -X + .1; a < X + 2*Z - .1; a += .004) if (Math.cos(phase(a)) < Math.cos(phase(a - .004)) && Math.cos(phase(a)) <= Math.cos(phase(a + .004))) papillae.push(a);
 
   /* ---- tubes: vessels, nerves, muscle, sweat gland (one mesh) ---- */
-  const tb = buf(T, {position:3, normal:3, aC:3, aT:3, aI:4});        // aI: kind, length, angle 0..1 (2+rho on end discs), radius
+  let cur = 0, TAG = 0; const tb = buf(T, {position:3, normal:3, aC:3, aT:3, aI:4, aId:1});        // aI: kind, length, angle 0..1 (2+rho on end discs), radius
   function tube(pts, r, kind, {n = 0, m = 8, caps = false, raw = false} = {}) {
     const cv = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...(raw ? p : wall(...p)))), false, 'centripetal'), len = cv.getLength();
     n = Math.max(4, Math.round((n || len*9)*(small ? .6 : 1))); m = small ? Math.max(5, m*.7 | 0) : m; cv.arcLengthDivisions = n*6; cv.updateArcLengths();
@@ -179,65 +195,108 @@ export function skinBlock(T, {small = false} = {}) {
       const sl = (rf(Math.min(1, t + .01)) - rf(Math.max(0, t - .01)))/(.02*len);
       if (c[1] > BOT + .1 && kind != 6 && !raw) shade.push([c, rr]);
       for (let j = 0; j <= m; j++) {
-        const f = j/m*2*Math.PI, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = tb.add({position:V.add(c, e, rr), normal:V.nor(V.add(e, d, -sl)), aC:c, aT:d, aI:[kind, kind == 6 ? t : t*len, j/m, rr]});
+        const f = j/m*2*Math.PI, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = tb.add({position:V.add(c, e, rr), normal:V.nor(V.add(e, d, -sl)), aC:c, aT:d, aI:[kind, kind == 6 ? t : t*len, j/m, rr], aId:[cur]});
         if (i && j) tb.tri(k - m - 2, k - m - 1, k - 1, k - m - 1, k, k - 1);
       }
       if (i == 0) first = [c, d.map(k => -k), rr, u, v]; if (i == n) last = [c, d, rr, u, v];
     }
-    if (caps) for (const [c, d, rr, a, b] of caps === 1 ? [first] : [first, last]) {
-      const o = tb.add({position:c, normal:d, aC:c, aT:a, aI:[kind, 0, 2, rr]});
-      for (let j = 0; j <= m; j++) {const f = j/m*2*Math.PI, k = tb.add({position:V.add(V.add(c, a, rr*Math.cos(f)), b, rr*Math.sin(f)), normal:d, aC:c, aT:a, aI:[kind, 0, 3, rr]}); if (j) d === last[1] ? tb.tri(o, k - 1, k) : tb.tri(o, k, k - 1);}
+    if (caps) for (const [c, d, rr, a, b] of caps === 1 ? [first] : caps === 2 ? [last] : [first, last]) {
+      const o = tb.add({position:c, normal:d, aC:c, aT:a, aI:[kind, 0, 2, rr], aId:[cur]});
+      for (let j = 0; j <= m; j++) {const f = j/m*2*Math.PI, k = tb.add({position:V.add(V.add(c, a, rr*Math.cos(f)), b, rr*Math.sin(f)), normal:d, aC:c, aT:a, aI:[kind, 0, 3, rr], aId:[cur]}); if (j) d === last[1] ? tb.tri(o, k - 1, k) : tb.tri(o, k, k - 1);}
     }
   }
+  /* Finding the ways takes over a second, so they are kept ready in ihopala-reitit.js, in the order they are asked for: number of points, then x, y, z in 1/4000 mm.
+     When anything in this layout is changed: node testit/iho.mjs --reitit */
+  const ready = fresh ? null : ways(), made = [], path = () => {if (!ready) return null; const n = ready[ready.at++], L = []; for (let i = 0; i < n; i++) L.push([ready[ready.at++]/4000, ready[ready.at++]/4000, ready[ready.at++]/4000]); return L;}, keep = L => {made.push(L.length, ...L.flat().map(v => Math.round(v*4000)));};
+  /* A tube finds its own way past what is already there: its middle is pushed out of the others and smoothed, its ends stay. 'lean' turns it in front (1) of what it meets; 'over' takes it across cut follicles and their hairs; 'deep' is as far in as its middle may go: nothing sinks into the cut face; an end inside another tube narrows, so that its rim does not show; 'join': tubes it starts from or ends in. */
+  const outward = c => {const x = sstep(2.7, 2.95, c[0]), z = sstep(1.1, 1.3, c[2]); return V.nor([x, 0, z || (x ? 0 : 1)]);};
+  function route(name, pts, r, kind, {lean = 1, join = [], gap = .014, deep = 0, over = false, wide = false, step = .03, ...o} = {}) {
+    const cv = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...(o.raw ? p : wall(...p)))), false, 'centripetal'), n0 = Math.max(6, Math.round(cv.getLength()/step)), rf = typeof r === 'function' ? r : () => r, done = path(), Q = done || Array.from({length:n0 + 1}, (_, i) => cv.getPointAt(i/n0).toArray()), n = Q.length - 1, tag = ++TAG, id = ID[name];
+    const free = (o, i) => o.tag === tag || join.includes(o.tag) && Math.min(i, n - i)*step < (rf(i/n) + o.r)*2.2; const last = done ? 0 : 90;
+    let by = [];
+    for (let k = 0; k < last; k++) {
+      if (k % 12 == 0) by = Q.map((c, i) => {const L = []; if (i && i < n) near3(c, .55, o => {const x = c[0] - o.c[0], y = c[1] - o.c[1], z = c[2] - o.c[2], m = rf(i/n) + o.r + .13; if (x*x + y*y + z*z < m*m && !free(o, i)) L.push(o);}); return L;}); // neighbours, looked up again now and then
+      let hit = 0; const M = [];
+      for (let i = 1; i < n; i++) {if (!by[i].length) continue; const c = Q[i], ri = rf(i/n), m = [0, 0, 0]; let w = 0, u = null;
+        for (const o of by[i]) {const x = c[0] - o.c[0], y = c[1] - o.c[1], z = c[2] - o.c[2], s = ri + o.r + gap, l2 = x*x + y*y + z*z; if (l2 >= s*s) continue; const l = Math.sqrt(l2) || 1e-6, need = s - l; u ||= outward(c); const h = x*u[0] + z*u[2]; if (o.front && h > ri + gap + (over ? .06 : 0)) continue; if (o.front && over) {const e = ri + gap + .06 - h; w = Math.max(w, e); m[0] += u[0]*e; m[2] += u[2]*e; continue;}
+          const g = (o.front ? 0 : lean)*1.1, ex = x/l + u[0]*g, ey = y/l, ez = z/l + u[2]*g, e = need/(Math.hypot(ex, ey, ez) || 1); w = Math.max(w, need); m[0] += ex*e; m[1] += ey*e; m[2] += ez*e;}
+        if (w) M.push([i, m, w]);
+      }
+      for (const [i, m, w] of M) {hit = 1; Q[i] = V.add(Q[i], V.nor(m), Math.min(w, .05)*Math.min(1, Math.min(i, n - i)/3)*1.05);}
+      if (!hit && k > 3) break; const S = Q.map(c => c.slice()), a = k > last - 12 ? .06 : .3; for (let i = 1; i < n; i++) for (let q = 0; q < 3; q++) Q[i][q] = mix(S[i][q], (S[i-1][q] + S[i+1][q])/2, a);
+      if (!o.raw) for (let i = 1; i < n; i++) {const u = outward(Q[i]), w = Math.max(Q[i][0] - X, Q[i][2] - Z); if (w < deep) Q[i] = V.add(Q[i], u, deep - w);}
+    }
+    if (!o.raw && kind != 6) Q.forEach((c, i) => {if (i % 2 && c[1] > BOT + .1) shade.push([c, rf(i/n)]);}); if (!done) keep(Q); Q.forEach((c, i) => take(c, rf(i/n), id, tag)); cur = id; const len = n*step, end = join.length ? o.caps ? [0, o.caps === 1] : [!wide, 1] : [0, 0]; tube(Q, t => rf(t)*Math.min(end[0] ? mix(.3, 1, clamp(t*len/.04)) : 1, end[1] ? mix(.3, 1, clamp((1 - t)*len/.04)) : 1), kind, {...o, raw:true}); return {tag, Q, at:(a, y = null) => {const p = wall(a, y ?? 0, 0); return Q.reduce((b, c) => {const d = Math.hypot(c[0] - p[0], c[2] - p[2], y == null ? 0 : c[1] - y); return d < b[0] ? [d, c] : b;}, [1e9])[1];}};
+  }
+  const flat = c => c[0] > X - .001 && c[2] < Z ? [X + Z - c[2], c[1], c[0] - X] : [c[0], c[1], c[2] - Z]; // back to a, y, w
   const ART = 0, VEN = 1, NER = 2, MUS = 3, COIL = 4, DUCT = 5, CAP = 6, MEI = 7;
   const END = X + 2*Z, side = a => a > X - .12 && a < X + .12 ? .05 : 0;
-  // horizontal plexuses follow the front and right faces, diving in and out of the cut
-  const run = (y, amp, f, ph, w0, from = -X - .02, to = END + .02) => {const o = []; for (let a = from; a <= to + .001; a += (to - from)/90) o.push([a, y + amp*Math.sin(a*f + ph) + amp*.6*Math.sin(a*f*2.3 + ph), w0 + (w0 > .012 ? .04 : .018)*Math.sin(a*f*1.7 + ph) + side(a) - FOL.reduce((s, l) => s + (y < .6 ? .24 : .11)*Math.exp(-(((a - mix(l.b, l.a, clamp((y - l.y)/(TOP - l.y))))/.105)**4)), 0)]); return o;};
-  const at = (y, amp, f, ph) => a => y + amp*Math.sin(a*f + ph) + amp*.6*Math.sin(a*f*2.3 + ph);
-  const dA = [.2, .07, 1.7, .4], dV = [.04, .07, 1.5, 1.6], sA = [1.3, .035, 2.6, 0], sV = [1.19, .035, 2.4, 1.2];
-  tube(run(...dA, .02), .058, ART, {n:150, m:10, caps:true}); tube(run(...dV, .03), .074, VEN, {n:150, m:10, caps:true});
-  tube(run(...sA, .012), .026, ART, {n:170, m:7, caps:true}); tube(run(...sV, .01), .033, VEN, {n:170, m:7, caps:true});
-  // ascending pairs between the plexuses
-  for (const a of [-2.6, -.85, 1.25, 2.72, 3.75, 5.6]) for (const [k, D, S, r, o] of [[ART, dA, sA, .032, 0], [VEN, dV, sV, .04, .13]]) {
-    const b = a + o, y0 = at(...D)(b), y1 = at(...S)(b + .12), s = R()*.12 - .06;
-    tube([[b, y0, .02], [b - .05 + s, mix(y0, y1, .3), .025], [b + .07, mix(y0, y1, .6), .0], [b + .02 - s, mix(y0, y1, .82), .02], [b + .12, y1, .0]], t => mix(r, r*.7, t), k, {n:28, m:8});
-  }
-  // capillary loops: one hairpin per dermal papilla
-  papillae.forEach((a, i) => {
-    if (Math.abs(a - X) < .1) return; const h = 1.71 + .04*Math.sin(i*2.4), s = .037, ya = at(...sA)(a - .08), yv = at(...sV)(a + .1);
-    tube([[a - .09, ya, .005], [a - s, 1.45, .012], [a - s*1.15, h - .1, .016], [a - s*.8, h - .025, .018], [a, h, .02], [a + s*.8, h - .025, .018], [a + s*1.15, h - .1, .014], [a + s*.8, 1.42, .012], [a + .09, yv, .005]], t => .0125 + .003*t, CAP, {n:34, m:6});
-  });
-  // neurovascular bundle from the subcutis
-  tube([[.52, BOT, -.02], [.6, -1.5, .06], [.44, -.95, .05], [.56, -.4, .07], [.45, at(...dA)(.45) - .03, .03]], t => .07 - .03*t**5, ART, {n:34, m:12, caps:1});
-  tube([[.8, BOT, -.04], [.8, -1.55, .05], [.68, -1, .04], [.78, -.5, .06], [.73, at(...dV)(.73) + .01, .02]], t => .085 - .035*t**5, VEN, {n:34, m:12, caps:1});
-  const trunk = [[1.05, BOT, -.02], [1.0, -1.62, .06], [.93, -1.1, .07], [1.0, -.5, .12], [.99, .1, .15], [.95, .4, .08], [.86, .6, .03], [.6, 1.0, .02], [.45, 1.25, .02]];
-  tube(trunk, t => .07*(1 - .62*t), NER, {n:60, m:10, caps:true});
-  tube([[.97, -1.35, .07], [1.14, -1.4, .1], [1.3, -1.36, .1]], .036, NER, {n:12});
-  // Meissner corpuscle in the papilla nearest to a = .35, other branches end freely between epidermal cells
+  /* the bodies the tubes have to go round come first: cut follicles, corpuscle, glands, hair muscles */
+  const folLen = f => Math.hypot(f.b - f.a, TOP - f.y), folAxis = f => t => [f.a + (f.b - f.a)*(t*.75 + .25*t*t), TOP - (TOP - f.y + .2)*t, .04*sstep(.04, .2, t) + .004];
+  const folR = f => (t, L) => {const e = folLen(f) + .2 - L; let r = .098 + .02*sstep(.5, 1, t) + .27*Math.exp(-((L/.2)**1.5)) + .03*Math.exp(-(((L - 1.5)/.13)**2)); // funnel, bulge
+    r = mix(r, .2, sstep(.62, .3, e)); return Math.max(.004, f.r*(e < .2 ? .2*Math.sqrt(Math.max(0, 1 - (1 - e/.2)**2)) : r));};
+  const folAt = (f, y) => {let lo = 0, hi = 1; const ax = folAxis(f); for (let i = 0; i < 20; i++) {const m = (lo + hi)/2; ax(m)[1] > y ? lo = m : hi = m;} return ax(lo)[0];};
+  const PC = [1.62, -1.3], PL = .43, pacAxis = t => [PC[0] + (t - .5)*2*PL, PC[1] + (t - .5)*.3, .1], pacR = t => .005 + .255*Math.sqrt(Math.max(0, 1 - (2*clamp(t) - 1)**2))*(1 + .12*t);
+  const chain = (ax, rf, id, n) => {const tag = ++TAG; let L = 0, was = null; for (let i = 0; i <= n; i++) {const p = ax(i/n); if (was) L += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; if (p[1] < TOP - .02) take(wall(...p), rf(i/n, L), id, tag, true);} return tag;};
+  const fT = FOL.map(f => chain(folAxis(f), folR(f), ID.karvatuppi, 90)), pT = chain(pacAxis, pacR, ID.pacini, 24);
+  const gi = [], G = (a, y, w, r, kind, sq = [1, 1, 1], fol = 0) => gi.push({p:wall(a, y, w), r, kind, sq, fol, a});
+  // sebaceous glands lie in the corner between the follicle and its muscle, against the follicle they open into
+  const acini = (f, y, s, dir, n, fol) => {const x = folAt(f, y) + dir*(.1*f.r + .13*s), tag = ++TAG; for (let i = 0; i < n; i++) {const q = i*2.4, d = Math.sqrt(i/n)*.17*s, a = x + dir*d*Math.cos(q)*.95, b = y + d*Math.sin(q)*1.2, w = .015 + .04*(1 - i/n), r = (.105 - .03*i/n)*s; G(a, b, w, r, 1, [1, 1.1, .85], fol); take(wall(a, b, w), r*1.36, ID.talirauhanen, tag); shade.push([wall(a, b, 0), .1]);} return [x, y];};
+  const seb = acini(FOL[0], .93, .74, -1, 10, 0); acini(FOL[0], .95, .66, 1, 7, 0); acini(FOL[1], .93, .74, -1, 8, 1); acini(FOL[2], .93, .74, -1, 10, 0); acini(FOL[2], .95, .62, 1, 6, 0);
+  // arrector pili: smooth muscle on the obtuse side, from the bulge to the papillary dermis, below the gland
+  const muscle = (f, b, z) => {const y = .47, a = folAt(f, y) - .1*f.r; for (let k = 0; k < 4; k++) {const o = (k - 1.5)*.036; route('karvankohottajalihas', [[a + .02, y + o, .02], [mix(a, b, .3), mix(y, z, .24) + o*1.5, .045 - Math.abs(o)*.3], [mix(a, b, .7), mix(y, z, .66) + o*1.4, .035], [b - o*1.6, z + .05 - o*2, .015]], t => .004 + .04*Math.sin(Math.PI*mix(.1, .995, t))**.6, MUS, {n:20, m:8, join:[...fT, ...mT]}); mT.push(TAG);}}, mT = [];
+  muscle(FOL[0], -2.8, 1.34); muscle(FOL[2], 3.5, 1.34);
+
+  // eccrine gland: one long tangled tube at the dermis/fat border; its turns push each other apart until none runs through another
+  const cc = wall(-.4, -.55, .07), RC = .043, coil = [], NC = 170;
+  for (let i = 0; i <= NC; i++) {const t = .12 + i/NC*6.05; coil.push([cc[0] + .37*Math.sin(5*t + .4)*(.72 + .28*Math.cos(3*t)), cc[1] + .32*Math.sin(7*t + 1.2 + .4*Math.sin(t))*(.75 + .25*Math.sin(2*t)), cc[2] + .19*Math.sin(8*t + .6)]);}
+  coil[0] = [cc[0] + .12, cc[1] + .42, cc[2] + .08]; const known = path(); if (known) coil.splice(0, coil.length, ...known); else for (let k = 0; k < 220; k++) {const P = coil.map(c => c.slice()); let far = 0; for (let i = 1; i <= NC; i++) {for (let j = 0; j <= NC; j++) if (Math.abs(i - j) > 4) {const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], dz = P[i][2] - P[j][2], l2 = dx*dx + dy*dy + dz*dz; if (l2 < .0121) {const l = Math.sqrt(l2) || 1e-5, m = (.11 - l)*.5/l; coil[i][0] += dx*m; coil[i][1] += dy*m; coil[i][2] += dz*m; far = 1;}}}
+    if (!far && k > 20) break; const S = coil.map(c => c.slice()), a = k > 180 ? .04 : .22; for (let i = 1; i < NC; i++) for (let q = 0; q < 3; q++) coil[i][q] = mix(S[i][q], (S[i-1][q] + S[i+1][q])/2, a); for (const c of coil) c[2] = clamp(c[2], Z - .2, Z + .34);}
+  if (!known) keep(coil); cur = ID.hikirauhanen; const cT = ++TAG; tube(coil, RC, COIL, {n:small ? 420 : 340, m:8, raw:true, caps:2}); coil.forEach(c => take(c, RC, ID.hikirauhanen, cT));
+  // horizontal plexuses follow the front and right faces side by side and pass in front of the cut follicles and their hairs, so that they are never broken
+  const run = (name, y, amp, f, ph, w0, r, kind, o) => {const p = []; for (let i = 0; i <= 120; i++) {const a = mix(-X - .02, END + .02, i/120); const b = y + amp*Math.sin(a*f + ph) + amp*.6*Math.sin(a*f*2.3 + ph), up = FOL.reduce((m, g) => Math.max(m, Math.exp(-(((a - folAt(g, b))/.27)**4))), 0); p.push([a, b, mix(w0 + side(a), .125 + r, up)]);} return route(name, p, r, kind, {caps:true, over:true, ...o});};
+  const dA = run('valtimo', .22, .06, 1.7, .4, .03, .058, ART, {n:240, m:10}), dV = run('laskimo', .055, .06, 1.7, .4, .03, .072, VEN, {n:240, m:10}), sA = run('pintapunos', 1.3, .032, 2.5, 0, .02, .026, ART, {n:260, m:7}), sV = run('pintapunos', 1.2, .032, 2.5, 0, .02, .032, VEN, {n:260, m:7});
+  const nose = V.add(coil[0], V.nor(V.sub(coil[0], coil[2])), .07), duct = [flat(coil[0]), flat(nose), [-.35, .06, .17], [-.29, .35, .05], [-.32, .7, .035], [-.24, 1.05, .03], [-.31, 1.35, .025], [PORE + .03, 1.6, .02]], screw = [];
+  const dT = route('hikitiehyt', duct, t => .025 + .005*(1 - t) + (RC - .029)*sstep(.16, 0, t), DUCT, {n:90, m:8, join:[cT], wide:true}); for (let i = 0; i < 20; i++) screw.push([PORE + .032*Math.sin(i*1.25 + 1.4), 1.6 + i*.0195, .012 + .022*Math.cos(i*1.25 + 1.4)]);
+  screw[0] = flat(dT.Q[dT.Q.length-1]); route('hikihuokonen', screw, .023, DUCT, {n:60, m:8, join:[dT.tag], step:.015});
+
+  const inFol = (a, y, d) => FOL.some(f => Math.abs(folAt(f, y) - a) < d);
+  // the vessels and the nerve that come up from the subcutis
+  const on = (R, a, y) => flat(R.at(a, y));
+  const bA = route('valtimo', [[.42, BOT, .03], [.5, -1.5, .06], [.36, -.95, .05], [.45, -.4, .06], on(dA, .42)], t => .07 - .03*t**5, ART, {n:44, m:12, caps:1, join:[dA.tag]});
+  const bV = route('laskimo', [[.72, BOT, .03], [.74, -1.55, .05], [.62, -1, .04], [.72, -.5, .05], on(dV, .7)], t => .082 - .035*t**5, VEN, {n:44, m:12, caps:1, join:[dV.tag]});
+  const trunk = route('hermo', [[1.02, BOT, .03], [1.0, -1.62, .06], [.95, -1.1, .07], [1.02, -.5, .1], [1.0, .1, .17], [.96, .45, .08], [.86, .7, .04], [.62, 1.05, .05], [.47, 1.25, .08], [.42, 1.36, .05]], t => .068*(1 - .72*t), NER, {n:80, m:10, caps:true, lean:1});
+  const pn = route('hermo', [on(trunk, .98, -1.35), [1.1, -1.42, .1], [PC[0] - PL + .02, PC[1] - .145, .1]], t => .034 - .006*t, NER, {n:12, join:[trunk.tag, pT]});
+  // side nerve of the right face, and thin branches to the follicles
+  const nR = route('hermo', [[3.3, BOT, .03], [3.36, -1.4, .05], [3.3, -.7, .05], [3.34, -.1, .12], [3.4, .35, .06], [3.75, .42, .035], [4.15, .5, .03], [folAt(FOL[2], .42) - .1, .42, .03]], t => .046*(1 - .6*t), NER, {n:70, m:8, caps:true, lean:1, join:[fT[2]]});
+  const nL = route('hermo', [on(trunk, .98, .3), [.3, .5, .05], [-.4, .68, .04], [-.9, .66, .03], [folAt(FOL[0], .5) + .1, .5, .03]], t => .026*(1 - .5*t), NER, {n:44, lean:1, join:[trunk.tag, fT[0]]});
+  const nC = route('hermo', [on(nR, 3.36, .1), [3.1, .3, .05], [2.86, .5, .04], [2.78, .78, .03]], t => .022*(1 - .3*t), NER, {n:20, m:6, caps:true, lean:1, join:[nR.tag]});
+  // Meissner corpuscle in the papilla nearest to a = .35; the other branches end freely between epidermal cells
   const near = x => papillae.reduce((b, a) => Math.abs(a - x) < Math.abs(b - x) ? a : b), mA = near(.36);
-  tube([[.45, 1.25, .02], [mA + .06, 1.36, .03], [mA, 1.46, .03]], .016, NER, {n:10, m:6});
-  tube([[mA, 1.45, .035], [mA, 1.55, .035], [mA + .005, 1.73, .035]], t => .064*Math.sqrt(Math.max(.02, Math.sin(Math.PI*clamp(t, .02, .98)))), MEI, {n:22, m:12});
-  for (const [f, y, ends] of [[.6, 1.0, [.1, .72, 1.2]], [.93, .35, [1.45]], [-.9, .85, [-1.25, -.62]], [2.8, .7, [2.6]], [4.2, .75, [3.4, 3.95, 5.35, 5.8]]]) for (const e of ends) {
-    const p = near(e) + .17, m1 = mix(f, p, .5); if (Math.abs(p - ACNE) < .25 || Math.abs(p - 4.55) < .25) continue;
-    tube([[f, y, .015], [m1, mix(y, 1.2, .55), .03], [p - .02, 1.42, .02], [p + .02, 1.62, .012], [p - .03, 1.75, .01], [p + .01, 1.85, .008]], t => .017*(1 - .72*t), NER, {n:22, m:6});
+  cur = ID.meissner; const mei = [[mA, 1.45, .035], [mA, 1.55, .035], [mA + .005, 1.73, .035]], meiR = t => .064*Math.sqrt(Math.max(.004, Math.sin(Math.PI*clamp(t, .001, .999)))), mTag = ++TAG; tube(mei, meiR, MEI, {n:22, m:12}); for (let i = 0; i <= 12; i++) take(wall(mA + .0025*i/12, 1.45 + .28*i/12, .035), meiR(i/12), ID.meissner, mTag);
+  route('hermo', [on(trunk, .45, 1.3), [mA + .05, 1.4, .05], [mA, 1.47, .035]], .015, NER, {n:10, m:6, lean:1, join:[trunk.tag, mTag]});
+  const endAt = near(.72) + .17; for (const [from, x, y, ends] of [[trunk, .7, .98, [.1, .72, 1.2]], [trunk, .97, .42, [1.45]], [nL, -.9, .66, [-1.25, -.62]], [nC, 2.8, .75, [2.6]], [nR, 4.1, .5, [3.4, 3.95]], [nR, 3.45, .4, [3.2]]]) for (const e of ends) {
+    const p = near(e) + .17, y0 = from.at(x, y), f = flat(y0), m1 = mix(f[0], p, .5); if (inFol(p, 1.7, .22)) continue;
+    route('hermopaate', [f, [m1, mix(f[1], 1.1, .5), .05], [p - .03, 1.12, .07], [p - .02, 1.42, .06], [p + .02, 1.62, .02], [p - .03, 1.75, .01], [p + .01, 1.85, .008]], t => .0122*(1 - .6*t), NER, {n:30, m:6, lean:1, join:[from.tag]});
   }
-  tube([[.98, .1, .05], [.3, .42, .03], [-.4, .62, .02], [-.9, .85, .015], [-1.3, .7, .02]], t => .03*(1 - .5*t), NER, {n:30});
-  tube([[3.35, .1, -.06], [3.42, .3, .02], [3.8, .52, .03], [4.2, .75, .015], [4.42, .64, -.02]], .024, NER, {n:22, m:7}); tube([[2.86, .1, -.06], [2.84, .35, .02], [2.8, .7, .015]], .02, NER, {n:10, m:6});
-  // eccrine gland: tangled secretory coil at the dermis/fat border, straight duct, corkscrew through the epidermis
-  const coil = [], cc = wall(-.36, -.22, .06);
-  for (let i = 0; i <= 150; i++) {const t = i/150*6.2832; coil.push([cc[0] + .37*Math.sin(5*t + .4)*(.72 + .28*Math.cos(3*t)), cc[1] + .29*Math.sin(7*t + 1.2 + .4*Math.sin(t))*(.75 + .25*Math.sin(2*t)), cc[2] + .17*Math.sin(8*t + 2.1)]);}
-  tube(coil, .056, COIL, {n:small ? 300 : 280, m:8, raw:true}); obst.push([-.36, -.22, .4]);
-  const duct = [[-.28, -.12, .16], [-.12, .06, .12], [-.2, .35, .05], [-.32, .7, .035], [-.24, 1.05, .03], [-.31, 1.35, .025], [PORE, 1.6, .02]];
-  for (let i = 1; i < 20; i++) duct.push([PORE + .032*Math.sin(i*1.25), 1.6 + i*.0195, .012 + .022*Math.cos(i*1.25)]);
-  tube(duct, t => .031 - .008*t, DUCT, {n:110, m:8});
-  for (let k = 0; k < 4; k++) {const o = []; for (let i = 0; i < 9; i++) {const f = k*1.6 + i*.55, b = 1.02 + .06*Math.sin(i*2 + k); o.push([cc[0] + .4*b*Math.sin(f), cc[1] + .32*b*Math.cos(f*1.3 + k), cc[2] + .12 + .08*Math.cos(f*2)]);} tube(o, .012, k & 1 ? VEN : ART, {n:36, m:5, raw:true});}
-  // arrector pili: smooth muscle on the obtuse side, from the bulge to the papillary dermis
-  const muscle = (a, y, b, z) => {for (let k = 0; k < 4; k++) {const o = (k - 1.5)*.036; tube([[a + o*.4, y + o, .02], [mix(a, b, .3), mix(y, z, .28) + o*1.5, .045 - Math.abs(o)*.3], [mix(a, b, .7), mix(y, z, .72) + o*1.4, .035], [b - o*2.4, z + .05 - o*2, .01]], t => .012 + .034*Math.sin(Math.PI*clamp(t, .03, .97))**.6, MUS, {n:20, m:8});}};
-  muscle(-1.66, .72, -2.66, 1.46); muscle(4.72, .78, 3.62, 1.44);
-  // feeding vessels of the follicle bulbs
-  for (const f of FOL) {const x = f.b, y = f.y - .24*f.r; tube([[x + .5, at(...dA)(x + .5), .02], [x + .42, y + .5, -.02], [x + .16, y - .06, .03], [x + .01, y + .04, .05], [x, y + .12, .06]], .017, ART, {n:26, m:6}); tube([[x, y + .12, .06], [x - .02, y + .02, .06], [x - .2, y - .02, .03], [x - .38, y + .5, -.02], [x - .42, at(...dV)(x - .42), .02]], .021, VEN, {n:26, m:6});}
+  // ascending pairs between the plexuses
+  for (const a of [-2.9, -.95, 1.2, 2.55, 3.28, 5.6]) for (const [k, name, D, S, r, o] of [[ART, 'valtimo', dA, sA, .03, 0], [VEN, 'laskimo', dV, sV, .037, .15]]) {
+    const b = a + o, s = .05*Math.sin(a*7), p = on(D, b), q = on(S, b + .1), w = .03; route(name, [p, [b - .04 + s, mix(p[1], q[1], .3), w], [b + .06, mix(p[1], q[1], .6), w], [b + .02 - s, mix(p[1], q[1], .82), w], q], t => mix(r, r*.72, t), k, {n:34, m:8, join:[D.tag, S.tag]});
+  }
+  // capillary loops: one hairpin per dermal papilla, except where a follicle, the duct or the Meissner corpuscle takes the room
+  papillae.forEach((a, i) => {
+    if (Math.abs(a - X) < .1 || a === mA || Math.abs(a - PORE) < .09 || inFol(a, 1.6, .24)) return; const h = 1.71 + .04*Math.sin(i*2.4), s = .037, p = on(sA, a - .08), v = on(sV, a + .1);
+    route('hiussuonet', [p, [a - s, 1.45, .012], [a - s*1.15, h - .1, .016], [a - s*.8, h - .025, .018], [a, h, .02], [a + s*.8, h - .025, .018], [a + s*1.15, h - .1, .014], [a + s*.9, 1.45, .012], v], t => .0125 + .003*t, CAP, {n:40, m:6, step:.02, join:[sA.tag, sV.tag], gap:.004});
+  });
+  // a fine net laid over the sweat gland: each vessel rests on the turns of the coil, is fed by the deep vessels and ends in a venule
+  const lay = (a, y, r) => {const c = wall(a, y, 0); let z = -9; for (const e of coil) {const m = RC + r + .012, d2 = (c[0] - e[0])**2 + (c[1] - e[1])**2; if (d2 < m*m) z = Math.max(z, e[2] - Z + Math.sqrt(m*m - d2));} return z > -.5 ? [a, y, z] : null;};
+  const net = (k, from, f, to, r) => {const p = [from]; for (let i = 0; i <= 26; i++) {const [x, y] = f(i/26), c = lay(cc[0] + x, cc[1] + y, .012); if (c) p.push(c);} p.push(to); return route('hiussuonet', p, r, k, {n:90, m:5, step:.022, gap:.006, join:[bA.tag, bV.tag, dA.tag, dV.tag, ...nets]});}, nets = [];
+  {const wave = (y0, h, w, p) => t => [mix(.34, -.34, t), y0 + h*Math.sin(t*w + p)*Math.sqrt(1 - .8*(2*t - 1)**2)], v1 = net(VEN, on(bV, .7, -.5), wave(.04, .2, 9, .4), on(dV, -.86), .0125); nets.push(v1.tag);
+    const v2 = net(VEN, on(bV, .7, -.72), wave(-.1, .15, 11, 2.2), on(v1, cc[0] - .33, cc[1] + .04), .0105); nets.push(v2.tag); nets.push(net(ART, on(bA, .4, -.42), wave(.1, .16, 10, 3.4), on(v1, cc[0] - .22, cc[1] + .06), t => .0115 - .003*t).tag); net(ART, on(bA, .4, -.66), wave(-.05, .2, 8, 5), on(v2, cc[0] - .2, cc[1] - .1), t => .0115 - .003*t);}
+  // feeding vessels of the follicles: down beside the root and into the papilla at the bottom of the bulb
+  FOL.forEach((f, i) => {const x = f.b, y = f.y - .2; for (const [k, name, D, d, r] of [[ART, 'valtimo', dA, -1, .017], [VEN, 'laskimo', dV, 1, .02]]) {const e = f.a > X && d > 0 ? .38 : .5; route(name, [on(D, x + d*e), [x + d*e*.9, mix(y, .1, .6), .02], [x + d*.36, y + .2, .03], [x + d*.2, y - .08, .04], [x + d*.06, y - .085, .04], [x + d*.02, y + .075, .035]], r, k, {n:44, m:6, join:[D.tag, fT[i]]});}});
   const [mTube, dTube] = skinMat(T, uni, {
-    attr:'attribute vec3 aC,aT;attribute vec4 aI;', vary:'varying vec4 vI;varying vec3 vT;',
+    mid:'aC', attr:'attribute vec3 aC,aT;attribute vec4 aI;', vary:'varying vec4 vI;varying vec3 vT;',
     shape:`float k=aI.x,s=1.; vec3 c=aC; float cut=1.-smoothstep(0.,.08,blis(c.xz))*smoothstep(1.64,1.72,c.y);
       if(k<1.5)s=1.+uInf*.6; else if(k>5.5&&k<6.5){s=1.+uInf*.75; c.y=mix(c.y,min(c.y,1.38+(c.y-1.38)*.25),uAge*.85);} else if(k>2.5&&k<3.5)s=1.-.3*uAge; else if(k>6.5)s=1.-.45*uAge; else if(k>3.5&&k<4.5)s=1.-.18*uAge;
       if(k>1.5&&k<5.5)s*=cut; p=c+(p-c)*s; p.x+=push(c); p.y+=lift(c); vI=aI; vT=aT;`,
@@ -263,38 +322,36 @@ export function skinBlock(T, {small = false} = {}) {
       float o=max(abs(vP.x)-${X}.,abs(vP.z)-${Z}); ao=mix(.35,1.,smoothstep(-.09,.03,o));`});
 
   /* ---- sectioned bodies: follicles and the Pacinian corpuscle. Back half is a shell, the front is a flat cut painted in the shader ---- */
-  const sb = buf(T, {position:3, normal:3, aC:3, aU:4, aB:4});        // aU: u (-1..1, 2 on the shell), length, radius, kind ; aB: pivot + weight
-  function section(axis, rf, n, kind, pivot = [0, 0, 0], tb0 = 9) {
+  const sb = buf(T, {position:3, normal:3, aC:3, aU:4, aB:4, aId:1});        // aU: u (-1..1, 2 on the shell), length, radius, kind ; aB: pivot + weight
+  function section(axis, rf, n, kind, pivot = [0, 0, 0], tb0 = 9, id = ID.pacini, low = 99) { // low: length from which the bulb begins
     const m = small ? 7 : 11, k2 = small ? 8 : 12; let L = 0, prev = null; n = Math.round(n*(small ? .6 : 1));
     for (let part = 0; part < 2; part++) {
-      L = 0; prev = null; const cols = part ? m : k2;
+      L = 0; prev = null; let base = null; const cols = part ? m : k2;
       for (let i = 0; i <= n; i++) {
         const t = i/n, [a, y, w] = axis(t), [a1, y1] = axis(t + .004), l = Math.hypot(a1 - a, y1 - y), s = [(y1 - y)/l*-1, (a1 - a)/l]; // in-plane normal, points to +a when going down
         if (prev) L += Math.hypot(a - prev[0], y - prev[1]); prev = [a, y]; const r = rf(t, L), c = wall(a, y, w), nn = V.sub(wall(a, y, w + 1), c);
-        if (part && y < TOP - .3 && i % 2 == 0) {shade.push([c, r*1.05]); if (y < .3) obst.push([a, y, r]);}
-        for (let j = 0; j <= cols; j++) {
+        if (part && y < TOP - .3 && i % 2 == 0) shade.push([c, r*1.05]);
+        const bulb = L > low, twice = bulb && base === null && id !== ID.pacini; if (twice) base = i; // the first ring of the bulb is laid twice: each half can be hidden alone
+        for (let z = twice ? 0 : 1; z < 2; z++) for (let j = 0; j <= cols; j++) {
           let pos, nor, u; const j1 = j/cols;
           if (!part) {u = j1*2 - 1; pos = wall(a + s[0]*u*r, y + s[1]*u*r, w); nor = nn;}
           else {const f = j1*Math.PI, e = V.sub(wall(a + s[0], y + s[1], w), c); u = 2; pos = V.add(V.add(c, e, r*Math.cos(f)), nn, -r*Math.sin(f)); nor = V.nor(V.add(e.map(v => v*Math.cos(f)), nn, -Math.sin(f)));}
-          const k = sb.add({position:pos, normal:nor, aC:c, aU:[u, L, r, kind], aB:[...pivot, t > tb0 ? 1 : 0]});
-          if (i && j) sb.tri(k - cols - 2, k - 1, k - cols - 1, k - cols - 1, k - 1, k);
+          const k = sb.add({position:pos, normal:nor, aC:c, aU:[u, L, r, kind], aB:[...pivot, t > tb0 ? 1 : 0], aId:[id === ID.pacini ? id : bulb && z ? ID.karvasipuli : id]});
+          if (i && j && !(twice && z)) sb.tri(k - cols - 2, k - 1, k - cols - 1, k - cols - 1, k - 1, k);
         }
       }
     }
   }
-  const hb = buf(T, {position:3, normal:3, aC:3, aB:4, aH:3});         // hairs; aH: random, along, radius
-  function hairTube(cv, r, below, rnd, n, m, O, B) {                   // cv(t) -> xyz, 'below' = t where it leaves the skin
+  const hb = buf(T, {position:3, normal:3, aC:3, aB:4, aH:3, aId:1});         // hairs; aH: random, along, radius
+  const hairs = []; function hairTube(cv, r, below, rnd, n, m, O, B) {                   // cv(t) -> xyz, 'below' = t where it leaves the skin
     let u = null; for (let i = 0; i <= n; i++) {
       const t = i/n, c = cv(t), d = V.nor(V.sub(cv(t + .01), c)); if (!u) u = V.nor(V.cross(d, [0, 0, 1])); u = V.nor(V.add(u, d, -V.dot(u, d))); const v = V.cross(d, u), rr = r*(t > below ? Math.max(.06, 1 - ((t - below)/(1 - below))**2.2) : 1);
-      const pv = t > below ? [...O, 2] : B && c[1] < B[1] ? [...B, 1] : [...O, 0];
-      for (let j = 0; j <= m; j++) {const f = j/m*6.2832, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = hb.add({position:V.add(c, e, rr), normal:e, aC:c, aB:pv, aH:[rnd, t, r]}); if (i && j) hb.tri(k - m - 2, k - m - 1, k - 1, k - m - 1, k, k - 1);}
+      if (r > .02) hairs.push({c, r:rr, id:ID.karva, o:t > below ? O : null}); const pv = t > below ? [...O, 2] : B && c[1] < B[1] ? [...B, 1] : [...O, 0];
+      for (let j = 0; j <= m; j++) {const f = j/m*6.2832, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = hb.add({position:V.add(c, e, rr), normal:e, aC:c, aB:pv, aH:[rnd, t, r], aId:[ID.karva]}); if (i && j) hb.tri(k - m - 2, k - m - 1, k - 1, k - m - 1, k, k - 1);}
     }
   }
   FOL.forEach((f, i) => {
-    const len = Math.hypot(f.b - f.a, TOP - f.y), bend = t => [f.a + (f.b - f.a)*(t*.75 + .25*t*t), TOP - (TOP - f.y + .2)*t, .04*sstep(.04, .2, t) + .004];
-    const rf = (t, L) => {const e = len + .2 - L; let r = .098 + .02*sstep(.5, 1, t) + .27*Math.exp(-((L/.2)**1.5)) + .03*Math.exp(-(((L - 1.32)/.13)**2)); // funnel, bulge
-      r = mix(r, .2, sstep(.62, .3, e)); return Math.max(.004, f.r*(e < .2 ? .2*Math.sqrt(Math.max(0, 1 - (1 - e/.2)**2)) : r));};
-    const B = bend(.42); section(bend, rf, 84, i == 1 ? 1 : 0, wall(...B), .42);
+    const bend = folAxis(f), B = bend(.42); section(bend, folR(f), 84, i == 1 ? 1 : 0, wall(...B), .42, ID.karvatuppi, folLen(f) - .28);
     // hair shaft: grows from the bulb, leaves the pore leaning over
     const O = wall(f.a, TOP, .045), tO = .56, H = [1.65, 1.25, 1.5][i];
     hairTube(t => {if (t < tO) {const [a, y, w] = bend((1 - t/tO)*.9); return wall(a, y, w + .012);} const s = (t - tO)/(1 - tO); return [O[0] + (i == 2 ? .12*s : (i ? -.22 : -.24)*s - .62*s*s), O[1] + H*(s - .22*s*s), O[2] + (i == 2 ? .15 : .1)*s + .22*s*s*(i == 1 ? 1 : .4)];}, .04*f.r, tO, i*.33 + .02, small ? 40 : 64, small ? 7 : 10, O, wall(...B));
@@ -302,9 +359,9 @@ export function skinBlock(T, {small = false} = {}) {
   INNER.forEach(([x, z], i) => {const O = [x, TOP, z]; hairTube(t => {const s = (t - .1)/.9; return [x - .25*s - (.5 + .15*i)*s*s, TOP + (1.75 - i*.15)*(s - .2*s*s), z + .25*s*(i - .6) + .2*s*s];}, .037, .1, .2 + i*.31, small ? 18 : 30, small ? 6 : 9, O);});
   for (let i = 0; i < 26; i++) {const x = R()*5.6 - 2.8, z = R()*2.9 - 1.45, an = 2.6 + R()*1.1, h = .16 + R()*.2, O = [x, TOP - .03, z]; hairTube(t => [x + Math.cos(an)*h*(t + .4*t*t), TOP - .03 + h*(1.1*t - .45*t*t), z + Math.sin(an)*h*t*.8], .0075, .02, .9 + R()*.1, 7, 4, O);} // vellus
   // Pacinian corpuscle: onion of lamellae around one nerve ending
-  const pc = [1.62, -1.27], pl = .43; section(t => [pc[0] + (t - .5)*2*pl, pc[1] + (t - .5)*.3, .1], t => .005 + .255*Math.sqrt(Math.max(0, 1 - (2*clamp(t) - 1)**2))*(1 + .12*t), 40, 2);
+  section(pacAxis, pacR, 40, 2);
   const [mSec, dSec] = skinMat(T, uni, {
-    attr:'attribute vec3 aC;attribute vec4 aU,aB;', vary:'varying vec4 vU;varying vec3 vL;',
+    mid:'aC', attr:'attribute vec3 aC;attribute vec4 aU,aB;', vary:'varying vec4 vU;varying vec3 vL;',
     shape:`vec3 c=aC,q=p-c; float mi=1.-uHair,s=1.;
       if(aU.w<1.5){s=mix(1.,.52,mi*smoothstep(.35,.9,aU.y)); s*=1.-.12*uAge; if(aB.w>.5)c=aB.xyz+(c-aB.xyz)*(1.-.62*mi);}
       if(aU.w>.5&&aU.w<1.5){float g=(aU.y-.62)/.4; s*=1.+uAcne*2.5*exp(-g*g)+uAcne*.25*exp(-aU.y*aU.y*9.);}
@@ -341,7 +398,7 @@ export function skinBlock(T, {small = false} = {}) {
       }`.replaceAll('uBulb(k)', '(k>.5?' + (Math.hypot(FOL[1].b - FOL[1].a, TOP - FOL[1].y) + .02).toFixed(3) + ':(vP.x>2.99?' + (Math.hypot(FOL[2].b - FOL[2].a, TOP - FOL[2].y) + .02).toFixed(3) + ':' + (Math.hypot(FOL[0].b - FOL[0].a, TOP - FOL[0].y) + .02).toFixed(3) + '))')});
 
   const [mHair, dHair] = skinMat(T, uni, {
-    attr:'attribute vec3 aC,aH;attribute vec4 aB;', vary:'varying vec3 vH;',
+    mid:'aH.x>.85?vec3(0.):aB.xyz', attr:'attribute vec3 aC,aH;attribute vec4 aB;', vary:'varying vec3 vH;',
     shape:`vec3 c=aC,q=p-c; float mi=1.-uHair, gone=aH.x>.85?.35*uAge:smoothstep(aH.x*.75,aH.x*.75+.3,mi*(1.+.001)+.45*uAge*(1.-aH.x*.3)-.3), s=mix(1.,.3,mi)*(1.-.35*uAge);
       if(aB.w>1.5)c=aB.xyz+(c-aB.xyz)*mix(1.,.1,clamp(max(gone,mi*.85),0.,1.)); else if(aB.w>.5)c=aB.xyz+(c-aB.xyz)*(1.-.62*mi);
       if(aH.x>.85)s=1.; p=c+q*s*(1.-.6*gone); p.y+=aB.w>1.5||aH.z<.01?baseH(aB.xz)+(aH.z<.01?blis(aB.xz):.095):lift(c); vH=aH;`,
@@ -350,33 +407,29 @@ export function skinBlock(T, {small = false} = {}) {
       float s=texture(uA,vec2(vP.y*2.5+vP.x,vH.x+atan(nrm.z,nrm.x)*.3)).r; nrm=normalize(nrm+vec3(0.,(s-.5)*.7,0.)); rough=.34; wet=.55;`});
 
   /* ---- fat lobules, sebaceous acini and tumour nodules: one instanced soft globule ---- */
-  const gi = [], G = (a, y, w, r, kind, sq = [1, 1, 1], fol = 0) => gi.push({p:wall(a, y, w), r, kind, sq, fol, a});
-  const acini = (x, y, s, dir, n, fol) => {for (let i = 0; i < n; i++) {const f = i*2.4, d = Math.sqrt(i/n)*.2*s; G(x + dir*d*Math.cos(f)*1.05, y + d*Math.sin(f)*1.25 - .05*s, .015 + .05*(1 - i/n), (.115 - .035*i/n)*s, 1, [1, 1.12, .85], fol); shade.push([wall(x + dir*d*Math.cos(f), y + d*Math.sin(f)*1.2, 0), .1]);}};
-  acini(-2.06, 1.08, 1.12, 1, 11, 0); acini(-1.4, 1.14, .8, 1, 7, 0); acini(1.68, 1.1, .95, 1, 9, 1); acini(4.3, 1.12, 1.05, 1, 10, 0); acini(4.95, 1.1, .7, 1, 6, 0);
   { // tumour nodules: aS.y (order) decides how deep the growth must be before the nodule appears
     for (let i = 0; i < 44; i++) {const t = i/44, d = t*1.62, sp = .62*Math.sqrt(Math.max(.06, 1 - (t*.96)**2)); G(LES + (R()*2 - 1)*sp, TOP - .28 - d, -.035 - R()*.03, .12 + .08*R()*(1 - t*.4), 2, [1.1, 1, .8], t);}
   }
-  [[1.62, -1.27, .3], [1.3, -1.32, .24], [1.93, -1.2, .24]].forEach(o => obst.push(o)); for (let y = BOT; y < .2; y += .1) {obst.push([.53, y, .02], [.75, y, .03], [1.0, y, .03]);}
-  { // dart-throw packing over the unrolled hypodermis, large lobules first, gaps filled with small ones
-    const put = [], S = .42, grid = new Map(), key = (i, j) => i*1000 + j, sizes = [[.25, 1100], [.2, 1500], [.155, 2400], [.115, small ? 0 : 3600]];
+  { // dart-throw packing over the unrolled hypodermis, large lobules first, gaps filled with small ones. A lobule gets smaller until it touches nothing but other fat.
+    const put = [], S = .42, grid = new Map(), key = (i, j) => i*1000 + j, sizes = [[.25, 1100], [.2, 1500], [.155, 2400], [.115, small ? 900 : 3600], [.085, small ? 0 : 4200]];
+    const clear = (a, y, w, r) => {const c = wall(a, y, w); let m = r; near3(c, r + .3, o => {m = Math.min(m, Math.hypot(c[0] - o.c[0], c[1] - o.c[1], c[2] - o.c[2]) - o.r - .008);}); return m;}, fits = (a, y, w, r, k, min) => {for (; r > min; r *= .93) if (clear(a, y, w(r), r*k) >= r*k) return r; return 0;};
     for (const [r0, tries] of sizes) for (let k = 0; k < tries; k++) {
-      const r = r0*(.88 + R()*.24), a = -X + R()*PERI; if (a > END && r0 < .18) continue; const y = BOT + .06 + R()*(2.12 - .02), gi0 = Math.floor(a/S), gj = Math.floor((y + 3)/S); let ok = y + r*.55 < .2 + .05*Math.sin(a*3.1) + .04*Math.sin(a*7.3 + 1);
-      for (const [oa, oy, or] of obst) if (ok && Math.hypot(a - oa, y - oy) < r*.8 + or) ok = false;
+      let r = r0*(.88 + R()*.24); const a = -X + R()*PERI; if (a > END && r0 < .18) continue; const y = BOT + .06 + R()*(2.12 - .02), gi0 = Math.floor(a/S), gj = Math.floor((y + 3)/S); let ok = y + r*.55 < .2 + .05*Math.sin(a*3.1) + .04*Math.sin(a*7.3 + 1);
       for (let i = -1; ok && i < 2; i++) for (let j = -1; ok && j < 2; j++) for (const p of grid.get(key(gi0 + i, gj + j)) || []) if (Math.hypot(p[0] - a, p[1] - y) < (p[2] + r)*.87) {ok = false; break;}
-      if (!ok) continue; const kk = key(gi0, gj); grid.has(kk) || grid.set(kk, []); grid.get(kk).push([a, y, r]); put.push([a, y, r]);
+      if (!ok) continue; r = fits(a, y, r => .05 - r*.88, r, 1.34, Math.max(.07, r*.62)); if (!r) continue; const kk = key(gi0, gj); grid.has(kk) || grid.set(kk, []); grid.get(kk).push([a, y, r]); put.push([a, y, r]);
     }
     const back = []; for (let k = 0; k < 900; k++) {const a = -X + R()*PERI, y = BOT + .1 + R()*1.95; if (!back.some(p => Math.hypot(p[0] - a, p[1] - y) < .3)) back.push([a, y]);}
-    for (const [a, y] of back) G(a, y, -.36, .22, 3);
+    for (const [a, y] of back) {const r = fits(a, y, r => -.14 - r, .22, 1.16, .08); if (r) G(a, y, -.14 - r, r, 3);}
     for (const [a, y, r] of put) G(a, y, .05 - r*.88, r*1.1, 0, [1 + R()*.12, 1 + R()*.1 - .05, 1]);
   }
   const M = new T.Matrix4(), Q = new T.Quaternion(), globMesh = (list, detail) => {
-    const g = new T.IcosahedronGeometry(1, detail), o = new T.InstancedMesh(g, null, list.length), aS = new Float32Array(list.length*4);
-    list.forEach((e, i) => {const f = e.a > X && e.a < X + 2*Z || e.a > 3*X + 2*Z, r = e.r; o.setMatrixAt(i, M.compose(new T.Vector3(...e.p), Q, new T.Vector3(r*e.sq[f ? 2 : 0], r*e.sq[1], r*e.sq[f ? 0 : 2]))); aS.set([e.kind % 3, e.fol, R(), r], i*4);});
-    g.setAttribute('aS', new T.InstancedBufferAttribute(aS, 4)); return o;
+    const g = new T.IcosahedronGeometry(1, detail), o = new T.InstancedMesh(g, null, list.length), aS = new Float32Array(list.length*4), aI = new Float32Array(list.length);
+    list.forEach((e, i) => {const f = e.a > X && e.a < X + 2*Z || e.a > 3*X + 2*Z, r = e.r; o.setMatrixAt(i, M.compose(new T.Vector3(...e.p), Q, new T.Vector3(r*e.sq[f ? 2 : 0], r*e.sq[1], r*e.sq[f ? 0 : 2]))); aS.set([e.kind % 3, e.fol, R(), r], i*4); aI[i] = e.kind == 1 ? ID.talirauhanen : e.kind == 2 ? 0 : ID.ihonalaiskudos;});
+    g.setAttribute('aS', new T.InstancedBufferAttribute(aS, 4)); g.setAttribute('aId', new T.InstancedBufferAttribute(aI, 1)); return o;
   };
   const globs = globMesh(gi.filter(g => g.kind < 3), small ? 2 : 3), globs2 = globMesh(gi.filter(g => g.kind == 3), 1);
   const [mGlob, dGlob] = skinMat(T, uni, {
-    attr:'attribute vec4 aS;', vary:'varying vec4 vG;varying vec3 vO;',
+    mid:'instanceMatrix[3].xyz', attr:'attribute vec4 aS;', vary:'varying vec4 vG;varying vec3 vO;',
     shape:`vO=p; float s=1.; vec3 o=instanceMatrix[3].xyz,k=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
       float l=.09*sin(p.x*3.1+aS.z*40.)*sin(p.y*2.7+aS.z*17.)+.06*sin(p.z*4.+aS.z*9.+p.y*2.); p*=1.+l;
       if(aS.x<.5)s=1.-.13*uAge; else if(aS.x<1.5){s=1.+(aS.y>.5?.22*uAcne:0.)+.08*uAge; if(aS.y>.5)o.x-=.2*uAcne;}
@@ -398,9 +451,9 @@ export function skinBlock(T, {small = false} = {}) {
     const ac = i % 4 == 3, an = R()*6.283, rr = .46 + R()*.3, a = ac ? ACNE + .05 + Math.cos(an)*rr*1.05 : -X + .05 + R()*(END + X - .1), y = ac ? 1.38 + Math.sin(an)*rr*.95 : R() < .7 ? 1.62 - R()*R()*.62 : .1 + R()*.8;
     if (y < 1.72) ci.push([a, y, .004 + R()*.012, .021 + R()*.013, ac ? 1 : 0]);}
   const cg = new T.IcosahedronGeometry(1, 1), cells = new T.InstancedMesh(cg, null, ci.length), cS = new Float32Array(ci.length*2);
-  ci.forEach(([a, y, w, r, k], i) => {cells.setMatrixAt(i, M.compose(new T.Vector3(...wall(a, y, w)), Q, new T.Vector3(r, r*(.8 + R()*.3), r))); cS.set([k, R()], i*2);}); cg.setAttribute('aK', new T.InstancedBufferAttribute(cS, 2));
+  ci.forEach(([a, y, w, r, k], i) => {cells.setMatrixAt(i, M.compose(new T.Vector3(...wall(a, y, w)), Q, new T.Vector3(r, r*(.8 + R()*.3), r))); cS.set([k, R()], i*2);}); cg.setAttribute('aId', new T.InstancedBufferAttribute(new Float32Array(ci.length), 1)); cg.setAttribute('aK', new T.InstancedBufferAttribute(cS, 2));
   const [mCell, dCell] = skinMat(T, uni, {
-    attr:'attribute vec2 aK;', vary:'varying vec2 vK;varying vec3 vO;',
+    mid:'vec3(0.)', attr:'attribute vec2 aK;', vary:'varying vec2 vK;varying vec3 vO;',
     shape:`vO=p; vK=aK; float f=aK.x>.5?uAcne:max(uInf,uTum*.35); float s=smoothstep(aK.y*.8,aK.y*.8+.2,f); vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz; p=o+(instanceMatrix*vec4(p,0.)).xyz*s; p.y+=lift(o);`,
     paint:`float n=texture(uA,vO.xy*.4+vK.y).r; col=mix(${C('#4b3b86')},${C('#a79ad0')},n); if(vK.x>.5)col=mix(${C('#7a5a86')},${C('#e9ddc6')},n); nrm=normalize(nrm+(vec3(texture(uA,vO.xy*.6+vK.y).r,texture(uA,vO.yx*.6).r,.5)-.5)*1.2); rough=.4; wet=.8;`});
 
@@ -410,23 +463,24 @@ export function skinBlock(T, {small = false} = {}) {
       const a = 1 + (i - 1)*s + j, b = 1 + (i - 1)*s + (j + 1) % s; i == 1 ? fg.tri(0, b, a) : fg.tri(a - s, b - s, a, b - s, b, a);}}
   const flG = fg.make(), nF = small ? 150 : 280, flakes = new T.InstancedMesh(flG, null, nF), fS = new Float32Array(nF*4);
   for (let i = 0; i < nF; i++) {const r = .07 + R()*R()*.2, x = (R()*2 - 1)*(X - .1), z = (R()*2 - 1)*(Z - .06); flakes.setMatrixAt(i, M.compose(new T.Vector3(0, 0, 0), new T.Quaternion().setFromEuler(new T.Euler((R() - .5)*.55, R()*6.28, (R() - .5)*.55)), new T.Vector3(r, r*(.4 + R()*.6), r*(.6 + R()*.4)))); fS.set([x, z, R(), .015 + R()*.05], i*4);}
-  flG.setAttribute('aF', new T.InstancedBufferAttribute(fS, 4));
+  flG.setAttribute('aId', new T.InstancedBufferAttribute(new Float32Array(nF).fill(1), 1)); flG.setAttribute('aF', new T.InstancedBufferAttribute(fS, 4));
   const [mFlake, dFlake] = skinMat(T, uni, {side:T.DoubleSide,
-    attr:'attribute vec4 aF;', vary:'varying vec3 vO;',
+    mid:'vec3(0.)', attr:'attribute vec4 aF;', vary:'varying vec3 vO;',
     shape:`vO=vec3(p.xz,aF.z); float s=smoothstep(aF.z*.75,aF.z*.75+.25,uFlake); n=normalize((instanceMatrix*vec4(n,0.)).xyz); vec3 o=vec3(aF.x,${TOP}.+baseH(aF.xy)+blis(aF.xy)+aF.w,aF.y); p=o+(instanceMatrix*vec4(p,0.)).xyz*s-vec3(0.,(1.-s)*.1,0.);`,
     paint:`float n=texture(uA,vO.xy*.23+vO.z).r,l=texture(uA,vec2(vO.x*.1+vO.z,vO.y*.8)).r; float r=length(vO.xy); col=mix(${C('#cdb7a4')},${C('#fbf6ee')},n*.6+.5*l); col=mix(col,${C('#e3a58d')},smoothstep(.6,.0,r)*.45); nrm=normalize(nrm+vec3(l-.5,0.,n-.5)*.9); rough=.62; wet=.25; glow=col*.03;`});
 
   /* ---- the block itself: top grid, four cut faces, recessed hypodermis backing, underside ---- */
-  const bb = buf(T, {position:3, normal:3, aA:2}), NX = small ? 120 : 190, NZ = small ? 64 : 100;
-  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {const k = bb.add({position:[-X + 2*X*i/NX, TOP, -Z + 2*Z*j/NZ], normal:[0, 1, 0], aA:[0, 0]}); if (i && j) bb.tri(k - NX - 2, k - 1, k - NX - 1, k - NX - 1, k - 1, k);}
+  const bb = buf(T, {position:3, normal:3, aA:2, aId:1}), NX = small ? 120 : 190, NZ = small ? 64 : 100;
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {const k = bb.add({position:[-X + 2*X*i/NX, TOP, -Z + 2*Z*j/NZ], normal:[0, 1, 0], aA:[0, 0], aId:[0]}); if (i && j) bb.tri(k - NX - 2, k - 1, k - NX - 1, k - NX - 1, k - 1, k);}
+  for (let l = 2; l < 6; l++) {const nx = NX >> 1, nz = NZ >> 1; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {const k = bb.add({position:[-X + 2*X*i/nx, TOP, -Z + 2*Z*j/nz], normal:[0, 1, 0], aA:[0, l + 1], aId:[0]}); if (i && j) bb.tri(k - nx - 2, k - 1, k - nx - 1, k - nx - 1, k - 1, k);}} // tops of the deeper layers, drawn when the one above is hidden
   { // face rows: y, outward offset; the dermis ends in a wavy lip that rolls inwards over the fat
     const rows = [2, 1.8, 1.5, 1.2, .9, .6, .35, 0, -.02, -.12, -1, -2], seg = [[-X, NX], [X, NZ], [X + 2*Z, NX/2 | 0], [3*X + 2*Z, NZ/2 | 0]], len = [2*X, 2*Z, 2*X, 2*Z];
     seg.forEach(([a0, n], f) => rows.forEach((y, j) => {for (let i = 0; i <= n; i++) {
       const s = i/n, a = a0 + len[f]*clamp(s, 1e-5, 1 - 1e-5), lip = .13 + .05*Math.sin(a*3.1) + .04*Math.sin(a*7.3 + 1), yy = j > 6 && j < 10 ? y + lip : y, inn = j < 8 ? 0 : j == 8 ? -.05 : -.3;
       const p = wall(a, yy, 0), n0 = V.sub(wall(a, yy, 1), p), e = clamp(1 - Math.min(s, 1 - s)*len[f]/.3); // keep recessed corners closed
       const pp = V.add(p, n0, inn); if (inn < -.1 && e > 0) {const t = f % 2 ? 2 : 0; pp[t] = clamp(pp[t], t ? -Z + .3 : -X + .3, t ? Z - .3 : X - .3);}
-      const k = bb.add({position:pp, normal:j == 8 ? V.nor(V.add(n0, [0, -1, 0])) : n0, aA:[a, 1]}); if (i && j) bb.tri(k - n - 2, k - 1, k - n - 1, k - n - 1, k - 1, k);}}));
-    const o = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => bb.add({position:[x*(X - .02), BOT + .005, z*(Z - .02)], normal:[0, -1, 0], aA:[0, 2]})); bb.tri(o[0], o[1], o[2], o[0], o[2], o[3]);
+      const k = bb.add({position:pp, normal:j == 8 ? V.nor(V.add(n0, [0, -1, 0])) : n0, aA:[a, 1], aId:[0]}); if (i && j) bb.tri(k - n - 2, k - 1, k - n - 1, k - n - 1, k - 1, k);}}));
+    const o = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => bb.add({position:[x*(X - .02), BOT + .005, z*(Z - .02)], normal:[0, -1, 0], aA:[0, 2], aId:[0]})); bb.tri(o[0], o[1], o[2], o[0], o[2], o[3]);
   }
   // contact shadows of everything that stands out of the cut, unrolled to a small texture (a, y)
   const AW = 512, AH = 96, ao = new Float32Array(AW*AH), aoD = new Uint8Array(AW*AH*4);
@@ -441,7 +495,10 @@ export function skinBlock(T, {small = false} = {}) {
     attr:'attribute vec2 aA;', vary:'varying vec2 vA;varying vec3 vS;',
     shape:`vA=aA; vec2 q=p.xz; float b=${TOP}.+baseH(q),bl=blis(q); vS=vec3(b+bl,b,bl);
       if(aA.y<.5){float e=.022; vec2 c=vec2(baseH(q+vec2(e,0.))+blis(q+vec2(e,0.)),baseH(q+vec2(0.,e))+blis(q+vec2(0.,e)))-(b+bl-${TOP}.); p.y=b+bl; n=normalize(vec3(-c.x,e,-c.y));}
-      else if(aA.y<1.5)p.y=p.y>1.99?b+bl:p.y+lift(p);`,
+      else if(aA.y<1.5)p.y=p.y>1.99?b+bl:p.y+lift(p);
+      else if(aA.y>2.5){int l=int(aA.y-.5); float d=l==2?${LAY[1]}:l==3?${LAY[2]}+.05:l==4?${LAY[3]}:${LAY[4]}; p.y-=d; p.y+=lift(p); vec2 g=l==3?.05*cos(vec2(q.x*18.2+1.1*sin(q.x*1.7+.5)+sin(q.y*3.),q.y*17.)):l==5?.04*cos(vec2(q.x*13.+sin(q.y*5.),q.y*12.+sin(q.x*4.))):vec2(0.);
+        p.y-=g.x+g.y; n=normalize(vec3(-g.y*3.,1.,-g.x*3.)); if(uSt[l]<.5||uSt[l-1]>.5)p=vec3(0.,-60.,0.);}
+      if(aA.y<.5&&uSt[1]<.5)p=vec3(0.,-60.,0.);`,
     fh:`uniform sampler2D uAO;
       float pore(vec2 p){vec2 q=p*.27+.3; return smoothstep(.13,.02,texture(uB,q).r)*step(.55,texture(uB,q).g);}
       float topB(vec2 p){float s=texture(uB,p*.5).a, f=texture(uA,p*1.9).g; return .95*s+.16*smoothstep(0.,.3,f)+.45*texture(uA,p*1.4).r-pore(p)*.6+uFlake*1.1*smoothstep(0.,.2,texture(uA,p*.4).g)*texture(uB,p*1.3).b;}
@@ -453,6 +510,7 @@ export function skinBlock(T, {small = false} = {}) {
       float tumF(float a,float d){float W=.72+.18*uDeep, D=.42+uDeep*1.32; vec2 q=vec2((a-${LES})/W,d/D); float n=texture(uA,vec2(a,d)*.42).r-.5,m=texture(uB,vec2(a,d)*.95).b-.5; return uTum*1.25-(dot(q,q)+(n*1.5+m*.7)*min(1.,uTum*1.5)+(1.-uTum)*.25)-step(uTum,.001);}`,
     paint:`vec3 red=${C('#c4301f')};
       if(vA.y<.5){ // ---- skin surface
+        sid=1.;
         vec2 p=vP.xz; float e=.01,h=topB(p),n=texture(uA,p*.31).r,m=texture(uB,p*.17).b,f=texture(uB,p*.5).a; nrm=bump(nrm,vec3(1.,0.,0.),vec3(0.,0.,1.),h,topB(p+vec2(e,0.)),topB(p+vec2(0.,e)),.4+.18*uAge+.3*uFlake);
         col=mix(${C('#d8987a')},${C('#efbfa2')},smoothstep(.2,.8,n*.6+m*.5)); col=mix(col,${C('#cf6f58')},smoothstep(.45,.8,texture(uB,p*.45+.2).b)*.45);
         col*=mix(vec3(.85,.74,.69),vec3(1.01),smoothstep(.1,1.,f)); col*=1.-.5*pore(p);
@@ -467,7 +525,11 @@ export function skinBlock(T, {small = false} = {}) {
         pg+=(1.-pe)*${C('#8a4a28')}*(.25+.9*n)*smoothstep(.45,.85,l); col=mix(col,pg,t*mix(.96,.8,pe)); rough=mix(rough,mix(.55,.3,pe),t); wet=mix(wet,mix(.12,.85,pe),t);
         float bz=smoothstep(.02,.3,vS.z); col=mix(col,mix(${C('#e5a372')},${C('#f8d9a4')},n),bz*.62); col=mix(col,red,uBlis*.45*exp(-pow((length((p-vec2(${LES}-.1,${Z}))*vec2(1.,1.12))-1.1)*4.,2.))); rough=mix(rough,.2,bz); wet=mix(wet,1.,bz); nrm=normalize(mix(nrm,normalize(vN),bz*.55));
         float sc=uFlake*smoothstep(.36,.6,n*.5+m*.55+.1*uFlake); col=mix(col,mix(${C('#cdb5a4')},${C('#fffaf2')},texture(uB,p*1.3).b*1.2),sc*.85); rough=mix(rough,.7,sc); wet*=1.-.8*sc; ao=.75+.25*smoothstep(0.,.5,f); glow=col*vec3(.03,.012,.008);
-      } else if(vA.y>1.5){col=${C('#b98a4c')}; ao=.5; }
+      } else if(vA.y>2.5){ // ---- top of a deeper layer
+        sid=floor(vA.y-.5); vec2 p=vP.xz; float e=.01,n=texture(uA,p*.35).r; vec3 a1,a2; float h,hx,hy;
+        if(sid<2.5){a1=${C('#c87462')};a2=${C('#eda68b')}; h=cellz(p);hx=cellz(p+vec2(e,0.));hy=cellz(p+vec2(0.,e));} else if(sid<4.5){a1=${C('#b9604f')};a2=${C('#f3bfa6')}; h=fib(p,.2);hx=fib(p+vec2(e,0.),.2);hy=fib(p+vec2(0.,e),.2);} else {a1=${C('#e79a1c')};a2=${C('#ffd65c')}; h=cellz(p*.8);hx=cellz(p*.8+vec2(e,0.));hy=cellz(p*.8+vec2(0.,e));}
+        col=mix(a1,a2,.6*h+.5*n); nrm=bump(nrm,vec3(1.,0.,0.),vec3(0.,0.,1.),h,hx,hy,.8); rough=.45; wet=.6; }
+      else if(vA.y>1.5){sid=5.; col=${C('#b98a4c')}; ao=.5; }
       else { // ---- cut faces: painted from the depth under the surface
         float a=vA.x,y=vP.y,d=vS.x-y,db=vS.y-y,aa=max(fwidth(d),.002); vec2 u=vec2(a,y),ep=epi(a); float bl=smoothstep(.01,.07,vS.z),roof=mix(ep.y,ep.x,bl);
         float wob=(texture(uA,u*2.1).r-.5)*.03; float E=smoothstep(roof+aa+wob,roof-aa+wob,d), fl=(1.-E)*bl*smoothstep(ep.y+aa,ep.y-aa,db);
@@ -488,6 +550,7 @@ export function skinBlock(T, {small = false} = {}) {
         // tumour nests
         float tf=a<3.6?tumF(a,db-.12):-1., tm=smoothstep(-.03,.09,tf)*(1.-hs), pe=smoothstep(.02,.3,dot(uCol,vec3(.33))); vec3 tc=mix(uCol*.6,uCol*1.5+${C('#7a3b2c')}*.12,cz*n*1.3)+(1.-pe)*${C('#8a4a28')}*.55*smoothstep(.42,.75,n*.6+cz*.25+.2*(1.-tf)); tc=mix(tc,mix(${C('#8d5a78')},${C('#f2cfcb')},cz),pe*.45); tc=mix(tc,mix(uCol*.4,${C('#6b3a62')},pe),smoothstep(.16,.02,tf)*.7); col=mix(col,tc,tm*.96); wet=mix(wet,1.,tm);
         float sh=texture(uAO,vec2((a+${X}.)/${PERI.toFixed(2)},y/2.1)).r*step(-.1,y)*(1.-E*.7)*(1.-fl); 
+        sid=hy>.5?5.:fl>.5?2.:E>.5?(hs>.5?1.:2.):dd<.42?3.:4.;
         // relief: bundles, cells and the step where the epidermis stands proud of the dermis
         float ee=.009; vec3 tx=abs(nrm.z)>.5?vec3(sign(nrm.z),0.,0.):vec3(0.,0.,-sign(nrm.x)); vec2 ux=vec2(ee,0.),uy=vec2(0.,ee);
         float ka=(1.-E)*(1.-fl),h=fib(fu,pap),hx=fib(fu+ux,pap),hy2=fib(fu+uy,pap); vec3 nd=bump(nrm,tx,vec3(0.,1.,0.),h,hx,hy2,mix(2.3,1.3,uAge));
@@ -504,11 +567,27 @@ export function skinBlock(T, {small = false} = {}) {
   gm.forEach((o, i) => {o.name = 'ihopala-' + ['lohko', 'putket', 'tupet', 'karvat', 'rasva', 'rasva-tausta', 'solut', 'hilse'][i]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; group.add(o); trash.push(o.geometry, o.material, o.customDepthMaterial);});
 
   /* ---- labels ---- */
-  const L = (id, n, a, y, w = .05) => ({id, n, anchor:new T.Vector3(...wall(a, y, w))}), pap = near(-.62);
-  const parts = [L('sarveiskerros', 'Sarveiskerros', .95, 1.98), L('orvaskesi', 'Orvaskesi', 1.3, 1.76), L('nystykerros', 'Verinahan nystykerros', pap, 1.55), L('verinahka', 'Verinahan verkkokerros', -.75, .5), L('ihonalaiskudos', 'Ihonalaiskudos (rasva)', -2.3, -1.1, .08),
-    L('karva', 'Karva', -2.12, 2.75, .12), L('karvatuppi', 'Karvatuppi', -1.5, .2, .08), L('karvasipuli', 'Karvasipuli', -1.28, -1.15, .08), L('talirauhanen', 'Talirauhanen', -2.08, 1.02, .12), L('karvankohottajalihas', 'Karvankohottajalihas', -2.35, 1.2, .08),
-    L('hikirauhanen', 'Hikirauhanen', -.4, -.25, .25), L('hikitiehyt', 'Hikirauhasen tiehyt', -.29, .85), L('hikihuokonen', 'Hikihuokonen', PORE, 1.99), L('valtimo', 'Syvä verisuonipunos: valtimo', -2.6, at(...dA)(-2.6), .08), L('laskimo', 'Syvä verisuonipunos: laskimo', 2.3, at(...dV)(2.3), .1),
-    L('pintapunos', 'Pinnallinen verisuonipunos', -1.1, 1.27), L('hiussuonet', 'Nystyn hiussuonisilmukka', near(1.05), 1.68), L('hermo', 'Ihohermo', .97, -.2, .12), L('meissner', 'Meissnerin keränen (kevyt kosketus)', mA, 1.6, .08), L('pacini', 'Pacinin keränen (värinä, paine)', pc[0], pc[1], .1), L('hermopaate', 'Vapaa hermopääte', near(.72) + .17, 1.75)];
+  const L = (id, n, a, y, w = .05) => ({id, n, anchor:new T.Vector3(...(Array.isArray(a) ? a : wall(a, y, w)))}), pap = near(-.62), midOf = (id, a, y) => solid.reduce((b, o) => {if (o.id !== ID[id]) return b; const p = flat(o.c), d = Math.hypot(p[0] - a, p[1] - y); return d < b[0] ? [d, V.add(o.c, outward(o.c), o.r)] : b;}, [1e9])[1];
+  const parts = [L('sarveiskerros', 'Sarveiskerros', .95, 1.98), L('orvaskesi', 'Orvaskesi', 1.3, 1.76), L('nystykerros', 'Verinahan nystykerros', pap, 1.55), L('verinahka', 'Verinahan verkkokerros', -.62, .6), L('ihonalaiskudos', 'Ihonalaiskudos (rasva)', -2.3, -1.1, .08),
+    L('karva', 'Karva', -2.12, 2.75, .12), L('karvatuppi', 'Karvatuppi', folAt(FOL[0], .2), .2, .08), L('karvasipuli', 'Karvasipuli', -1.28, -1.15, .08), L('talirauhanen', 'Talirauhanen', ...seb, .14), L('karvankohottajalihas', 'Karvankohottajalihas', midOf('karvankohottajalihas', -2.3, 1.05)),
+    L('hikirauhanen', 'Hikirauhanen', midOf('hikirauhanen', -.35, -.6)), L('hikitiehyt', 'Hikirauhasen tiehyt', midOf('hikitiehyt', -.3, .85)), L('hikihuokonen', 'Hikihuokonen', PORE, 1.97), L('valtimo', 'Syvä verisuonipunos: valtimo', midOf('valtimo', -2.6, .25)), L('laskimo', 'Syvä verisuonipunos: laskimo', midOf('laskimo', 2, .05)),
+    L('pintapunos', 'Pinnallinen verisuonipunos', midOf('pintapunos', -1, 1.3)), L('hiussuonet', 'Nystyn hiussuonisilmukka', midOf('hiussuonet', 1.05, 1.68)), L('hermo', 'Ihohermo', midOf('hermo', .97, -.4)), L('meissner', 'Meissnerin keränen (kevyt kosketus)', mA, 1.6, .08), L('pacini', 'Pacinin keränen (värinä, paine)', PC[0], PC[1], .1), L('hermopaate', 'Vapaa hermopääte', midOf('hermopaate', endAt, 1.75))];
+  for (const p of parts) p.rest = p.anchor.clone();
+
+
+  /* ---- picking: which structure a ray meets. ray: start and unit direction in millimetres of the block, tol: extra width per millimetre of distance, for thin tubes under a finger ---- */
+  const off = (id, c) => {const k = P.rajahdys*IDS[id][1]; return [k*sstep(2.55, 2.75, c[0]), 0, k*sstep(1, 1.15, c[2])];}, shows = id => uni.uSt.value[id] > .5, fat = gi.filter(g => g.kind == 0 || g.kind == 3).map(g => ({c:g.p, r:g.r*1.06, id:ID.ihonalaiskudos}));
+  function pick(o, d, tol = 0) {
+    let best = null, thin = null; const layer = deep => {for (let i = 4; i >= 0; i--) if (deep >= LAY[i]) return i + 1; return 1;};
+    const test = (c, r, id) => {if (!shows(id)) return; const v = V.sub(c, o), t = V.dot(v, d); if (t < 0) return; const m2 = V.dot(v, v) - t*t, w = r + tol*t; if (m2 > w*w) return; if (m2 < r*r) {const h = t - Math.sqrt(r*r - m2); if (!best || h < best.t) best = {t:h, id};} else {const m = Math.sqrt(m2) - r; if (!thin || m < thin.m) thin = {t:t - r, id, m};}};
+    for (const s of solid) test(V.add(s.c, off(s.id, s.c)), s.r, s.id === ID.karvatuppi && flat(s.c)[1] < FOL.find(f => Math.abs(f.b - flat(s.c)[0]) < .4)?.y + .08 ? ID.karvasipuli : s.id); for (const s of hairs) if (P.hair > .3 || !s.o) test(V.add(s.c, off(s.id, s.o || s.c)), s.r, s.id); for (const s of fat) test(s.c, s.r, s.id);
+    // the block: the top of the first layer shown, and the sides
+    let top = 1; while (top < 6 && !shows(top)) top++; if (top < 6) {const yT = TOP - LAY[top-1], hit = (t, id) => {if (t > 0 && shows(id) && (!best || t < best.t)) best = {t, id};}; if (d[1] < 0) {const t = (yT - o[1])/d[1], x = o[0] + d[0]*t, z = o[2] + d[2]*t; if (Math.abs(x) < X && Math.abs(z) < Z) hit(t, top);}
+      for (const [k, h, q, g] of [[0, X, 2, Z], [2, Z, 0, X]]) for (const e of [-1, 1]) if (d[k]*e < 0) {const t = (e*h - o[k])/d[k], y = o[1] + d[1]*t; if (y < yT && y > BOT && Math.abs(o[q] + d[q]*t) < g) hit(t, layer(TOP - y));}}
+    return thin && (!best || best.id < 6 && thin.t < best.t + .12) ? IDS[thin.id][0] : best ? IDS[best.id][0] : null;
+  }
+  // which structures are drawn, and the one that is lit. Without a list everything is drawn.
+  function view({only = null, hidden = [], sel = ''} = {}) {IDS.forEach(([n], i) => {uni.uSt.value[i] = !i || (only ? only.includes(n) : !hidden.includes(n)) ? 1 : 0;}); uni.uSel.value = ID[sel] || 0; for (const p of parts) p.hidden = !shows(ID[p.id]); api.chosen = sel; const whole = gm[0].castShadow = [1, 2, 3, 4, 5].every(shows); if (whole === !!mBody.defines.HOLES) {if (whole) delete mBody.defines.HOLES; else mBody.defines.HOLES = 1; mBody.needsUpdate = true;}}
 
   /* ---- state ---- */
   const col = new T.Color();
@@ -518,8 +597,9 @@ export function skinBlock(T, {small = false} = {}) {
     const e = dt > 0 ? 1 - Math.exp(-dt*5) : 1; let move = false;
     for (const k in P) {const d = goal[k] - P[k]; if (Math.abs(d) < 5e-4) P[k] = goal[k]; else {P[k] += d*e; move ||= P[k] !== goal[k];} uni[NAME[k]].value = P[k];}
     const c = uni.uCol.value; c.lerp(colGoal, e); if (Math.abs(c.r - colGoal.r) + Math.abs(c.g - colGoal.g) + Math.abs(c.b - colGoal.b) > .003) move = true; else c.copy(colGoal);
+    for (const p of parts) p.anchor.fromArray(V.add(p.rest.toArray(), off(ID[p.id], p.rest.toArray())));
     cells.visible = P.tulehdus > .01 || P.tukos > .01 || P.kasvain > .01; flakes.visible = P.hilse > .01; return move;
   }
   set();
-  return {group, parts, set, dispose() {group.removeFromParent(); [globs, globs2, cells, flakes].forEach(m => m.dispose()); trash.forEach(o => o.dispose());}};
+  const api = {group, parts, set, pick, view, made, dispose() {group.removeFromParent(); [globs, globs2, cells, flakes].forEach(m => m.dispose()); trash.forEach(o => o.dispose());}}; return api;
 }
