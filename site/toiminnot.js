@@ -85,7 +85,7 @@ export async function start(A) {
   let room = null; function sweep(c) {
     const b = new T.Box3(), v = new T.Vector3(), v2 = new T.Vector3(), B = P.filter(p => p.s === 'bone' && p.m), N = 16, r0 = body.root, long = at === 'back' || c.id === 'maastaveto', S = []; let o = [0, 0], p0 = null;
     const put = (p, r) => {v.set(...zup([p[0] + o[0], p[1] + o[1], p[2]])).multiplyScalar(.01); for (const k of r ? [-r, r] : [0]) for (const m of r ? [-r, r] : [0]) {S.push(v.x, v.y + k, v.z + m); b.expandByPoint(v2.set(v.x, v.y + k, v.z + m));}};
-    for (const w of [c, ...(c.noForce ? [] : faults?.[c.id] || []).map(v => wrong(c, v))]) for (let i = 0; i < N; i++) {const s = frameAt(w, i/(N-1)*(c.f-1)); body.root = s.root; const G = body.fk(s.q), pv = M.pt(G[0], [0,-60,930]); p0 ||= pv; if (c.free) o = [p0[0] - pv[0], p0[1] - pv[1]];
+    for (const w of [c, ...(faults?.[c.id] || []).map(v => wrong(c, v))]) for (let i = 0; i < N; i++) {const s = frameAt(w, i/(N-1)*(c.f-1)); body.root = s.root; const G = body.fk(s.q), pv = M.pt(G[0], [0,-60,930]); p0 ||= pv; if (c.free) o = [p0[0] - pv[0], p0[1] - pv[1]];
       for (const p of B) for (let k = 0; k < 8; k++) put(M.pt(G[p.dom], [(k&1 ? p.rbox.max.x : p.rbox.min.x)*100, -(k&2 ? p.rbox.max.z : p.rbox.min.z)*100, (k&4 ? p.rbox.max.y : p.rbox.min.y)*100]), 0);
       const L = M.pt(G[body.ix.handL], body.palm.L), R = M.pt(G[body.ix.handR], body.palm.R); if (!c.vesi) {put(L, 1.3); put(R, 1.3);} if (c.pyora && !i) for (const p of cyc.points()) put(p, 0);
       if (long) {const [by, bz] = OTE[faced].back.bar, m = at === 'back' ? M.pt(G[body.ix.chest], [0, by, bz]) : L.map((x, k) => (x + R[k])/2), a = at === 'back' ? M.pt(G[body.ix.chest], [100, by, bz]).map((x, k) => x - m[k]) : L.map((x, k) => x - R[k]), l = Math.hypot(...a); for (const e of [-1, 1]) {put(m.map((x, k) => x + a[k]/l*e*1060), .2); put(m.map((x, k) => x + a[k]/l*e*790), 2.25);}}}
@@ -338,19 +338,19 @@ export async function start(A) {
   }
   const DIRS = {pyoraily:[1,.1,.42]};
   // where a fault is seen best: knees from the front, the trunk from the side, turned enough that the discs do not cover it
-  const seen = (c, v) => v.id === 'pihti' ? [.1,.06,1] : v.id === 'matala' ? [.75,.08,1] : at === 'back' || c.id === 'maastaveto' ? [1,.07,.6] : [1,.07,.28];
+  const seen = (c, v) => v.nako ? v.nako : v.id === 'pihti' ? [.1,.06,1] : v.id === 'matala' ? [.75,.08,1] : at === 'back' || c.id === 'maastaveto' ? [1,.07,.6] : [1,.07,.28];
   const worst = c => {const v = c.virhe, m = v.k.length; let b = -1, f = 0; for (let i = 0; i < c.f; i++) {let s = 0; for (let k = 0; k < m; k++) s += Math.abs(v.q[i*m+k]); if (s > b) {b = s; f = i;}} return f;}; // the phase where the technique is furthest off
   /* technique faults: the correct movement plus measured-size differences, data/virheet.json */
   let plain = null, lastF = null; // lastF: the fault last looked at, so that Back returns to it
   function faultBox(c) {
-    const V = faults?.[c.id]; if (!V || c.noForce) return []; const d = el('div', 'emg tek'), b = el('div'); b.id = 'tek';
+    const V = faults?.[c.id]; if (!V) return []; const d = el('div', 'emg tek'), b = el('div'); b.id = 'tek';
     d.append(el('h3', '', 'Tekniikka'), chips([['', 'Oikea'], ...V.map(v => [v.id, v.n])], '', k => setFault(c, V.find(v => v.id === k), b)), b); return [d];
   }
   const wrong = (c, v) => v.clip ||= faulty(c, {...v, pohja:Object.fromEntries(v.k.map(k => [k, body.rest[k]/D*10]))});
   function setFault(c, v, b) {
     if (clip && plain === c) swap = {q:{...body.q}, root:[...body.root], at:performance.now()}; // the change of technique is blended over 0.25 s
-    lastF = v ? [c.id, v.id] : null;    clip = v ? wrong(c, v) : c; if (v) for (const k of ['fps0', 'vesi', 'maassa', 'noForce', 'free']) clip[k] = c[k]; F.pins = null; U.uSev.value = v ? 1 : 0; b.replaceChildren(); $('runn').textContent = v ? `${c.n}: ${low(v.n)}` : c.n; if (v) {
-      const m = el('div'); m.id = 'vs'; b.append(el('p', '', v.t), el('h4', '', 'Mallin laskema muutos'), m); if (v.malli) b.append(el('p', 'k', v.malli)); b.append(el('h4', '', 'Mitattu tutkimuksessa')); if (v.mitattu.length) {const u = el('ul'); for (const x of v.mitattu) {const li = el('li', '', x.t); li.append(el('i', '', x.n)); u.append(li);} b.append(u);} else b.append(el('p', '', 'Mittausta ei löytynyt.')); b.append(el('h4', '', 'Näytön vahvuus'), el('p', '', v.naytto)); if (v.src.length) b.append(srcs(v.src));}
+    lastF = v ? [c.id, v.id] : null;    clip = v ? wrong(c, v) : c; if (v) for (const k of ['fps0', 'vesi', 'maassa', 'noForce', 'free']) clip[k] = c[k]; if (v?.tahti) clip.fps0 *= v.tahti; F.pins = null; U.uSev.value = v ? 1 : 0; b.replaceChildren(); $('runn').textContent = v ? `${c.n}: ${low(v.n)}` : c.n; if (v) {
+      const m = el('div'); m.id = 'vs'; b.append(el('p', '', v.t)); if (c.noForce) b.append(el('p', 'k', 'Lihasten kuormitusta ei lasketa tälle liikkeelle, joten vertailu näyttää vain asennon.')); else b.append(el('h4', '', 'Mallin laskema muutos'), m); if (v.malli) b.append(el('p', 'k', v.malli)); b.append(el('h4', '', 'Mitattu tutkimuksessa')); if (v.mitattu.length) {const u = el('ul'); for (const x of v.mitattu) {const li = el('li', '', x.t); li.append(el('i', '', x.n)); u.append(li);} b.append(u);} else b.append(el('p', '', 'Mittausta ei löytynyt.')); b.append(el('h4', '', 'Näytön vahvuus'), el('p', '', v.naytto)); if (v.src.length) b.append(srcs(v.src));}
     if (v) {t = (F.playing ? Math.max(0, worst(clip) - 12) : worst(clip))/clip.fps0; $('scrub').value = t*clip.fps0/clip.f; pct($('scrub'));}
     anew(); poseClip(true); versus(); if (v) A.frame([room || sweep(c)], seen(c, v)); A.wake(1);
   }

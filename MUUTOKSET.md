@@ -2,6 +2,17 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.12.0, 27.12.2026
+
+**Uutta**
+- Kasvot ja kaula: korvasylkirauhanen, kasvojen valtimot ja laskimot, kasvojen, kielen, nielun ja leukojen hermot, palleahermo ja viisaudenhampaat.
+- Uinnin yhdeksän väärää tekniikkaa.
+
+**Korjattu**
+- Ruokatorvi kulkee sydämen takana. Keuhkojen, munuaisten, maksan, lisämunuaisten ja pallean päällekkäisyydet poistettu.
+- Ristiluun kanava on avoin. Aivorungon osat ovat erilliset ja suljetut.
+- Selkäuinnin ja potkun käsien nykäykset sekä korkeimman korin ponnistusjalan polvi.
+
 ## 0.11.0, 27.12.2026
 
 **Uutta**

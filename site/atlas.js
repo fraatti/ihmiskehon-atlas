@@ -194,7 +194,7 @@ const heartish = p => p.s === 'heart' || /coronary|cardiac|veins of left ventric
 const auricle = p => p.id.startsWith('korvalehti_'), EAR = [["Helix",87.2,-89.8,1544.1],["Antihelix",78.8,-81.5,1519.3],["Scapha",85.3,-78.4,1526.6],["Fossa triangularis",72.8,-90.8,1536.7],["Cymba conchae",69.5,-83.2,1523.7],["Cavum conchae",65.1,-84.5,1510.2],["Tragus",67.3,-98.4,1512.5],["Incisura intertragica",66.1,-97.2,1504.5],["Antitragus",71.4,-90.6,1507.8],["Korvannipukka",75.9,-95.2,1495.4]]; // names on it, mm
 let earMode = 2;
 const VIEWS = {
-  koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3) && p.s !== 'skin'], kallo:['Kallo', skull],
+  koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3 && !/phrenicus/.test(p.id) /* runs on into the chest */) && p.s !== 'skin'], kallo:['Kallo', skull],
   aivot:['Aivot', p => p.s === 'nerve' && p.r === 'paa'],
   hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
   korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
