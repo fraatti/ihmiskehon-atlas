@@ -21,6 +21,8 @@ Päivitetty 27.12.2026.
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat, pakarat, kädet ja hartiapunos valmiit, kaula, vartalo, lantio ja pää kesken |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
+| Peräaukko näkyy ihossa | 🔧 | kanava on tehty, mutta ihossa ei ole aukkoa |
+| Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
