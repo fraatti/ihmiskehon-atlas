@@ -758,4 +758,4 @@ function still() {
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();
 size(); requestAnimationFrame(tick);
-if (location.hostname === 'localhost') window.atlas = {info, st, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, get acc() {return acc;}, get busy() {return !!fly || !ready || Math.abs(ex-exNow) > .001;}};
+if (location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) window.atlas = {info, st, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, get acc() {return acc;}, get busy() {return !!fly || !ready || Math.abs(ex-exNow) > .001;}};
