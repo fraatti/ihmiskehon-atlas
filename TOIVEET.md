@@ -45,12 +45,12 @@ Päivitetty 27.12.2026.
 | Raajojen ohjaus ja liikkuvuuden rajat | ✅ | mitatut rajat, yliliikkuvuus |
 | Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
-| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä katsottu 12 kuvan sarjoina MacBook Air M1:llä; väärät tekniikat vielä katsomatta |
+| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
 | Pyöräily: jalat eivät mene satulan läpi | 🔧 | reidet kulkevat satulan läpi; satulan muoto ja paikka korjataan |
-| Portaat, laatikko ja pallot liikkeisiin | 🔧 | |
+| Portaat, laatikko ja pallot liikkeisiin | 🟡 | tehty, kuvat; kädet ovat pyöreäselkäisessä nostossa 5–7 cm irti laatikosta tai sen sisällä |
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
-| Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
+| Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
 | Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | nivelkulmat julkaistuihin, kuvat; tyypit ja säätimet katsottava vielä läpi julkaistulla sivulla |
 | Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
@@ -67,7 +67,7 @@ Päivitetty 27.12.2026.
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
-| Röntgen ja magneettikuva, koko keho | 🔧 | suolikaasu puuttuu, osa arvoista arvioita |
+| Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu lisätty; osa arvoista arvioita, keuhkojen ja luun hienorakenne puuttuu kuvasta |
 
 ## Käyttö ja tekniikka
 
