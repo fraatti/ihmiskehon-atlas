@@ -45,8 +45,9 @@ Päivitetty 27.12.2026.
 | Raajojen ohjaus ja liikkuvuuden rajat | ✅ | mitatut rajat, yliliikkuvuus |
 | Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
-| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🔧 | silmukat, kohina, loput ja vaihdot korjattu ja mitattu, kuvasarjat oikealla sivulla kesken |
-| Tasainen kuvanopeus liikkeissä | 🔧 | nyt 32–42 kuvaa/s MacBook Air M1:llä, tavoite 60 |
+| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä katsottu 12 kuvan sarjoina MacBook Air M1:llä; väärät tekniikat vielä katsomatta |
+| Portaat, laatikko ja pallot liikkeisiin | 🔧 | |
+| Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
 | Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | nivelkulmat julkaistuihin, kuvat; tyypit ja säätimet katsottava vielä läpi julkaistulla sivulla |
