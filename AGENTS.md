@@ -44,6 +44,8 @@ GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun 
 
 ## Usean agentin työ
 
+- Yksi pieni kokonaisuus kerrallaan: yksi osa tai alue, testattuna, noin 30–45 minuutissa. Valmis pala luovutetaan heti, eikä se odota muita.
+
 - Kukin työskentelee omalla kopiollaan ja toimittaa asennusskriptin, joka muuttaa vain omat osansa tunnuksen mukaan, pysähtyy ristiriitaan eikä tee toisella ajolla mitään.
 - Muutokset yhdistetään yksi kerrallaan, ja jokaisen jälkeen ajetaan testit ja katsotaan kuvat.
 - Enintään muutama selain yhtä aikaa. Pysäytä vain omat ohjelmasi, prosessin numerolla.
