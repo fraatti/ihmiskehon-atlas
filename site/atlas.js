@@ -198,13 +198,14 @@ const VIEWS = {
   hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
   korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
+  selkasiteet:['Selkärangan siteet', p => /vertebra|atlas|axis|sacrum/.test(p.en) || p.n.startsWith('Välilevy ') || /^(selka_|keltaside_|okahaarakeside_)/.test(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
   sydan:['Sydän', heartish],
   vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
   lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäk|Korppilisäkkeen|Olkaluun poikittainen|Lapaluun (ylempi|alempi) poikittainen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
-  kasisiteet:['Käden siteet', p => p.c.x > 0 && (p.r === 'kasi' && ['bone','lig','cart'].includes(p.s) || p.s === 'bone' && /(radius|ulna)$/.test(p.en))],
+  kasisiteet:['Käden siteet', p => p.c.x > 0 && (p.r === 'kasi' && ['bone','lig','cart'].includes(p.s) && !/^kasi_/.test(p.id) || p.s === 'bone' && /(radius|ulna)$/.test(p.en))],
   polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && (/^(Eturisti|Takaristi|Polv|Sisempi nivelk|Ulompi nivelk|Ylemmän sääri-pohje)/.test(p.n) || /cartilage of (femoral condyles|medial tibial|lateral tibial)/.test(p.en))],
   jalkasiteet:['Jalkaterän siteet', p => p.c.x > 0 && (p.r === 'jalkatera' && ['bone','lig','cart'].includes(p.s) || /(tibia|fibula)$/.test(p.en) || p.s === 'lig' && p.rbox.max.y < 1.6 && p.rbox.min.y < 1.1)],
   jalkatera:['Jalkaterä', p => p.r === 'jalkatera' && p.c.x > 0 && p.s !== 'skin'],
@@ -277,7 +278,7 @@ function focus() {
 
 /* ---------- framing ---------- */
 let fly = null;
-const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], kasisiteet:[.25,.1,1], jalkasiteet:[1,.55,.75], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
+const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], selkasiteet:[-1,.1,-.55], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], kasisiteet:[.25,.1,1], jalkasiteet:[1,.55,.75], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max($('ala') ? 40 : 64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h, box('ala')?.top || h) + 10;
@@ -444,7 +445,7 @@ function setView(k, quiet) {
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.off ? 0 : y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
-  const limb = /^kasi$|^kasisiteet$|^jalkatera$|^jalkasiteet$/.test(k); if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k[0] === 'j' ? 3 : 1.9)) faint.add(p.k); // what reaches far up the limb is only an outline
+  const limb = /^kasi$|^kasisiteet$|^jalkatera$|^jalkasiteet$/.test(k); if (limb) for (const p of P) if (p.id.startsWith('kasi_jannekalvo')) faint.add(p.k); if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k[0] === 'j' ? 3 : 1.9)) faint.add(p.k); // what reaches far up the limb is only an outline
   if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
   if (k === 'korva') for (const p of P) if (auricle(p)) {if (earMode === 1) faint.add(p.k); else if (!earMode) hidden.add(p.k);} // whole, as an outline round the small parts, or off
   $('korva').hidden = k !== 'korva';
