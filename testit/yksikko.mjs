@@ -112,9 +112,18 @@ await test('Hyvin pieni rasvamäärä', () => { // the slider reaches 5 %, the s
 await test('Suonet ihon alla', () => { // the leaner and the more muscular the man, the higher and darker the veins; nothing from 15 % of fat up
   const show = make({lerp:(a, b, t) => a + (b - a)*t, clamp}, cut(KS, 'const show = ({fat, lean})', '\nlet made = null'), 'show'), fats = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
   for (const lean of [16.5, 19.2, 22, 25, 28]) {for (const [i, n] of [[1, 'suonten korkeus'], [3, 'suonten sävy']]) {const v = fats.map(fat => show({fat, lean})[i]); ok(v.every((x, j) => !j || x < v[j-1] || i === 3 && x === .7), `lihas ${lean}: ${n} ei kasva tasaisesti rasvan vähetessä (${v.map(x => x.toFixed(2)).join(', ')})`);}
-    for (const fat of [15, 17.8, 27, 40]) ok(show({fat, lean}).every(v => v === 0), `lihas ${lean}, rasva ${fat} %: suonten ei pitäisi näkyä`); ok(show({fat:5, lean})[1] < 2.5, `lihas ${lean}: suoni nousee yli 2,5 mm`);}
+    for (const fat of [15, 17.8, 27, 40]) ok([1, 3].every(i => show({fat, lean})[i] === 0), `lihas ${lean}, rasva ${fat} %: suonten ei pitäisi näkyä`); ok(show({fat:5, lean})[1] < 2.5, `lihas ${lean}: suoni nousee yli 2,5 mm`);}
   ok(show({fat:8, lean:26})[1] > 1.3*show({fat:8, lean:19})[1], 'suuri lihasmassa ei tuo suonia enemmän esiin');
   const b = bytes('pinta'), n = b.readUInt32LE(0), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); ok(h.k.length === 3, 'suonten karttoja ei ole kolmea'); ok(b.length === 4 + n + h.k.reduce((s, c) => s + 2*c.w*c.h + 2*(c.w >> 1)*(c.h >> 1), 0), 'pinta.muoto.json on väärän mittainen');
+});
+await test('Lihakset ihon alla', () => { // the leaner and the more muscular the man, the clearer the borders of his muscles; nothing from 17 % of fat up, nor under the shorts
+  const show = make({lerp:(a, b, t) => a + (b - a)*t, clamp}, cut(KS, 'const show = ({fat, lean})', '\nlet made = null'), 'show');
+  for (const lean of [16.5, 19.2, 22, 25, 28]) {const v = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(fat => show({fat, lean})[0]); ok(v.every((x, j) => x > 0 && (!j || x < v[j-1])), `lihas ${lean}: lihasten muoto ei vahvistu tasaisesti rasvan vähetessä (${v.map(x => x.toFixed(2)).join(', ')})`); ok(v[0] < 1.5, `lihas ${lean}: lihasten muoto on liioiteltu`);
+    for (const fat of [17, 17.8, 27, 40]) ok(show({fat, lean}).every(v => v === 0), `lihas ${lean}, rasva ${fat} %: lihasten ei pitäisi erottua`);}
+  ok(show({fat:8, lean:26})[0] > 1.15*show({fat:8, lean:19})[0], 'suuri lihasmassa ei tuo lihaksia enemmän esiin');
+  const b = bytes('pinta'), n = b.readUInt32LE(0), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), {w, h:r} = h.k[2], A = new Uint8Array(w*r); let at = 4 + n; for (const c of h.k.slice(0, 2)) at += 2*c.w*c.h + 2*(c.w >> 1)*(c.h >> 1);
+  for (let y = 0, i = 0; y < r; y++) for (let x = 0, v = 0; x < w; x++, i++) {v = v + b[at + i] - 128 & 255; A[i] = (y ? A[i - w] : 0) + v & 255;}
+  const deep = z => {const y = Math.round((z - h.k[2].z0)/h.step); let m = 0; for (let x = 0; x < w; x++) m = Math.max(m, Math.abs(h.r[0] + h.r[1]*A[y*w + x])); return m;}; ok(deep(300) > 2, 'pohkeen lihakset eivät erotu'); ok(deep(700) < .06, 'lihasten muoto siirtää ihoa housujen alla');
 });
 await test('Ikä', () => {
   const ageD = json('ika'), g = make({ageD, fi}, cut(TS, 'const interp = ', '\n') + cut(TS, "const AC = (ageD?.kayrat || [])", '\n') + cut(TS, 'const SHAPE = {', '\n') + cut(TS, 'const GREY = [', '\n'), '{AC, av, rel, interp, SHAPE, GREY}');

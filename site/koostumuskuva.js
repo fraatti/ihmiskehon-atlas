@@ -7,10 +7,10 @@ import {HEAD, U, vert, Batch} from './ydin.js';
 
 const lerp = (a, b, t) => a + (b - a)*t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const HEIGHT = 1.76, RANGE = {fat:[5, 40], lean:[16.5, 28], belly:[-1.5, 2]};
-/* How much shows through the skin at a fat percentage and lean mass: x share of the relief of the muscles (not in use yet), y height of the veins (mm), z fibre bundles (not in use yet), w tint of the veins.
-   No measured course was found: it follows general knowledge (nothing above 15 %, clear at 8-10 %, strong below). */
-export const show = ({fat, lean}) => {const at = L => {let i = 0; while (i < L.length - 2 && fat > L[i+1][0]) i++; const [a, b] = [L[i], L[i+1]]; return lerp(a[1], b[1], clamp((fat - a[0])/(b[0] - a[0]), 0, 1));}, v = clamp(1 + .09*(lean - 22), .55, 1.45);
-  return [0, v*at([[5, 1.55], [8, 1.2], [10, .8], [12, .4], [15, 0]]), 0, Math.min(.7, v*at([[5, .62], [8, .5], [10, .36], [12, .2], [15, 0]]))];};
+/* How much shows through the skin at a fat percentage and lean mass: x share of the relief of the muscles, y height of the veins (mm), z fibre bundles, w tint of the veins.
+   No measured course was found: it follows general knowledge (muscles from 17 %, veins from 15 %, both clear at 8-10 % and strong below). */
+export const show = ({fat, lean}) => {const at = L => {let i = 0; while (i < L.length - 2 && fat > L[i+1][0]) i++; const [a, b] = [L[i], L[i+1]]; return lerp(a[1], b[1], clamp((fat - a[0])/(b[0] - a[0]), 0, 1));}, m = clamp(1 + .05*(lean - 22), .7, 1.2), v = clamp(1 + .09*(lean - 22), .55, 1.45);
+  return [m*at([[5, 1.1], [8, .88], [10, .66], [12, .42], [14.5, .14], [17, 0]]), v*at([[5, 1.55], [8, 1.2], [10, .8], [12, .4], [15, 0]]), m*at([[5, .4], [8, .22], [10, .08], [12, 0]]), Math.min(.7, v*at([[5, .62], [8, .5], [10, .36], [12, .2], [15, 0]]))];};
 let made = null;
 export const load = core => made ||= open(core).catch(e => {made = null; throw e;}); // fetched once, when the view is first opened
 

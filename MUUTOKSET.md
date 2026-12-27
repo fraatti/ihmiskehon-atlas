@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.19.0, 27.12.2026
+
+**Uutta**
+- Kehonkoostumus: lihasten rajat ja muoto näkyvät ihon läpi, kun rasvaa on alle 17 prosenttia.
+
+**Korjattu**
+- Jalkapohjan jännekalvo on yhtenäinen levy, jossa on sisä- ja ulko-osa ja varpaisiin haarautuvat säikeet.
+
 ## 0.18.0, 27.12.2026
 
 **Uutta**
