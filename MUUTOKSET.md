@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.24.0, 27.12.2026
+
+**Uutta**
+- Karvan kasvu: hiuksen, reiden karvan ja nypityn karvan kasvukierto vaiheittain.
+- Aivojen kovakalvo kallon sisäpinnalla.
+
+**Korjattu**
+- Pikkuaivoteltta on ehjä molemmin puolin, eikä pikkuaivojen vieressä ole tyhjää rakoa.
+
 ## 0.23.0, 27.12.2026
 
 **Korjattu**

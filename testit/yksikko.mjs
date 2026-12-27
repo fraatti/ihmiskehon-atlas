@@ -260,6 +260,17 @@ await test('Tahti', async () => {
   for (const k in DEV) ok(strength(DEV[k][0]) === DEV[k][1], `${k}: teho ${strength(DEV[k][0])}, pitäisi olla ${DEV[k][1]}`);
 });
 
+/* ---------- hair growth: times from the sources named in iho.json (scalp 2–8 years, 2 weeks, 2–3 months; man's thigh 54 days of a 151 day cycle; 0.35 mm a day) ---------- */
+await test('Karvan kasvu', async () => {
+  const {CASES, phase, day, shape, status} = await load('karvankasvu.js'), K = json('iho').kasvu, J = K.jaksot;
+  ok(J.paa.kasvu_d >= 730 && J.paa.kasvu_d <= 2922, 'hiuksen kasvuvaihe on 2–8 vuotta'); near(J.paa.siirtyma_d, 14, 0, 'siirtymävaihe'); ok(J.paa.lepo_d >= 60 && J.paa.lepo_d <= 92, 'lepovaihe on 2–3 kuukautta'); near(J.reisi.kasvu_d + J.reisi.siirtyma_d + J.reisi.lepo_d, 151, 0, 'reiden kierto'); near(J.reisi.kasvu_d, 54, 0, 'reiden kasvu');
+  for (const k in CASES) {const V = CASES[k].vaiheet; rises([0, ...V.map(v => v[1])], `${k}: vaiheet järjestyksessä`); near(V.at(-1)[1], 1, 0, `${k}: säädin täynnä`); for (const [id] of V) ok(K.vaiheet[id]?.t && K.vaiheet[id].nayta, `${k}: vaiheen ${id} teksti`);
+    let w = null; for (let i = 0; i <= 400; i++) {const x = i/400, s = shape(k, x), d = day(k, x, J); ok([s.ext, s.act, s.stem].every(v => v >= 0 && v <= 1), `${k} ${x}: arvo rajoissa`); ok(!/NaN|undefined|null/.test(status(k, x, J)), `${k} ${x}: teksti ${status(k, x, J)}`); if (w) {ok(Math.abs(s.ext - w.s.ext) < .06 && Math.abs(s.act - w.s.act) < .09, `${k} ${x}: tuppi hyppää`); ok(d === null || d >= w.d, `${k} ${x}: aika kulkee taaksepäin`); if (s.old && w.s.old) ok(Math.abs(s.old.up - w.s.old.up) < .15 && Math.abs(s.old.club - w.s.old.club) < .06, `${k} ${x}: vanha karva hyppää`); if (w.s.old && !s.old) ok(w.s.old.fall > .85, `${k} ${x}: karva katoaa ennen kuin irtoaa`);} w = {s, d};}}
+  const mid = (k, id) => {const V = CASES[k].vaiheet, i = V.findIndex(v => v[0] === id); return shape(k, ((i ? V[i-1][1] : 0) + V[i][1])/2);};
+  for (const k of ['paa', 'reisi']) {const a = mid(k, 'kasvu'), b = mid(k, 'lepo'); ok(a.act === 1 && a.ext === 1 && !a.old.club, `${k}: kasvussa sipuli toimii`); ok(b.act === 0 && b.ext === 0 && b.old.club === 1, `${k}: levossa ei kasva`); ok(!shape(k, 1).old && shape(k, 1).neu, `${k}: lopussa uusi karva`);}
+  near(day('paa', .4, J), 1461, .01, 'kasvu loppuu'); ok(/3,9 vuotta.*50 cm/.test(status('paa', .39, J)), 'pituus 0,35 mm päivässä: ' + status('paa', .39, J)); ok(day('nypitty', .5, J) === null, 'nypityllä ei ole mitattua aikaa'); ok(shape('nypitty', .5).stem > .9 && shape('nypitty', 1).neu, 'nypitty kasvaa kantasoluista uudelleen');
+});
+
 const V = path.join(import.meta.dirname, 'viat.json'), known = (fs.existsSync(V) && JSON.parse(fs.readFileSync(V)).yksikko) || [], used = new Set(), left = bad.filter(m => {const i = known.findIndex(f => new RegExp(f.kohde).test(m)); if (i < 0) return true; used.add(i); return false;});
 if (!only) for (const [i, f] of known.entries()) if (!used.has(i)) console.log(`Vika on korjattu, poista se tiedostosta viat.json: ${f.kohde}`);
 finish(left, `${areas} aluetta, ${count} tarkistusta, tunnettuja vikoja ${used.size}`);
