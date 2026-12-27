@@ -77,6 +77,6 @@ Päivitetty 27.12.2026.
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
-| Versionumero sivulla, muutosloki ja tagit | ✅ | versio 0.9.0 |
+| Versionumero sivulla, muutosloki ja tagit | 🟡 | versio 0.9.0 sivulla ja lokissa, Git-tagi puuttuu GitHubista |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |
