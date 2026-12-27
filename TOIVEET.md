@@ -23,6 +23,7 @@ Päivitetty 27.12.2026.
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | 🔧 | kanava on tehty, mutta ihossa ei ole aukkoa |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
+| Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | 🔧 | lihakset ovat, limakalvoputki puuttuu |
 | Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
@@ -53,6 +54,7 @@ Päivitetty 27.12.2026.
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🟡 | asento ja housut korjattu, kuvat; leikkauksessa vielä pieniä raitoja satulan vieressä |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
+| Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä ja otteita vasten | 🔧 | tähän asti vain satulassa |
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🔧 | kuhmu pyöräillessä |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
 | Tasainen kuvanopeus liikkeissä | 🟡 | 60 kuvaa/s MacBook Air M1:llä; puhelimella ja läheltä katsottuna vielä mittaamatta |
@@ -68,7 +70,7 @@ Päivitetty 27.12.2026.
 |---|---|---|
 | Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
-| Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | 🔧 | maha ja suoli puuttuvat esityksestä, vaikka juoma valitaan |
+| Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | ✅ | kuvat puhelimen ja tietokoneen koossa, juotu määrä täsmää joka hetkellä (testi) |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |

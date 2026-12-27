@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.14.1, 27.12.2026
+
+**Uutta**
+- Virtsan esitys näyttää juoman koko matkan: suu, ruokatorvi, mahalaukku, ohutsuoli, veri, munuaiset, rakko ja virtsaputki. Määrät näkyvät joka vaiheessa.
+
 ## 0.14.0, 27.12.2026
 
 **Uutta**
