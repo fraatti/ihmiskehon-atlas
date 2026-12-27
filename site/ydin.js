@@ -402,7 +402,7 @@ function pickMaterial() {
     fragmentShader:FHEAD + `\nuniform int uWhat;vec2 pk(float v){v=clamp(v,0.,1.)*65535.;float h=floor(v/256.);return vec2(h,floor(v-h*256.+.5))/255.;}
       void main(){${DISC}\n vec3 r=(vRest+vec3(1000.,200.,1000.))/2200.;gl_FragColor=uWhat==0?vec4(pk((floor(vPid+.5)+1.)/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`});
 }
-class Batch extends T.Mesh { // draws any subset of the shared index buffer in one call
+export class Batch extends T.Mesh { // draws any subset of the shared index buffer in one call
   constructor(g, m, n) {super(g, m); this.isBatchedMesh = true; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this._multiDrawInstances = null; this._colorsTexture = null; this.colorTexture = null; this.frustumCulled = false; this.matrixAutoUpdate = false; this.sh = {s:new Int32Array(n), c:new Int32Array(n), n:0};}
   add(p, light) {const i = this._multiDrawCount++; this._multiDrawStarts[i] = (light ? p.i1 : p.i0)*4; this._multiDrawCounts[i] = light ? p.f1 : p.f;}
   swap() {const s = this.sh, a = this._multiDrawStarts, b = this._multiDrawCounts, c = this._multiDrawCount; this._multiDrawStarts = s.s; this._multiDrawCounts = s.c; this._multiDrawCount = s.n; s.s = a; s.c = b; s.n = c;}

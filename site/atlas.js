@@ -199,6 +199,7 @@ const VIEWS = {
   polvi:['Polvi', p => /femur|tibia$|fibula$|patella|popliteus|vastus|rectus femoris|gastrocnemius|plantaris|iliotibial|biceps femoris|semi(membr|tend)/.test(p.en) && p.e === 'L' || p.e === 'L' && /^(Eturisti|Takaristi|Polv|Sisempi nivelk|Ulompi nivelk)/.test(p.n)],
   jalkatera:['Jalkaterä', p => p.r === 'jalkatera' && p.c.x > 0 && p.s !== 'skin'],
   luuranko:['Luuranko', p => ['bone','tooth','cart'].includes(p.s)],
+  rontgen:['Röntgenkuva', null], magneetti:['Magneettikuva', null],
   verenkierto:['Verenkierto', p => ['heart','artery','vein'].includes(p.s)],
   hermosto:['Hermosto', p => ['nerve','nervep','sense'].includes(p.s) && p.en !== 'ear'],
 };
@@ -408,7 +409,7 @@ function setView(k, quiet) {
   const limb = k === 'kasi' || k === 'jalkatera'; if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'kasi' ? 1.9 : 3)) faint.add(p.k); // what reaches far up the limb is only an outline
   if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
   if (k === 'korva') for (const p of P) if (p.en === 'ear') faint.add(p.k); // the outer ear is an outline round the small parts
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko); F?.kuvaView?.(k);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -430,6 +431,9 @@ function setPlane(k) {
   plane = k; if (nainen.on) {const v = nainen.cutting(view, k, P, faint); if (v !== null) $('cutpos').value = v; if (view === 'rasva') apply();} U.uCut.value = k ? 1 : 0; $('cutpos').hidden = !k;
   [...$('planes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k || ''))); cutAt();
   if (k && view === 'hammas') {setEx(0); $('cutpos').value = k === 'poikki' ? .3 : .5; cutAt(); frame(live().filter(p => p.ham !== undefined), CUTDIR[k]);}
+}
+function through(at) { // moves the cut to a point
+  const a = {pysty:'x', etu:'z', poikki:'y'}[plane], b = new T.Box3(); for (const p of live()) b.union(p.box); let v = (at[a] - b.min[a])/(b.max[a] - b.min[a] || 1); if (plane !== 'pysty') v = 1 - v; $('cutpos').value = Math.max(0, Math.min(1, v)); cutAt();
 }
 function cutAt() {
   const v = +$('cutpos').value; $('cutpos').style.setProperty('--p', v*100 + '%');
@@ -585,6 +589,7 @@ function tick(now) {
   if (core) {const q = slow > 24 && slow < 1000 && now - moveAt < 700 ? .4 : 1; if (core.calmHair && core.calmHair !== q) dirty = Math.max(dirty, 1); core.calmHair = q;} // slow machine and moving: fewer, wider hairs
   if (dirty <= 0) {still(); return;} dirty--; acc = 0;
   if (!core?.solid) {gl.render(scene, cam); return;}
+  if (F?.kuva && F.kuvaus) {cam.updateMatrixWorld(); F.kuvaus.render(cam, F.kuva, hidden); drawLines(); labels(); return;}
   SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(!!plane || SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld();
   veil = !scope && mode.iho === 2 && !plane && !exNow && !dis.iho.value && !P.some(p => hidden.has(p.k) && p.en === 'skin'); // whole skin on: leave out what it covers (nothing pokes through, far less to draw)
   clothe();
@@ -613,7 +618,7 @@ const ENV = .62, sky = new T.DirectionalLight('#e6f1ee', 1.5); let acc = 0, aRT 
 const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : 48;
 function still() {
   if (ready && !document.hidden && !F?.playing && !fly) {const t = performance.now(); do sight(); while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
-  if (lite || !ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
+  if (F?.kuva || lite || !ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
   const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) seen.copy(cam.matrixWorld); else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
   if (!aRT || aRT.width !== W || aRT.height !== H) {aRT?.dispose(); aRT = new T.WebGLRenderTarget(W, H, {type:T.HalfFloatType, samples:small ? 0 : 2}); aRT.sum?.dispose(); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
     quad ||= (() => {const m = new T.ShaderMaterial({depthTest:false, depthWrite:false, blending:T.NoBlending, uniforms:{a:{value:null}, b:{value:null}, k:{value:1}, out1:{value:0}}, vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -648,7 +653,7 @@ function still() {
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
+    F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
