@@ -166,10 +166,10 @@ void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,i
   float bk=smoothstep(.1,-.4,nr.z)*smoothstep(690.,715.,a.y)*smoothstep(880.,800.,a.y);if(bk>0.){vec4 v=vd(vec3(p.x*.105,p.y*.036,p.z*.06)+3.);float l=exp(-pow((v.x-.5)/.055,2.)),st=bk*(.22+.78*smoothstep(.2,.9,uAge.x));cA=mix(cA,cA*vec3(.74,.84,.90),l*st*.55);gh-=v.yzw*vec3(.105,.036,.06)*(v.x-.5)/.055*l*st*2.6;}}
 }`;
 export function tissue(kind, cuts) {
-  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1;
+  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1;
   m.onBeforeCompile = s => {
     share(s); s.vertexShader = vert(s.vertexShader);
-    s.fragmentShader = FHEAD + '\n' + (kind === 3 && !LOOKS.NAIS ? DETAIL + '\n' : '') + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
+    s.fragmentShader = FHEAD + '\n' + (kind === 3 && !LOOKS.NAIS && !LOOKS.PLAIN ? DETAIL + '\n' : '') + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
       .replace('#include <color_fragment>', `
         vec4 t0=PF(0),t1=PF(1),t2=PF(2),t5=PF(5),t6=PF(6),t8=PF(8);vec2 AO=clamp(vAF.xy,0.,1.);float lost=0.;
         #if KIND==3
@@ -446,10 +446,13 @@ export class Core {
   start() { // the batches that draw it
     const g = this.geo;
     const N = this.P.length, dm = depthMaterial(); this.solid = [];
-    for (let k = 0; k < KINDS; k++) {const b = new Batch(g, tissue(k, false), N); b.plain = b.material; b.customDepthMaterial = dm; b.castShadow = b.receiveShadow = true; b.renderOrder = [0, -1, 0, -2, 0][k]; /* skin, then muscles: what they cover is never shaded */ this.solid.push(b); this.scene.add(b);}
-    this.ghost = new Batch(g, ghostMaterial(), N); this.ghost.renderOrder = 5; this.scene.add(this.ghost);
+    for (let k = 0; k < KINDS; k++) {const b = new Batch(g, tissue(k, false), N); b.plain = b.material; b.customDepthMaterial = dm; b.castShadow = b.receiveShadow = true; b.visible = false; b.renderOrder = [0, -1, 0, -2, 0][k]; /* skin, then muscles: what they cover is never shaded */ this.solid.push(b); this.scene.add(b);}
+    this.ghost = new Batch(g, ghostMaterial(), N); this.ghost.renderOrder = 5; this.ghost.visible = false; this.scene.add(this.ghost);
     const gh = this.ghost, fd = this.food = new Batch(g, foodDepth(), 0); fd._multiDrawStarts = gh._multiDrawStarts; fd._multiDrawCounts = gh._multiDrawCounts; Object.defineProperty(fd, '_multiDrawCount', {get:() => gh._multiDrawCount}); fd.renderOrder = 4; fd.visible = false; this.scene.add(fd);
     this.pickB = new Batch(g, pickMaterial(), N); this.pickS = new T.Scene(); this.pickS.add(this.pickB); this.rt = new T.WebGLRenderTarget(1, 1); this.px = new Uint8Array(4);
+  }
+  async warm(cam, say) { // the surfaces are compiled one at a time before the first picture; all at once was too much for a phone
+    for (const [n, b] of [...this.solid.map((b, k) => ['pinta ' + (k + 1), b]), ['läpikuultava', this.ghost]]) {say(n); await this.gl.compileAsync(b, cam, this.scene); for (const p of this.gl.info.programs) p.getUniforms(); /* waits until it is truly ready */ b.visible = true; await new Promise(r => setTimeout(r));}
   }
   cuts(on) {for (const b of this.solid) {const m = on ? (b.cutm ||= tissue(b.plain.defines.KIND, true)) : b.plain; if (b.material !== m) b.material = m;}}
   aged(p, a) { // change of the normals with age for skin part p, four signed bytes per vertex
