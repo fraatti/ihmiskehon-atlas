@@ -2,6 +2,12 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.16.4, 27.12.2026
+
+**Korjattu**
+- Aivojen keskiviivan leikkaus näyttää taas aivopuoliskon sisäpinnan eikä pelkkää nestettä.
+- Sivu ei voi enää jumittua, jos selaimen välimuistissa on vanha tiedosto: ohjelma ja aineisto tarkistetaan pareittain.
+
 ## 0.16.3, 27.12.2026
 
 **Korjattu**
