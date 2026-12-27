@@ -264,3 +264,7 @@ body:has(#note:not([hidden])) #run.vaihe #now{flex:1;white-space:normal;padding-
 @media(max-width:640px){#tietoa{width:100vw;height:100dvh;border:0;border-radius:0}#tietoa .th{padding:calc(10px + env(safe-area-inset-top)) 10px 8px 20px}#tietoa .tb{padding:14px 20px calc(48px + env(safe-area-inset-bottom))}#tietoa dl{grid-template-columns:1fr 1fr;gap:12px 18px}}
 @media(max-height:500px){#tietoai{display:none}}
 @media(min-width:641px){#tietoa .fold>summary{display:none}}
+
+#korva{position:fixed;left:calc(50% + 150px);top:126px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:3px 3px 3px 16px}#korva span{color:var(--dim);font-size:15px;margin-right:6px}#korva [aria-pressed=true]{background:var(--ink);color:#0b2b2d}
+@media(max-width:1000px){#korva{left:50%;top:auto;bottom:calc(178px + env(safe-area-inset-bottom));background:#0b2b2d;white-space:nowrap}#korva button{padding:0 12px}#menu{z-index:4}}@media(max-height:500px){#korva{bottom:70px}}
+body.sheet #korva,body:has(:is(#info,#note):not([hidden])) #korva{display:none}

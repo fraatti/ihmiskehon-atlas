@@ -35,10 +35,10 @@ const LOOK = {
 };
 // surface type for the shader: [test, type, bump strength, subsurface softness]; first match wins
 const SURF = [[/^dental pulp/,16,0,.6],[/^periodontal lig/,17,.5,.5],[/^cementum of/,18,.12,.55],[/^(enamel|dentine) of/,19,.05,.8],[/^Sarveiskalvo/,12,0,0],[/^Värikalvo/,10,0,0],[/^Kovakalvo \(silmä/,11,0,.6],[/liver|spleen|kidney|gallbladder|adrenal/,1,.16,.35],[/lung/,3,.35,.7],
-  [/gyrus|gyri|lobule|cuneus|insula|pole of|cerebell|cortex|operculum/,2,.35,.9],[/stomach|colon|intestine|duoden|jejun|ileum|appendix|rectum|esoph|bladder|mesent/,4,.45,.8],[/labial|gingiva|^ear$/,13,.35,1]];
+  [/gyrus|gyri|lobule|cuneus|insula|pole of|cerebell|cortex|operculum/,2,.35,.9],[/stomach|colon|intestine|duoden|jejun|ileum|appendix|rectum|esoph|bladder|mesent/,4,.45,.8],[/labial|gingiva|^ear$|auricle/,13,.35,1]];
 const SURFS = {bone:[6,.8,.25], tooth:[7,.05,.7], cart:[8,.35,.8], artery:[9,.45,.4], vein:[9,.45,.4], nervep:[13,.5,.6], lymf:[9,.35,.6], heart:[5,.5,.45], muscle:[0,1,.35], lig:[0,1,.6], skin:[0,1,1], nerve:[0,.4,.8]};
 // organs that need their own colour, matched on the English source name
-const OWN = [[/^enamel of/,'#f1f1ec','#e2e3dd'],[/^dentine of/,'#e8c987','#d6b06a'],[/^dental pulp/,'#c5423c','#9c2c2a'],[/^cementum of/,'#bf9f72','#a78558'],[/^periodontal lig/,'#d98a86','#bd6e6c'],[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
+const OWN = [[/auricle/,'#d9a184','#c98d72'],[/^enamel of/,'#f1f1ec','#e2e3dd'],[/^dentine of/,'#e8c987','#d6b06a'],[/^dental pulp/,'#c5423c','#9c2c2a'],[/^cementum of/,'#bf9f72','#a78558'],[/^periodontal lig/,'#d98a86','#bd6e6c'],[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
   [/liver/,'#74332a','#54211b'],[/gallbladder/,'#5f8a3a','#41652a'],[/kidney/,'#84453a','#643027'],[/spleen/,'#643341','#48202c'],
   [/pancrea/,'#e0b27c','#c78f58'],[/stomach|esoph/,'#d99a88','#bf7366'],[/colon|appendix|rectum/,'#c9927a','#a96b58'],[/taenia/,'#ecd3bd','#d8b79d'],
   [/bronchus|trachea/,'#dccfc0','#b9a690'],[/labial/,'#bb7a6d','#a5645a'],[/gingiva/,'#cf8a83','#b5706b'],[/bladder/,'#d8a58c','#be8069'],
@@ -185,11 +185,14 @@ function build(p, D, buf) {
 /* ---------- views ---------- */
 const skull = p => p.s === 'tooth' || (p.s === 'bone' && (p.r === 'paa' || /mandible|maxilla/.test(p.en)));
 const heartish = p => p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || /^(Nouseva aortta|Aortan kaari|Yläonttolaskimo|Keuhkovaltimorunko)/.test(p.n);
+// The measured auricle is true to size and stands apart from the skin, which has an ear of its own: it is shown in the ear view and when looked at alone
+const auricle = p => p.id.startsWith('korvalehti_'), EAR = [["Helix",87.2,-89.8,1544.1],["Antihelix",78.8,-81.5,1519.3],["Scapha",85.3,-78.4,1526.6],["Fossa triangularis",72.8,-90.8,1536.7],["Cymba conchae",69.5,-83.2,1523.7],["Cavum conchae",65.1,-84.5,1510.2],["Tragus",67.3,-98.4,1512.5],["Incisura intertragica",66.1,-97.2,1504.5],["Antitragus",71.4,-90.6,1507.8],["Korvannipukka",75.9,-95.2,1495.4]]; // names on it, mm
+let earMode = 2;
 const VIEWS = {
   koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3) && p.s !== 'skin'], kallo:['Kallo', skull],
   aivot:['Aivot', p => p.s === 'nerve' && p.r === 'paa'],
   hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
-  korva:['Korva', p => p.id.startsWith('korva_') && p.e === 'L' || p.en === 'ear'],
+  korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
   sydan:['Sydän', heartish],
@@ -202,13 +205,13 @@ const VIEWS = {
   luuranko:['Luuranko', p => ['bone','tooth','cart'].includes(p.s)],
   rontgen:['Röntgenkuva', null], magneetti:['Magneettikuva', null],
   verenkierto:['Verenkierto', p => ['heart','artery','vein'].includes(p.s)],
-  hermosto:['Hermosto', p => ['nerve','nervep','sense'].includes(p.s) && p.en !== 'ear'],
+  hermosto:['Hermosto', p => ['nerve','nervep','sense'].includes(p.s) && p.en !== 'ear' && !auricle(p)],
 };
 if (nainen.on) {nainen.views(VIEWS); LOOKS.NAIS = 1; OWN.unshift(...nainen.OWN); SURF.unshift(...nainen.SURF);}
 const show = () => {hidden.clear(); faint.clear();};
 // the layers of a tooth stand in for the whole tooth when it is cut open or looked at in its own view
 const layered = p => view === 'hammas' || !!plane || !!scope && P.some(q => q.ham === (p.ham ?? p.k) && scope.has(q.k)) && !scope.has(p.ham ?? p.k), CUTTEETH = new Set();
-const st = p => hidden.has(p.k) || p.ham !== undefined && !layered(p) || CUTTEETH.has(p.k) && layered(p) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
+const st = p => hidden.has(p.k) || p.ham !== undefined && !layered(p) || CUTTEETH.has(p.k) && layered(p) || !scope && auricle(p) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
 const live = () => P.filter(p => p.m && st(p) === 2);
 
 function apply() { // recompute the exploded layout after a visibility change
@@ -216,7 +219,7 @@ function apply() { // recompute the exploded layout after a visibility change
   for (const p of P) if (p.m && /^Mykiö/.test(p.n)) {const i = P.find(q => q.m && /^Värikalvo/.test(q.n) && q.rc.x*p.rc.x > 0); core.set1(p, 8, 1, i && st(i) === 2 ? 15 : 13);}
   layout(); ui(); if (plane) cutAt(); if (ready) $('ex').disabled = live().length < 2; wake(1);
 }
-const surface = p => p.out ??= p.s === 'skin' || !nainen.on && (p.en === 'ear' || /^(Värikalvo|Kovakalvo \(s|Sarveiskalvo|Mykiö|Huulet)/.test(p.n) || p.s === 'uro' && p.rbox.max.y < 8.2);
+const surface = p => p.out ??= p.s === 'skin' || !nainen.on && (p.en === 'ear' || auricle(p) || /^(Värikalvo|Kovakalvo \(s|Sarveiskalvo|Mykiö|Huulet)/.test(p.n) || p.s === 'uro' && p.rbox.max.y < 8.2);
 const fading = p => !scope && mode[sysOf(p.s).k] === 0 && dis[sysOf(p.s).k].value > 0 && dis[sysOf(p.s).k].value < 1 && !hidden.has(p.k) && !calm;
 const isolated = () => !!scope;
 function centre(L) {const b = new T.Box3(); L.forEach(p => b.union(p.rbox)); return b;}
@@ -267,16 +270,16 @@ function focus() {
 
 /* ---------- framing ---------- */
 let fly = null;
-const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.18,.22,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
+const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
-  if (w > 1000) {r = 40; t = Math.max(t, (box('flip')?.bottom || 0) + 6);}
+  if (w > 1000) {r = 40; t = Math.max(t, (box('flip')?.bottom || 0) + 6, (box('korva')?.bottom || 0) + 6);}
   const sw = w <= 640 && !lay && !note && box('keho'); if (sw) b = Math.max(b, h - sw.top + 4); // the feet stay clear of the Mies/Nainen switch
   if (h <= 500 && run && !lay) {b = 12; l = Math.min(run.right + 12, w*.62);} // phone on its side: the strip stands beside the body, not under it
   if (lay) {if (lay.width > w*.6) b = Math.max(b, h - lay.top + 8); else l = lay.right + 16;}
   if (note) {if (note.width > w*.6) b = Math.max(b, h - note.top + 8); else r = w - note.left + 16;}
-  return {l, r, t, b, ob:['menu', 'flip', 'keho'].map(box).filter(Boolean)};
+  return {l, r, t, b, ob:['menu', 'flip', 'keho', 'korva'].map(box).filter(Boolean)};
 }
 function frame(L, dir, keep) {
   if (!L.length) return; framed = L; touched = false; const b = new T.Box3(), t = new T.Vector3();
@@ -400,6 +403,7 @@ function labels(rest) {
       if (n >= limit) break; const e = put(n, view === 'hammas' || o.p.ham !== undefined && F?.tab === 'vaivat' ? o.p.n.split(',')[0] : o.p.lab, o.x, o.y, used, q, o.p === sel, false, o.p); if (!e) continue; held.add(o.p.k); if (o.p === sel) e.style.color = '#ffd9a8'; if (F?.tab === 'rakenne' && o.p !== sel && !clear.has(o.p.k) && !was.has(o.p.k)) {e.hidden = true; held.delete(o.p.k);} shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
     }
   }
+  if (view === 'korva' && names && ready && !fly && !plane && exNow < .05) {const p = P.find(p => p.id === 'korvalehti_L'), q = roomy(); if (p && p.m && st(p) === 2) for (const [t, x, y, z] of EAR) {v.set(x, z, -y).multiplyScalar(.01); const d = v3.copy(cam.position).sub(v).normalize(); if (d.x*.85 + d.z*.53 < .25) continue; v.project(cam); const X = (v.x+1)/2*w, Y = (1-v.y)/2*h; if (X > q.l && X < w - q.r && Y > q.t && Y < h - q.b && put(n, t, X, Y, used, q, false, false)) n++;}}
   for (; n < pool.length; n++) pool[n].hidden = true;
 }
 
@@ -412,8 +416,9 @@ function setView(k, quiet) {
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
   const limb = k === 'kasi' || k === 'jalkatera'; if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'kasi' ? 1.9 : 3)) faint.add(p.k); // what reaches far up the limb is only an outline
   if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
-  if (k === 'korva') for (const p of P) if (p.en === 'ear') faint.add(p.k); // the outer ear is an outline round the small parts
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko); F?.kuvaView?.(k);
+  if (k === 'korva') for (const p of P) if (auricle(p)) {if (earMode === 1) faint.add(p.k); else if (!earMode) hidden.add(p.k);} // whole, as an outline round the small parts, or off
+  $('korva').hidden = k !== 'korva';
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' && earMode < 2 ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : k === 'korva' && earMode < 2 ? [.18,.22,1] : DIR[k] || DIR.koko); F?.kuvaView?.(k);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -421,7 +426,7 @@ function select(p, quiet) {
 }
 function setEx(v) {ex = +v; if (ex && stale) layout(); $('ex').value = ex; $('ex').style.setProperty('--p', ex*100 + '%'); wake(1);}
 function isolate(p, withN) {
-  joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
+  $('korva').hidden = true; joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
 }
 function setMode(k, v) {
   if (scope) { // inside a view such as the knee the switches act on that view only
@@ -459,6 +464,7 @@ SYS.forEach(y => {
   r.append(only, s); $('sys').append(r);
 });
 Object.entries(VIEWS).forEach(([k, v]) => {const b = button(v[0], () => setView(k)); b.dataset.k = k; $('views').append(b);});
+[[2, 'Näkyy'], [1, 'Ääriviiva'], [0, 'Piilossa']].forEach(([v, n]) => {const b = button(n, () => {earMode = v; [...$('korva').querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); setView('korva');}); b.setAttribute('aria-pressed', v === earMode); $('korva').append(b);});
 [['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k) frame(k === 'poikki' && view === 'rasva' ? P.filter(p => p.m && p.s === 'fatv') : live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
 let chip = null; // the view whose button was last brought into sight
 function ui() {

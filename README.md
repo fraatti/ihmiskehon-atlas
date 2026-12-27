@@ -6,7 +6,7 @@ Opetuskäyttöön, ei diagnoosiin.
 
 ## Mitä siinä on
 
-- **Rakenne:** miehen kehossa on 1 346 osaa suomeksi ja latinaksi. Osia voi hakea, eristää, räjäyttää ja leikata. Mukana ovat myös korvan sisäosat: kuuloluut, simpukka ja kaarikäytävät. Hammas-näkymä avaa hampaan kerroksiksi: kiille, hammasluu, ydin, juurisementti ja juurikalvo.
+- **Rakenne:** miehen kehossa on 1 348 osaa suomeksi ja latinaksi. Osia voi hakea, eristää, räjäyttää ja leikata. Mukana ovat myös korvan sisäosat: kuuloluut, simpukka ja kaarikäytävät. Hammas-näkymä avaa hampaan kerroksiksi: kiille, hammasluu, ydin, juurisementti ja juurikalvo.
 - **Röntgen ja magneettikuva:** kuva lasketaan mallista kudosten mitatuilla vaimennus- ja relaksaatioarvoilla, ja murtuma tai repeämä näkyy siinä. Vertailuksi on oikeita potilaskuvia avoimista artikkeleista.
 - **Liikkuvuus:** vapaassa asennossa nivelet pysähtyvät miehiltä mitattuihin rajoihin. Säädin vie jäykästä notkeaan, ja yliliikkuvuutta voi kokeilla Beightonin testin liikkeillä.
 - **Liike:** 32 liikettä, joista osa on kuntosaliliikkeitä. Lihasten kuormitus lasketaan liikkeen aikana, ja vääriä suoritustekniikoita voi verrata oikeaan. Raajoja voi myös liikuttaa itse.
@@ -61,6 +61,7 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 - Hampaiden sisärakenne on kahdeksassa hampaassa. Alaetuhampaiden ja alaleuan 2. poskihampaiden kerrokset on mitattu toisten ihmisten hampaista mikrotomografialla ja muovattu tämän mallin hampaisiin. Yläkulmahampaan kerrokset, juurisementti, juurikalvo ja alaleuan hammaskuopat on mallinnettu julkaistujen mittojen mukaan.
 - Lähdemallissa osa hermojen ja suonten haaroista oli irti rungostaan. Välit on yhdistetty lyhyillä mallinnetuilla osilla.
 - Välikorva ja sisäkorva on mitattu toisen ihmisen ohimoluusta (OpenEar) ja sovitettu tähän kehoon 2–3 mm:n tarkkuudella. Oikea korva on peilikuva.
+- Korva-näkymän korvalehti on mitattu toisen aikuiskokoisen ihmisen korvasta (AudioEar3D). Aineisto ei kerro sukupuolta eikä ikää. Takapinta on mallinnettu. Ihon kanssa näkyy ihon oma, yksinkertaisempi korva.
 - Naisen selkä on kuvattu makuulla. Oikaistu muoto on laskettu, ja alkuperäisen saa näkyviin kytkimestä.
 - Ruoansulatuksen ajat ja virtsan määrät ovat julkaistuista mittauksista. Lukujen välissä liike on piirretty tasaisena.
 - Rypyt, harmaantumisen eteneminen, ryhti ja vaivojen kuvat ovat havainnollistuksia.

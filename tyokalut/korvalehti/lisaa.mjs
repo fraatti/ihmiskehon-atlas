@@ -1,0 +1,16 @@
+// Adds the measured auricles to the model (after pakkaa.py).
+import fs from 'fs';import {MeshoptEncoder as M,MeshoptDecoder as D,MeshoptSimplifier as Q} from '../npm/node_modules/meshoptimizer/index.module.js';await M.ready;await D.ready;await Q.ready;
+const S='/tmp/claude-0/s/453578437598/scratchpad/',R=S+'site/',T=S+'ulkokorva/tulos/',m=JSON.parse(fs.readFileSync(R+'data/osat.json'));m.parts=m.parts.filter(p=>!p.id.startsWith('korvalehti_'));const base=m.parts.length;for(const p of m.parts)p.c=p.c.filter(c=>c[0]<base);
+const data=m.chunks.map(c=>fs.readFileSync(R+c.f)),segs=m.parts.map(p=>{let a=p.o;return p.b.map(n=>{const s=data[p.g].subarray(a,a+n);a+=n;return s})});
+const rd=(f,C)=>{const b=fs.readFileSync(T+f);return new C(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};
+const x0=rd('v.bin',Float32Array),n0=rd('n.bin',Int8Array),a0=rd('a.bin',Uint8Array),f0=rd('f.bin',Uint32Array),nv=a0.length,g=6;
+const td=m.parts.find(p=>p.id==='korva_tarykalvo_L'),w0=new Uint8Array(td.v*8);D.decodeVertexBuffer(w0,td.v,8,segs[m.parts.indexOf(td)][1]);
+for(const e of ['L','R']){const s=e==='L'?1:-1,x=x0.slice(),f=f0.slice();if(s<0){for(let i=0;i<nv;i++)x[i*3]*=-1;for(let i=0;i<f.length;i+=3)[f[i+1],f[i+2]]=[f[i+2],f[i+1]]}
+ const [re,un]=M.reorderMesh(f,true,true),v=new Uint8Array(nv*16),u=new Uint16Array(v.buffer),w=new Uint8Array(nv*8),y=new Float32Array(nv*3);if(un!==nv)throw un;
+ for(let i=0;i<nv;i++){const o=re[i];for(let q=0;q<3;q++){y[o*3+q]=x[i*3+q];u[o*8+q]=Math.round((x[i*3+q]-m.lo[q])/m.sc*65535);v[o*16+8+q]=n0[i*3+q]*(q?1:s)}v[o*16+6]=v[o*16+7]=a0[i];w.set(w0.subarray(0,8),o*8)}
+ const [l]=Q.simplify(f,y,3,7500,.02),E=[M.encodeVertexBuffer(v,nv,16),M.encodeVertexBuffer(w,nv,8),M.encodeIndexBuffer(new Uint8Array(f.buffer),f.length,4),M.encodeIndexBuffer(new Uint8Array(l.buffer,l.byteOffset,l.byteLength),l.length,4)],ix=i=>m.parts.findIndex(p=>p.id===i);
+ m.parts.push({id:'korvalehti_'+e,n:'Korvalehti',l:'Auricula',s:'sense',d:'Rustoinen lehti, joka kerää ääntä ja ohjaa sen korvakäytävään. Alaosassa on pehmeä korvannipukka, jossa ei ole rustoa.',e,v:nv,f:f.length,c:[[ix('korva_kaytava_'+e),s*59,-92.5,1518]].filter(c=>c[0]>=0),x:0,k:0,en:(s>0?'left':'right')+' auricle',f1:l.length,g,o:0,b:E.map(q=>q.length),
+  mi:'Etupinta on mitattu toisen aikuiskokoisen ihmisen korvasta pintaskannerilla (AudioEar3D). Aineistossa ei kerrota hänen sukupuoltaan eikä ikäänsä. Korva on 70 mm pitkä, ja miehillä mitattu keskiarvo on 69 mm. Takapinta, paksuus ja korvakäytävän suu on mallinnettu.'+(s<0?' Oikea korva on vasemman peilikuva.':''),lah:['Huang ym. 2023, AudioEar3D, CC BY 4.0 https://doi.org/10.5281/zenodo.7592895','Schulz ym. 2024, korvalehden mitat 329 mieheltä https://pmc.ncbi.nlm.nih.gov/articles/PMC11718523/']});segs.push(E);console.log(e,l.length/3,E.map(q=>q.length))}
+const out=m.chunks.map(()=>[]),pos=m.chunks.map(()=>0);m.parts.forEach((p,i)=>{p.o=pos[p.g];for(const s of segs[i]){out[p.g].push(s);pos[p.g]+=s.length}});
+m.chunks.forEach((c,q)=>{const b=Buffer.concat(out[q]);if(c.n!==b.length||q===g){c.n=b.length;fs.writeFileSync(R+c.f,b);console.log(c.f,data[q].length,'->',b.length)}});
+const ps=m.parts;delete m.parts;fs.writeFileSync(R+'data/osat.json',JSON.stringify(m).slice(0,-1)+',"parts":[\n'+ps.map(x=>JSON.stringify(x)).join(',\n')+'\n]}');console.log(ps.length,ps.at(-1).c);
