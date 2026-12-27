@@ -275,6 +275,15 @@ await test('Karvan kasvu', async () => {
   for (let x = .7; x <= 1; x += .02) {const s = shape('arpi', x); ok(!s.old && !s.neu && !s.stem && s.act === 0 && s.gone === 1 && s.scar === 1, `arpi ${x.toFixed(2)}: karva ei kasva takaisin`);}
 });
 
+/* ---------- fine structure of the X-ray ---------- */
+await test('Röntgenkuvan hienorakenne', () => { // the net repeats without a seam and its mean is told rightly; the vessels stay inside a ball, get thinner outwards, and their volume is that of the drawn tubes
+  const H = make({T:{Data3DTexture:class {constructor(d) {this.d = d;}}}}, text('hienorakenne.js').replace(/^import .*$/m, '').replaceAll('export ', ''), '{net, fill, tree, tubes}'), N = 48, {t, mean} = H.net(N), d = t.d; near(d.reduce((a, v) => a + v, 0)/d.length/255, mean, 1e-9, 'verkon keskiarvo');
+  const step = (a, b) => {let s = 0; for (let i = 0; i < N*N; i++) s += Math.abs(d[i*N + a] - d[i*N + b]); return s/N/N;}; ok(step(N - 1, 0) < 1.4*step(N/2 - 1, N/2) + 4, 'verkossa on sauma');
+  const x = [], ix = [], R = 80, n = 40; for (let i = 0; i <= n; i++) for (let j = 0; j < n; j++) {const a = i/n*Math.PI, b = j/n*2*Math.PI; x.push(R*Math.sin(a)*Math.cos(b), R*Math.sin(a)*Math.sin(b), R*Math.cos(a)); if (i < n) {const p = i*n + j, q = i*n + (j + 1)%n; ix.push(p, q, p + n, q, q + n, p + n);}}
+  const V = H.fill([{x, ix}]), full = 4/3*Math.PI*R**3; near(V.volume/full, 1, .04, 'pallon tilavuus'); const L = H.tree(V, [0, 0, 0], 500, 3), far = q => Math.hypot(...q.p); ok(L.every(q => far(q) < R + 6), 'suoni kulkee keuhkon ulkopuolelle'); ok(L.every((q, i) => !i || q.r <= L[q.up].r + 1e-9), 'suoni paksunee ulospäin');
+  const avg = (a, b) => {const l = L.filter(q => far(q) >= a && far(q) < b); return l.reduce((s, q) => s + q.r, 0)/l.length;}; rises([avg(60, 90), avg(35, 60), avg(0, 25)], 'suonten paksuus keuhkoporttia kohti'); const u = H.tubes(L); ok(u.volume > 0 && u.volume/V.volume < .1, 'suonten tilavuus'); ok(u.x.every(Number.isFinite) && u.ix.every(i => i < u.r.length), 'suonten muoto on rikki');
+});
+
 const V = path.join(import.meta.dirname, 'viat.json'), known = (fs.existsSync(V) && JSON.parse(fs.readFileSync(V)).yksikko) || [], used = new Set(), left = bad.filter(m => {const i = known.findIndex(f => new RegExp(f.kohde).test(m)); if (i < 0) return true; used.add(i); return false;});
 if (!only) for (const [i, f] of known.entries()) if (!used.has(i)) console.log(`Vika on korjattu, poista se tiedostosta viat.json: ${f.kohde}`);
 finish(left, `${areas} aluetta, ${count} tarkistusta, tunnettuja vikoja ${used.size}`);

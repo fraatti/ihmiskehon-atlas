@@ -5,6 +5,7 @@
 // MR: the same sum taken only behind the slice tells which tissue the slice cuts at each point; its signal comes from published relaxation times.
 import * as T from 'three';
 import {HEAD, U, Batch, MARKS} from './ydin.js';
+import {net, vessels, TILE} from './hienorakenne.js';
 
 // attenuation at 50 keV, 1/cm: mass attenuation coefficient worked out from the make-up of the tissues (ICRU-44) with the tables of Elam ym. 2002, times density
 // luu, pehmyt, rasva, keuhko: NIST tables of the ICRU-44 tissues (cortical bone, soft tissue, adipose, inflated lung). ESTIMATES: hohka, kiille, hammas, the mix BG, the factors in matter()
@@ -38,7 +39,13 @@ function matter(p) { // [extra attenuation, wall thickness, how hollow, how roun
   const d = 1 - dark; return [[mu - BG, t, hol, R], [SEQ.t1(k)*d - SEQ.t1('rasva'), SEQ.fs(k)*d - SEQ.fs('rasva'), bone, 0]];
 }
 
+/* The strands of spongy bone in the X-ray (ESTIMATE: how strong they show, by the width of the bone): [strength, 1 = strands run up and down as in a vertebra, else along the bone, 0, 0] */
+const grid = (p, m) => {const e = p.en || ''; return !m || p.s !== 'bone' ? [0, 0, 0, 0] : [(.012 + .055*Math.min(1.4, m[0][3]))*(/skull|frontal|parietal|occipital|temporal|mandible|maxilla/.test(e) ? .45 : 1), +/vertebra|sacrum|hip/.test(e), 0, 0];};
+
 const FRAG = `
+#ifndef SLICE
+uniform highp sampler3D tNet;uniform float uNet,uFar;
+#endif
 centroid varying vec3 vRest,vW;varying float vPid;varying vec3 vNn;uniform highp sampler2D tP,tX;uniform float uSev,uTop;uniform vec4 uPl,uWk[${MARKS}],uWn[${MARKS}];
 vec4 PF(int k){return texelFetch(tP,ivec2(k,int(vPid+.5)),0);}
 float tri(float x){return abs(fract(x)-.5)-.25;}
@@ -63,15 +70,17 @@ void main(){
   if(ty>899.){float h=4.;cut-=.45*clamp(z,-h,h)/c*.1*f*uSev;} // crushed bone is denser
   else{float h=(.6+.09*bb)*uSev;cut+=clamp(z,-h,h)/c*.1*f;cr*=1.-(1.-smoothstep(h,h+.25,abs(z)))*f;}}
  float wall=0.;if(th>0.){float R=max(a.w,th*1.05),k=th*(2.*R-th)/(R*R),c=abs(dot(normalize(vNn),D));wall=(${MU.luu.toFixed(4)}-max(mu+${BG.toFixed(4)},0.))*R*(c-sqrt(max(0.,c*c-k)))*cr;if(dot(vNn,D)*s<0.)wall=-wall;if(a.w>1.9)wall*=smoothstep(.3,.8,abs(dot(normalize(vNn),normalize(vRest-vec3(0.,1563.5,84.6)))));} // how far the ray runs in the wall of a round shell: most a little inside the edge, nothing at the very edge. A sliver folded over against its own normal takes back what its neighbour adds twice. In the skull cap the faces of the sutures have no such wall
- gl_FragColor=vec4(s*mu*q-s*(mu+${(BG-.025).toFixed(4)})*cut+wall,0.,0.,b.w*s*q);
+ float gr=0.;if(b.z>.5&&uFar>0.){vec4 h=texelFetch(tX,ivec2(2,id),0);h.x*=uFar;vec3 w=h.y>.5?vec3(0.,1.,0.):normalize(ax.xyz+1e-5),e=normalize(cross(w,abs(w.y)<.8?vec3(0.,1.,0.):vec3(1.,0.,0.))),o=cross(w,e);
+  gr=h.x*(texture(tNet,vec3(dot(vRest,e),dot(vRest,o),dot(vRest,w)*.42)/${TILE}.).r-uNet)*(1.-a.z*sh*.9)*smoothstep(.05,.45,abs(dot(normalize(vNn),D)))*cr;} // the net shows where the ray enters and leaves the spongy bone, not in the hollow of a shaft. Its mean is nought
+ gl_FragColor=vec4(gr+s*mu*q-s*(mu+${(BG-.025).toFixed(4)})*cut+wall,0.,0.,b.w*s*q);
 #endif
 }`;
 
 export class Kuvaus {
   constructor(core) {
-    this.core = core; const P = core.P, N = P.length, d = new Float32Array(N*2*4); P.forEach((p, i) => {const m = matter(p); d.set(m ? [...m[0], ...m[1]] : [0,0,0,0, 0,0,0,-1], i*8); p.xr = !!m;});
-    this.tx = new T.DataTexture(d, 2, N, T.RGBAFormat, T.FloatType); this.tx.needsUpdate = true; const gl = core.gl, fl = gl.extensions.has('EXT_float_blend') && gl.extensions.has('EXT_color_buffer_float'); this.type = fl ? T.FloatType : T.HalfFloatType;
-    this.un = {tX:{value:this.tx}, uWk:{value:Array.from({length:MARKS}, () => new T.Vector4())}, uWn:{value:Array.from({length:MARKS}, () => new T.Vector4())}, uTop:{value:0}, uDrop:{value:new T.Vector4(-1, -1, -1, -1)}}; this.away = '';
+    this.core = core; const P = core.P, N = P.length, d = new Float32Array(N*3*4); P.forEach((p, i) => {const m = matter(p); d.set(m ? [...m[0], ...m[1], ...grid(p, m)] : [0,0,0,0, 0,0,0,-1, 0,0,0,0], i*12); p.xr = !!m;});
+    this.tx = new T.DataTexture(d, 3, N, T.RGBAFormat, T.FloatType); const web = net(); this.tx.needsUpdate = true; const gl = core.gl, fl = gl.extensions.has('EXT_float_blend') && gl.extensions.has('EXT_color_buffer_float'); this.type = fl ? T.FloatType : T.HalfFloatType;
+    this.un = {tX:{value:this.tx}, tNet:{value:web.t}, uNet:{value:web.mean}, uFar:{value:1}, uWk:{value:Array.from({length:MARKS}, () => new T.Vector4())}, uWn:{value:Array.from({length:MARKS}, () => new T.Vector4())}, uTop:{value:0}, uDrop:{value:new T.Vector4(-1, -1, -1, -1)}}; this.away = '';
     const mat = slice => new T.ShaderMaterial({uniforms:{...U, ...this.un}, side:T.DoubleSide, transparent:true, depthTest:false, depthWrite:false, blending:T.CustomBlending, blendEquation:T.AddEquation, blendSrc:T.OneFactor, blendDst:T.OneFactor, defines:slice ? {SLICE:1} : {},
       vertexShader:HEAD + '\nvarying vec3 vNn;flat varying vec3 vCen;varying float vG;uniform vec4 uDrop;void main(){float g=bi.x;vG=g>uDrop.x&&g<uDrop.y||g>uDrop.z&&g<uDrop.w?1.:0.;vec3 p,n;body(p,n);vNn=n;vec3 c=PT(4).xyz*.01;vCen=c-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}'.replace('flat varying vec3 vCen;', 'varying vec3 vCen;'), fragmentShader:'varying vec3 vCen;varying float vG;\n#define PCEN vCen\n' + FRAG});
     this.b = new Batch(core.geo, mat(0), N); this.mx = this.b.material; this.ms = mat(1); this.sc = new T.Scene(); this.sc.add(this.b); this.closed = null;
@@ -81,13 +90,14 @@ export class Kuvaus {
       void main(){vec4 c=g(vec2(0.))*.4+(g(vec2(1.,0.))+g(vec2(-1.,0.))+g(vec2(0.,1.))+g(vec2(0.,-1.)))*.15;
        if(m>4.5){vec4 s=vec4(0.);vec4 o=texture2D(a,u);float lv=log(max(o.r/max(o.a,1e-3),.05));for(int i=-4;i<=4;i++)for(int j=-4;j<=4;j++){vec4 q=texture2D(a,u+vec2(float(i),float(j))*px*1.5);float e=o.a>.02&&q.a>.001?log(max(q.r/q.a,.05))-lv:0.;s+=q*exp(-float(i*i+j*j)*.09-e*e);}gl_FragColor=s;return;} // neighbours of a very different thickness count little: the hip does not set the level of the hand beside it
        if(m>3.5){vec4 s=vec4(0.);for(int i=0;i<8;i++)for(int j=0;j<8;j++){vec4 q=texture2D(a,u+(vec2(float(i),float(j))/7.-.5)*px);float k=smoothstep(.05,.5,q.a);s+=vec4(max(q.r,0.)*k,0.,0.,k);}gl_FragColor=s/64.;return;}
+       if(m<.5){if(c.a<.04){gl_FragColor=vec4(0.,0.,0.,1.);return;} /* bare film: nothing to work out */vec4 s=vec4(0.);float lo=c.a;for(int i=0;i<5;i++){float t=float(i)*1.2566;vec4 q=g(vec2(cos(t),sin(t))*cx);s+=q;lo=min(lo,q.a);}c.r+=.75*(c.r-s.r*.2)*smoothstep(.2,1.5,lo);} // a thin hard edge stands out, and the mean of the neighbourhood stays
        if(eq>0.){vec4 b=texture2D(bl,u);c.r=max(c.r,0.)/pow(max(b.r/max(b.a,1e-3),.15),eq);} // thick and thin places are evened out, as digital X-ray machines do
        if(m>2.5){float v=clamp((c.r+3.)/12.,0.,1.)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),c.a>.4?1.:0.,1.);return;}
-       float v;if(m<.5){v=pow(clamp((c.r-w.x)/max(w.y-w.x,.05),0.,1.4),1.15);if(v>.72)v=.72+.2*(1.-exp(-(v-.72)/.2));float in_=smoothstep(.05,.5,c.a);v=mix(0.,v,in_)+gn(gl_FragCoord.xy+seed)*.012*in_;}
+       float v;if(m<.5){v=pow(clamp((c.r-w.x)/max(w.y-w.x,.05),0.,1.4),1.15);if(v>.72)v=.72+.2*(1.-exp(-(v-.72)/.2));float in_=smoothstep(.05,.5,c.a);vec2 f=gl_FragCoord.xy+seed;v=mix(0.,v,in_)+(gn(f)*.014+gn(floor(f/max(1.,cx*.45)))*.014)*in_*(.6+.6*v);} // grain, also in lumps, so that it shows on a sharp screen as well
        else{float body=clamp(c.a,0.,1.),bo=c.b,ed=1.;if(bo>.4)for(int i=0;i<8;i++){float t=float(i)*.785;ed=min(ed,g(vec2(cos(t),sin(t))*cx).b);}v=(m<1.5?c.r:c.g);v=mix(v,.03,smoothstep(.75,.25,ed)*smoothstep(.4,.6,bo));v=max(v,.012)*body;
         v+=gn(gl_FragCoord.xy+seed)*(.022*body+.008);v=pow(clamp(v,0.,1.),.82);}
        gl_FragColor=vec4(vec3(v)*vec3(.985,1.,1.01),1.);}`});
-    this.gas(mat); this.q = new T.Scene(); const f = new T.Mesh(new T.PlaneGeometry(2, 2), this.post); f.frustumCulled = false; this.q.add(f); this.qc = new T.Camera(); this.lo = [0, 1].map(() => new T.WebGLRenderTarget(4, 4, {depthBuffer:false, type:T.HalfFloatType})); this.small = new T.WebGLRenderTarget(48, 48, {depthBuffer:false}); this.px = new Uint8Array(48*48*4); this.at = 0;
+    this.gas(mat); this.veins = []; setTimeout(() => this.lungs(d), 60); /* after the first picture */ this.q = new T.Scene(); const f = new T.Mesh(new T.PlaneGeometry(2, 2), this.post); f.frustumCulled = false; this.q.add(f); this.qc = new T.Camera(); this.lo = [0, 1].map(() => new T.WebGLRenderTarget(4, 4, {depthBuffer:false, type:T.HalfFloatType})); this.small = new T.WebGLRenderTarget(48, 48, {depthBuffer:false}); this.px = new Uint8Array(48*48*4); this.at = 0;
   }
   marks(L) {this.un.uWk.value.forEach((v, i) => {const m = L[i]; if (!m) {v.set(0,0,0,0); return;} v.set(m.at.x, m.at.y, m.at.z, m.r); this.un.uWn.value[i].set(m.n.x, m.n.y, m.n.z, m.ty);});}
   // what is held out of the way while the picture is taken: the arms, or the other leg. mark: where the picture is aimed
@@ -104,6 +114,13 @@ export class Kuvaus {
         for (const [k, a] of [['pa', pa], ['nt', new Uint8Array(n*4)], ['fb', new Uint8Array(n*4)], ['bi', bi], ['bw', bw]]) g.setAttribute(k, new T.BufferAttribute(a, 4)); g.setAttribute('pid', new T.BufferAttribute(new Uint16Array(n).fill(p.k), 1)); g.setIndex(new T.BufferAttribute(tri, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 8, 0), 50);
         const ms = mats[o.ontto], m = new T.Mesh(g, ms[0]); m.frustumCulled = m.matrixAutoUpdate = false; m.visible = false; this.sc.add(m); this.bubbles.push({p, m, ms});} c.dirty?.(); this.ready?.();}).catch(e => console.warn('suolikaasu', e));
   }
+  // the vessels of the lungs, thicker towards the hilum. The lung meshes are thinned by as much, so that the lung as a whole weakens the rays as before
+  lungs(d) {
+    const c = this.core, D = (MU.pehmyt - MU.keuhko)*2.4 /* ESTIMATE: shown stronger than they are, as an X-ray machine brings out the lungs; the mean is kept all the same */, mat = new T.ShaderMaterial({uniforms:{...U, ...this.un}, side:T.FrontSide, transparent:true, depthTest:false, depthWrite:false, blending:T.CustomBlending, blendEquation:T.AddEquation, blendSrc:T.OneFactor, blendDst:T.OneFactor,
+      vertexShader:HEAD + '\nattribute float rv;varying float vR;varying vec3 vNn;void main(){vec3 p,n;body(p,n);vNn=n;vR=rv;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader:`varying float vR;varying vec3 vNn,vW;uniform float uTop;void main(){if(uTop>0.&&vW.y>uTop)discard;gl_FragColor=vec4(${(D*.2).toFixed(5)}*vR*abs(dot(normalize(vNn),normalize(vW-cameraPosition))),0.,0.,0.);}`}); // the way of the ray through a round vessel
+    for (const [side, hilum, seed] of [['right', [-34, -86, 1278], 5], ['left', [44, -92, 1274], 9]]) {const L = c.P.filter(p => p.m && /lobe of (right |left )?lung/.test(p.en || '') && (p.rc.x < 0) === (side === 'right')); if (!L.length) continue;
+      try {const v = vessels(c, L, hilum, seed, D, mat); if (!v) continue; for (const p of L) d[p.k*12] -= v.less; this.tx.needsUpdate = true; this.sc.add(v.m); this.veins.push({m:v.m, L, share:v.share, root:v.root});} catch (e) {console.warn('keuhkosuonet', e);}} this.ready?.();
+  }
   // the skin as one closed body
   skin(p) {
     if (this.closed) return this.closed; const c0 = this.core, own = c0.skin; if (this.closed === 0) return null; this.closed = 0; if (p.v !== SKIN.v || p.fine !== SKIN.f) return null;
@@ -117,6 +134,8 @@ export class Kuvaus {
     const gl = this.core.gl, size = gl.getDrawingBufferSize(new T.Vector2()), slice = mode !== 'rontgen'; if (!this.rt || this.rt.width !== size.x || this.rt.height !== size.y) {this.rt?.dispose(); this.rt = new T.WebGLRenderTarget(size.x, size.y, {type:this.type, depthBuffer:false, minFilter:T.NearestFilter, magFilter:T.NearestFilter});}
     const B = this.b; B.material = slice ? this.ms : this.mx; B._multiDrawCount = 0; if (this.closed) this.closed.visible = false; const drawn = new Set(); U.uRest.value = this.core.posed ? 0 : 1; const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), b = new T.Box3(), k = innerHeight*gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)), tooth = new Set(this.core.P.filter(p => p.ham !== undefined).map(p => p.ham));
     for (const p of this.core.P) {if (!p.m || !p.xr || hidden.has(p.k) || tooth.has(p.k) || this.gone(p)) continue; b.copy(p.box).translate(p.off); if (!f.intersectsBox(b)) continue; if (p.en === 'skin') {const m = this.skin(p); if (m) {m.visible = true; m.material = B.material; continue;}} const r = b.min.distanceTo(b.max)*.5, d = Math.max(.05, b.getCenter(new T.Vector3()).distanceTo(cam.position) - r*.6); B.add(p, r*k/d*Math.sqrt(9e3/p.f) < 140); drawn.add(p);}
+    for (const g of this.veins) g.m.visible = !slice && g.L.some(p => drawn.has(p));
+    this.un.uFar.value = T.MathUtils.smoothstep(k/Math.max(.1, Math.hypot(cam.position.x, cam.position.z))*.01, .9, 1.5); // dots to a millimetre: from afar the net could not be told apart, and is not worked out at all
     for (const g of this.bubbles) {g.m.visible = drawn.has(g.p); g.m.material = g.ms[+slice];}
     const c0 = gl.getClearColor(new T.Color()), a0 = gl.getClearAlpha(), tm = gl.toneMapping, sm = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.toneMapping = T.NoToneMapping; gl.setClearColor(0, 0); gl.setRenderTarget(this.rt); gl.clear(); gl.render(this.sc, cam);
     const u = this.post.uniforms; u.a.value = this.rt.texture; u.px.value.set(1/size.x, 1/size.y); u.seed.value = 0; u.eq.value = 0;
@@ -125,6 +144,6 @@ export class Kuvaus {
     if (!slice && performance.now() - this.at > 300) { // exposure: from the thinnest to the thickest place in the picture
       this.at = performance.now(); u.m.value = 3; gl.setRenderTarget(this.small); gl.render(this.q, this.qc); gl.readRenderTargetPixels(this.small, 0, 0, 48, 48, this.px); const v = []; for (let i = 0; i < this.px.length; i += 4) if (this.px[i+2] > 128) v.push((this.px[i] + this.px[i+1]/255)/255*12 - 3);
       if (v.length > 20) {v.sort((x, y) => x - y); const a = v[v.length*.02|0], b = Math.max(v[Math.min(v.length - 1, v.length*.995|0)], a + .4), o = u.w.value, k = o.z && this.at - o.z < 1500 ? .5 : 1; o.set(o.x + (a - o.x)*k, o.y + (b - o.y)*k, this.at, 0);} }
-    u.m.value = slice ? mode === 't1' ? 1 : 2 : 0; u.cx.value = Math.max(1.2, k/cam.position.distanceTo(this.at3 || cam.position)*.012 || 1.2); gl.setRenderTarget(null); gl.render(this.q, this.qc); gl.setClearColor(c0, a0); gl.toneMapping = tm; gl.shadowMap.autoUpdate = sm;
+    u.m.value = slice ? mode === 't1' ? 1 : 2 : 0; u.cx.value = slice ? Math.max(1.2, k/cam.position.distanceTo(this.at3 || cam.position)*.012 || 1.2) : Math.max(2, size.y/360); gl.setRenderTarget(null); gl.render(this.q, this.qc); gl.setClearColor(c0, a0); gl.toneMapping = tm; gl.shadowMap.autoUpdate = sm;
   }
 }

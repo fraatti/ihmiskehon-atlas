@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.32.0, 27.12.2026
+
+**Uutta**
+- Röntgenkuvassa näkyvät luun hohkarakenne ja keuhkojen verisuonet. Rakenne on laskettu havainnollistukseksi.
+
 ## 0.31.0, 27.12.2026
 
 **Uutta**

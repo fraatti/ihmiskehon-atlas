@@ -79,7 +79,7 @@ Päivitetty 27.12.2026.
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
 | Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | ✅ | rasvaa saa viiteen prosenttiin; kuvat 5, 8, 12 ja 16 % edestä ja takaa |
-| Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu lisätty; osa arvoista arvioita, keuhkojen ja luun hienorakenne puuttuu kuvasta |
+| Röntgen ja magneettikuva, koko keho | ✅ | luun hohkarakenne, keuhkojen suonet ja kohina lisätty havainnollistuksena, kuvat; osa kudosarvoista arvioita, radiologi ei ole tarkistanut |
 
 ## Käyttö ja tekniikka
 
