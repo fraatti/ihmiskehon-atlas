@@ -13,23 +13,23 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 169 osaa, selaintesti ja kuvat |
-| Suomenkieliset nimet | 🟡 | 1 182 nimestä 571 vahvistettu tai johdettu vahvistetusta, 611 ilman avattua lähdettä, latina näkyy; vääriä ei löytynyt |
+| Suomenkieliset nimet | 🟡 | 1 182 nimeä: 230 vahvistettu avatusta lähteestä, 434 johdettu, 518 yleisen termistön mukaan; 30 nimeä korjattu Finton mukaan |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🟡 | alaleuan hermot ja viisaudenhampaat lisätty; leukaluun hermokanava ja viisaudenhampaiden kuopat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
-| Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
+| Jänteet vaaleina, risti- ja poikkisiteen muoto | ✅ | 72 lihasta korjattu, kuvat; polven sisempi sivuside ei enää painu luuhun |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
-| Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot työn alla, valtimot niiden jälkeen |
+| Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot ja jalkojen valtimot valmiit; olkapään, kyynärpään, kasvojen, kaulan ja lantion valtimot kesken |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | ✅ | kuva leikattuna, kanava jatkuu ihoon asti |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
-| Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | 🔧 | lihakset ovat, limakalvoputki puuttuu |
-| Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | 🔧 | mallinnettu koko keholle; liian paksu reisissä, pakaroissa, selässä ja käsivarsissa, koska lihakset ovat ohuet ihon muotoon nähden: lihaksia täytetään |
+| Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | ✅ | nielu, nenänielu ja kurkunpään limakalvo, kuva sivuleikkauksesta; ruoka ja juoma kulkevat nielun läpi |
+| Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | 🟡 | oma kerros koko keholle; lihakset täytetty, mediaani reidessä 8,5, pakarassa 17,5, säären 4,0 ja olkavarren 5,5 mm mitatuissa rajoissa, selässä 7,0 mm noin millin yli |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 60 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³ |
-| Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja valmis, muut kesken |
+| Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja, suoliluun side ja olkapään raot valmiit; alaselän peitinkalvo työn alla |
 
 ## Leikkauskuvat
 
@@ -39,7 +39,7 @@ Päivitetty 27.12.2026.
 | Umpinainen kudos näkyy umpinaisena | ✅ | väärää pintaa enintään 1,2 % (ennen 23–46 %); elinten ontelot näkyvät avoimina, testi |
 | Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | ✅ | kuvat edestä, sivulta ja liikkeessä |
 | Ontto terska ja lihasten sisäiset kuplat | ✅ | osien reunat mitattu umpinaisiksi, kuvat |
-| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🟡 | 14 onttoa elintä näkyy avoimena; sappirakko vielä umpinainen |
+| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | ✅ | 17 onttoa elintä näkyy avoimena, myös sappirakko ja nielu; kuvat |
 | Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
 
 ## Liike
@@ -52,7 +52,7 @@ Päivitetty 27.12.2026.
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🟡 | 250 asentoa mitataan jokaisella viennillä; lattian ja otteiden painauma kesken |
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
-| Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🟡 | asento ja housut korjattu, kuvat; leikkauksessa vielä pieniä raitoja satulan vieressä |
+| Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | ✅ | asento, housut ja satula korjattu, kuvat; keskileikkaukseen jää pieni aukko satulan alle polkaisun alussa |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
 | Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä, satulaa ja otteita vasten | ✅ | testi mittaa kosketuksen 250 asennossa, satulan sisällä ei yhtään osaa |
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt, kuvat viidestä asennosta; kainaloon jää terävä poimu |
@@ -72,7 +72,7 @@ Päivitetty 27.12.2026.
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
 | Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | ✅ | kuvat puhelimen ja tietokoneen koossa, juotu määrä täsmää joka hetkellä (testi) |
 | Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | ✅ | valinta, eristäminen, piilotus ja räjäytys; testi ja kuvat tietokoneella ja puhelimella |
-| Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | 🔧 | kasvukierto ja nypitty karva valmiit, muut kesken |
+| Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | ✅ | kasvukierto, nypitty ja tuhoutunut karva, kaljuuntuminen, harmaantuminen; kuvat |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
@@ -90,8 +90,8 @@ Päivitetty 27.12.2026.
 | Kameran ohjaus ja esittelyt | ✅ | kaikki seitsemän esittelyä katsottu kohtaus kerrallaan |
 | Ulkonäkö sama levossa ja liikutettaessa | ✅ | kuvien ero mitattu |
 | Nopeus läheltä ja leikattuna | 🟡 | MacBook Air M1: läheltä ja leikattuna 50–62 kuvaa/s; puhelimella vielä mittaamatta |
-| Sujuva puhelimella ja heikommalla läppärillä: kuvanopeus lukittuu tasaiseksi (60 tai 30), laatu joustaa, valinta asetuksissa | 🔧 | pätkii iPhone 17 Prolla |
-| Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
+| Sujuva puhelimella ja heikommalla läppärillä: kuvanopeus lukittuu tasaiseksi (60 tai 30), laatu joustaa, valinta asetuksissa | ✅ | kuvanopeus 60 tai 30, laatu joustaa, valinta asetuksissa; ei enää pätki iPhone 17 Prolla |
+| Huomaamaton lataus | 🟡 | ohut viiva; koko keho näkyi testikoneella 4 s:ssa (20 Mbit/s), ennen noin 30 s; laitteilla vielä mittaamatta |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | ✅ | tiedot, liike, rakenne, läpimeno, yksikkötestit ja selain jokaisella viennillä, CI alle 2 min; kuvavertailu ennen vientiä |
 | Versionumero sivulla, muutosloki ja tagit | ✅ | versio sivulla ja lokissa, GitHub luo tagin uudesta versiosta (v0.13.2 tarkistettu) |

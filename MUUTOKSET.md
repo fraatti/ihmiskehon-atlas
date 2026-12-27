@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.29.0, 27.12.2026
+
+**Korjattu**
+- Lihakset täyttävät kehon paremmin, joten ihonalainen rasva ei ole enää liian paksu. Reidessä mediaani on 8,5 mm (oli 15) ja pakarassa 17,5 mm (oli 30).
+- Hartian ja käsivarsien laskimot ovat yhtenäisiä.
+- Olkanivelen kapselin reiät on suljettu, ja polven sisempi sivuside ei painu luuhun.
+- Kaulan imusolmukkeet eivät ole nielun tai kaulavaltimon sisällä, ja ikenet ovat ohut kerros leuan päällä.
+
 ## 0.28.0, 27.12.2026
 
 **Uutta**
