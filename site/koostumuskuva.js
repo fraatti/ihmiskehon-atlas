@@ -7,6 +7,10 @@ import {HEAD, U, vert, Batch} from './ydin.js';
 
 const lerp = (a, b, t) => a + (b - a)*t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const HEIGHT = 1.76, RANGE = {fat:[5, 40], lean:[16.5, 28], belly:[-1.5, 2]};
+/* How much shows through the skin at a fat percentage and lean mass: x share of the relief of the muscles (not in use yet), y height of the veins (mm), z fibre bundles (not in use yet), w tint of the veins.
+   No measured course was found: it follows general knowledge (nothing above 15 %, clear at 8-10 %, strong below). */
+export const show = ({fat, lean}) => {const at = L => {let i = 0; while (i < L.length - 2 && fat > L[i+1][0]) i++; const [a, b] = [L[i], L[i+1]]; return lerp(a[1], b[1], clamp((fat - a[0])/(b[0] - a[0]), 0, 1));}, v = clamp(1 + .09*(lean - 22), .55, 1.45);
+  return [0, v*at([[5, 1.55], [8, 1.2], [10, .8], [12, .4], [15, 0]]), 0, Math.min(.7, v*at([[5, .62], [8, .5], [10, .36], [12, .2], [15, 0]]))];};
 let made = null;
 export const load = core => made ||= open(core).catch(e => {made = null; throw e;}); // fetched once, when the view is first opened
 
@@ -66,12 +70,23 @@ async function open(core) {
   const sub = face(128, 255, '.80,.60,.30', '.90,.74,.46', 7), vis = face(64, 127, '.72,.33,.05', '.86,.48,.10', 8), all = [back, front, coat, cap, hole, sub, vis];
   core.fatCut = {clear(cut) {back._multiDrawCount = coat._multiDrawCount = 0; const on = cut && U.uKeh.value.x > 0 && solid; for (const o of all) o.visible = on;}, add(p, light, cutThrough) {if (!solid || p.glass || p.kind === 4) return; if (p.en === 'skin') coat.add(p, light); else if (cutThrough) back.add(p, light);}};
 
+  const charts = whole('data/pinta.bin').then(b => { // relief of the muscles and veins, 2 mm between points: brought to 1 mm with a smooth curve, so that the light does not show the steps
+    const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), G = 2, Q = h.k.reduce((s, c) => s + c.w + 2*G, 0), Hh = Math.max(...h.k.map(c => c.h)), W = Q*2, H = Hh*2, d = new Uint16Array(W*H*2), f = new Uint8Array(Q/2*Math.ceil(Hh/2)*2).fill(128); let at = 4 + n, x0 = G;
+    const plane = (w, r) => {const s = new Uint8Array(b, at, w*r), o = new Uint8Array(w*r); at += w*r; for (let y = 0, i = 0; y < r; y++) for (let x = 0, v = 0; x < w; x++, i++) {v = v + s[i] - 128 & 255; o[i] = (y ? o[i - w] : 0) + v & 255;} return o;}, w4 = [[.0026042, .3151042, .6119792, .0703125], [.0703125, .6119792, .3151042, .0026042]], half = T.DataUtils.toHalfFloat;
+    h.k.forEach((c, n) => {
+      const {w, h:r} = c; [plane(w, r), plane(w, r)].forEach((A, ch) => {const m = w + 2*G, t = new Float32Array(m*2*r), [o, k] = ch ? [0, 1/255] : h.r;
+        for (let y = 0; y < r; y++) for (let x = 0; x < m*2; x++) {const q = w4[x & 1], i = (x >> 1) - G - 1 - (x & 1 ? 0 : 1); let v = 0; for (let j = 0; j < 4; j++) v += q[j]*A[y*w + ((i + j) % w + w) % w]; t[y*m*2 + x] = o + k*v;}
+        for (let y = 0; y < r*2; y++) {const q = w4[y & 1], i = (y >> 1) - 1 - (y & 1 ? 0 : 1); for (let x = 0; x < m*2; x++) {let v = 0; for (let j = 0; j < 4; j++) v += q[j]*t[Math.max(0, Math.min(r - 1, i + j))*m*2 + x]; d[(y*W + (x0 - G)*2 + x)*2 + ch] = half(v);}}});
+      const w2 = w >> 1, r2 = r >> 1; for (const ch of [0, 1]) {const A = plane(w2, r2); for (let y = 0; y < r2; y++) for (let x = -1; x <= w2; x++) f[(y*Q/2 + x0/2 + x)*2 + ch] = A[y*w2 + (x + w2) % w2];}
+      U.uRc.value[n*3].set(...c.cx, c.z0); U.uRc.value[n*3 + 1].set(...c.cy, c.z1 - c.z0); U.uRc.value[n*3 + 2].set(x0/Q, 0, w/Q, r/Hh); x0 += w + 2*G;});
+    const tx = (a, w, r, type) => {const t = new T.DataTexture(a, w, r, T.RGFormat, type); t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; t.onUpdate = () => {t.image.data = null;}; return t;}; U.tR.value = tx(d, W, H, T.HalfFloatType); U.tF.value = tx(f, Q/2, Math.ceil(Hh/2), T.UnsignedByteType); return true;
+  }).catch(e => {console.warn('pinta', e); return false;}), bare = await charts;
   const flag = p => p.s === 'bone' || p.s === 'tooth' ? /rib$|sternum|manubri|xiph/.test(p.en || '') ? 0 : -1 : ['digest', 'uro', 'endo', 'heart', 'resp'].includes(p.s) || p.en === 'spleen' ? 1 : /^(artery|vein|nerve|lymf)/.test(p.s) ? .25 : 0; // bones stay, organs move whole and keep their size, the rest follows from place to place
   return {
     numbers, at3,
     off_by:s => [...gains(s).slice(10)], /* mm: waist and upper arm of the model less what men of that build have */ get on() {return U.uKeh.value.x > 0;},
-    set(s) {fill(gains(s)); if (!U.uKeh.value.x) {U.tK.value = tex; for (const p of core.P) core.set1(p, 6, 2, flag(p)); U.uKeh.value.set(1, 0, 0, 0);} core.bulge = far*.01 + .02; this.show(this.fatOn);},
+    set(s) {fill(gains(s)); if (!U.uKeh.value.x) {U.tK.value = tex; for (const p of core.P) core.set1(p, 6, 2, flag(p)); U.uKeh.value.set(1, 0, 0, 0);} U.uRel.value.set(...(bare ? show(s) : [0, 0, 0, 0])); core.bulge = far*.01 + .02; this.show(this.fatOn);},
     fatOn:0, show(v) {this.fatOn = v; mesh.visible = this.on && v === 1; solid = v === 2;}, // 0 hidden, 1 see-through, 2 the cut face
-    off() {if (!this.on) return; U.uKeh.value.set(0, 0, 0, 0); core.bulge = 0; mesh.visible = solid = false; for (const o of all) o.visible = false; for (const p of core.P) core.set1(p, 6, 2, 0);},
+    off() {if (!this.on) return; U.uKeh.value.set(0, 0, 0, 0); U.uRel.value.set(0, 0, 0, 0); core.bulge = 0; mesh.visible = solid = false; for (const o of all) o.visible = false; for (const p of core.P) core.set1(p, 6, 2, 0);},
   };
 }

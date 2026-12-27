@@ -24,11 +24,14 @@ export const U = { // shared uniforms
   uBr:{value:0}, uLev:{value:new T.Vector4(1,1,0,0)}, /* uLev: share of the full swing of the ribs and of the belly, closing of the eyelids */ uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
   uKeh:{value:new T.Vector4(0,0,0,0)}, uKel:{value:new T.Vector4(0,0,0,10)}, uKen:{value:new T.Vector3(1,1,1)}, tK:{value:(t => {t.needsUpdate = true; return t;})(new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))},
+  uRel:{value:new T.Vector4(0,0,0,0)}, uRc:{value:Array.from({length:9}, () => new T.Vector4(0,0,0,1))}, tR:{value:null}, tF:{value:null},
   uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uSat:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
 };
 /* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
 /* uKeh: body composition (koostumuskuva.js): 1 when the fields of tK move the parts; uKel: corner of the grid and its step in mm; uKen: its size. tK: millimetres, the skin in the first half, all under it in the second */
+/* uRel: muscles and veins showing through a lean skin (koostumuskuva.js): share of the muscle relief, height of the veins in mm, fibre bundles, tint of the veins; all 0: nothing is read.
+   tR: relief of the muscles in mm and share of a vein, on three unrolled charts (trunk, left arm, left leg; the right limbs are mirrored); tF: way of the muscle fibres on them; uRc: three rows for each chart, its curved axis, heights and place in the picture */
 /* uAge: shape change of the skin, wrinkles, share of grey hair, hair loss front (Norwood order); uAge2: muscle thinning, mm per step of the skin displacement, age spots, sag of brightness
    uHb: atrial contraction, ventricular contraction (0..1); uTau: seconds since the last and the previous heartbeat, pulse wave speed mm/s, pulse strength
    tA: change of the skin normals from young to old, one texel per vertex of the skin; uAn: its first vertex, 1 when loaded
@@ -43,6 +46,11 @@ export const NOR = `float norw(vec3 p){p.x=abs(p.x);float k=.09;return -k*log(ex
 `; // order of hair loss on the scalp (norwood in karvat.js)
 // where the shorts cover the body, by the place at rest: their edges are at 588 mm on the thighs and at the waist at 962 mm in front, 976 mm behind. The hands hang at the same height and are told apart by their bones (9-29, 35-55 in luusto.json).
 const HOU = `float hou(vec3 q){return min(q.y-588.,962.-q.y+14.*smoothstep(-60.,20.,-q.z));}
+`;
+const REL = `uniform highp sampler2D tR;uniform vec4 uRel,uRc[9];
+vec3 ruv(int c,vec3 q){vec4 a=uRc[c*3],b=uRc[c*3+1];float t=q.y/700.-1.;vec2 d=vec2(q.x-((a.x*t+a.y)*t+a.z),-q.z-((b.x*t+b.y)*t+b.z));return vec3(atan(d.x,-d.y)/6.2831853+.5,(q.y-a.w)/b.w,length(d));} // place on chart c and distance from its axis
+vec2 rtx(int c,vec2 u){vec4 r=uRc[c*3+2];return u.y<=0.||u.y>=1.?vec2(0.):textureLod(tR,r.xy+u*r.zw,0.).xy;}
+vec3 rwt(float s){float a=smoothstep(.25,.75,s),l=smoothstep(.25,.75,-s);return vec3(1.-a-l,a,l);} // s: share of the arm bones, that of the leg bones is negative
 `;
 export const HEAD = `
 uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
@@ -121,6 +129,8 @@ vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
 #define KSLAB (t6.x>9.5?0.:1.)
 #endif
 uniform highp sampler3D tK;uniform vec4 uKeh,uKel;uniform vec3 uKen;
+${REL}float limb(){vec4 w=bw/255.;float s=0.;for(int i=0;i<4;i++){float g=bi[i];if(g>10.5&&g<29.5||g>36.5&&g<55.5)s+=w[i];else if(g>29.5&&g<34.5||g>55.5)s-=w[i];}return s;}
+float relief(vec3 q,float s){vec3 w=rwt(s),m=vec3(abs(q.x),q.yz);vec2 o=vec2(0.);if(w.x>0.)o+=w.x*rtx(0,ruv(0,q).xy);if(w.y>0.)o+=w.y*rtx(1,ruv(1,m).xy);if(w.z>0.)o+=w.z*rtx(2,ruv(2,m).xy);return dot(o,uRel.xy);} // mm along the normal, for whatever has to follow the skin
 vec4 keh(vec3 q,float s){vec3 g=clamp((vec3(q.x,-q.z,q.y)-uKel.xyz)/uKel.w,vec3(0.),uKen-1.)+.5;g.z+=s*uKen.z;return textureLod(tK,g/vec3(uKen.xy,uKen.z*2.),0.);}
 vec3 sg(vec3 b){return (b-step(127.5,b)*256.)/127.;}
 vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
@@ -177,11 +187,12 @@ void body(out vec3 P,out vec3 N){
   bool sk=t6.x>9.5&&PT(8).y<13.5;
   if(sk&&uAn.y>0.&&uAge.x>0.){int i=gl_VertexID-int(uAn.x+.5);n=normalize(n+sg(texelFetch(tA,ivec2(i&511,i>>9),0).xyz*255.)*min(ageF(q).x,1.2));} // folds catch the light
   float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));p+=d;
-    if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}} // the skin leans as the field stretches it
+    if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}
+    if(uRel.x+uRel.y>0.&&sk)p+=n*relief(q,limb());} // the skin leans as the field stretches it; a lean one follows the veins and muscles
   deform(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t5,t6,mk);p*=.01; /* the inside of a hollow artery moves with its outside */
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);float th=0.,sd=0.;if(uSat.w>0.&&uRest<.5){th=thighs(sd);lie(p,n,q,th);}
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)o=seated(o,q,th,sd);P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);
+  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)o=seated(o,q,th,sd);P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);if(sk)vAF.w=limb();
   #ifdef KIND
   #if KIND==4||KIND==3
   vFib=n;
@@ -292,6 +303,14 @@ void anatomy(vec3 a,float sx,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 
   vec3 g=normalize(S*U/hs.x+NA[i]*V/hs.y*.6+1e-4)*smoothstep(1.6,.2,abs(sd-.5))*.55;gh=mix(gh+vec3(g.x*sx,g.yz),vec3(S.x*sx,S.yz)*(sin(U*5.2)*.20*(.15+old)+U/hs.x*.12),in1);}
 }
 #ifndef RAUHA
+${REL}uniform sampler2D tF;
+vec3 lean(vec3 q,float s,out float ve){ // slope of the relief at rest (mm per mm), worked out from four readings; ve: how much of a vein lies here
+ vec3 w=rwt(s),o=vec3(0.);float e=max(1.3,.7*length(fwidth(q)));ve=0.;
+ for(int c=0;c<3;c++){float k=w[c];if(k<=0.)continue;float sx=c>0&&q.x<0.?-1.:1.;vec3 p=vec3(q.x*sx,q.yz),u=ruv(c,p);vec2 d=vec2(e/(6.2831853*max(u.z,12.)),e/uRc[c*3+1].w),a=rtx(c,u.xy+vec2(d.x,0.)),b=rtx(c,u.xy-vec2(d.x,0.)),g=rtx(c,u.xy+vec2(0.,d.y)),h=rtx(c,u.xy-vec2(0.,d.y));
+  float hu=dot(a-b,uRel.xy)*.5/e,hv=dot(g-h,uRel.xy)*.5/e,th=(u.x-.5)*6.2831853,t=q.y/350.-2.;vec4 A=uRc[c*3],B=uRc[c*3+1];vec3 et=vec3(cos(th),0.,-sin(th)),z=vec3(0.,1.,0.),cs=vec3((A.x*t+A.y)/700.,0.,-(B.x*t+B.y)/700.);vec3 G=hu*(et-z*dot(cs,et))+hv*z;
+  if(uRel.z>0.&&e<2.2){vec4 r=uRc[c*3+2];vec2 f=u.y<=0.||u.y>=1.?vec2(0.):textureLod(tF,r.xy+u.xy*r.zw,0.).xy*2.-1.;float m=length(f);if(m>.12){float an=.5*atan(f.y,f.x);vec3 bb=RO*(p*.27),fr=RO*(et*cos(an)+z*sin(an))*.62;vec4 v=kuitu5(bb,fr);G+=(v.yzw*RO)*.27*uRel.z*smoothstep(.12,.7,m)*smoothstep(2.2,1.4,e);}} // bundles of the muscle's own fibres
+  G.x*=sx;o+=k*G;ve+=k*(a.y+b.y+g.y+h.y)*.25;}
+ return o;}
 // What years leave on the skin: cherry spots and seborrhoeic warts on the trunk, bruises on thin forearm skin, veins showing on the back of the hand
 void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,inout float rgh){
  float tr=smoothstep(960.,1010.,a.y)*smoothstep(1400.,1370.,a.y)*smoothstep(185.,165.,a.x),fa=smoothstep(185.,205.,a.x)*smoothstep(1000.,960.,a.y);
@@ -398,6 +417,7 @@ export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets th
           #ifndef NAIS
           {vec3 nr=vFib*vec3(sign(vRest.x),1.,1.);anatomy(a,sign(vRest.x),nr,n1,g2.x,cA,gh,rgh);if(a.x>205.&&a.y<740.)occ=mix(occ,1.,.7);
           #ifndef RAUHA
+          if(uRel.x+uRel.y>0.){float ve;gh+=lean(vRest,vAF.w,ve)*1.25;cA=mix(cA,cA*vec3(.68,.84,1.02),min(ve*uRel.w,1.));} // muscles and veins under a thin skin
           if(uAge.x>.02)years(a,vRest,nr,n1,g2.x,cA,gh,rgh);
           #endif
           }

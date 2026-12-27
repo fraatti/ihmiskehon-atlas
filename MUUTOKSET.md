@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.17.0, 27.12.2026
+
+**Uutta**
+- Kehonkoostumus: pintasuonet kohottavat ihoa, kun rasvaa on alle 15 prosenttia. Ne vahvistuvat, kun rasva vähenee ja lihasmassa kasvaa.
+
 ## 0.16.5, 27.12.2026
 
 **Korjattu**

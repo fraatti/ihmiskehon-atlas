@@ -27,7 +27,7 @@ Päivitetty 27.12.2026.
 | Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
-| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; aivojen ja kallon rako otsalla korjattavana |
+| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 60 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³ |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja valmis, muut kesken |
 
@@ -36,10 +36,10 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Jokainen leikkaussuunta tarkastetaan erikseen | ✅ | sivulta, edestä ja ylhäältä tarkastettu, löydökset jaettu korjattaviksi |
-| Umpinainen kudos näkyy umpinaisena | 🟡 | väärää pintaa mitatuissa leikkauksissa enintään 1,2 % (ennen 23–46 %); suolen ontelo näkyy vielä rasvana |
+| Umpinainen kudos näkyy umpinaisena | ✅ | väärää pintaa enintään 1,2 % (ennen 23–46 %); elinten ontelot näkyvät avoimina, testi |
 | Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | ✅ | kuvat edestä, sivulta ja liikkeessä |
 | Ontto terska ja lihasten sisäiset kuplat | ✅ | osien reunat mitattu umpinaisiksi, kuvat |
-| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🔧 | ontelot valmiit paitsi ohutsuolessa, jonka mutkat menevät vielä toistensa läpi |
+| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🟡 | 14 onttoa elintä näkyy avoimena; sappirakko vielä umpinainen |
 | Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
 
 ## Liike
@@ -50,17 +50,17 @@ Päivitetty 27.12.2026.
 | Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
-| Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
+| Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🟡 | 250 asentoa mitataan jokaisella viennillä; lattian ja otteiden painauma kesken |
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🟡 | asento ja housut korjattu, kuvat; leikkauksessa vielä pieniä raitoja satulan vieressä |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
 | Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä ja otteita vasten | 🔧 | tähän asti vain satulassa |
-| Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🔧 | kuhmu pyöräillessä |
+| Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt, kuvat viidestä asennosta; kainaloon jää terävä poimu |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
 | Tasainen kuvanopeus liikkeissä | 🟡 | 60 kuvaa/s MacBook Air M1:llä; puhelimella ja läheltä katsottuna vielä mittaamatta |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
-| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | nivelkulmat julkaistuihin, kuvat; tyypit ja säätimet katsottava vielä läpi julkaistulla sivulla |
+| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | polvi ylhäällä 116–117° (mitattu 106–118°), testi; tyypit ja säätimet katsottava vielä läpi sivulla |
 | Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
 | Lihakset samanvärisiä kaikissa liikkeissä, väri selitetty | ✅ | kuvat |
 
@@ -71,14 +71,14 @@ Päivitetty 27.12.2026.
 | Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
 | Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | ✅ | kuvat puhelimen ja tietokoneen koossa, juotu määrä täsmää joka hetkellä (testi) |
-| Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | 🔧 | ohuet suonet ja karvatuppi kulkevat rasvapallojen läpi, nimiä ei voi napauttaa |
+| Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | 🔧 | osat erillään ja suonet yhtenäisiä, testi ja kuvat; nimien napautus kesken |
 | Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | ⬜ | ihon rakenteen korjausten jälkeen |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
-| Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | 🔧 | rinta työntyy liikaa eteen, vähärasvainen iho on sileä, alaraja 10 % |
+| Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | 🔧 | rinta korjattu, rasvaa saa viiteen prosenttiin, suonet valmiit; lihasten muoto kesken |
 | Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu lisätty; osa arvoista arvioita, keuhkojen ja luun hienorakenne puuttuu kuvasta |
 
 ## Käyttö ja tekniikka
@@ -90,6 +90,7 @@ Päivitetty 27.12.2026.
 | Kameran ohjaus ja esittelyt | ✅ | kaikki seitsemän esittelyä katsottu kohtaus kerrallaan |
 | Ulkonäkö sama levossa ja liikutettaessa | ✅ | kuvien ero mitattu |
 | Nopeus läheltä ja leikattuna | 🟡 | MacBook Air M1: läheltä ja leikattuna 50–62 kuvaa/s; puhelimella vielä mittaamatta |
+| Sujuva puhelimella ja heikommalla läppärillä: kuvanopeus lukittuu tasaiseksi (60 tai 30), laatu joustaa, valinta asetuksissa | 🔧 | pätkii iPhone 17 Prolla |
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | ✅ | tiedot, liike, rakenne, läpimeno, yksikkötestit ja selain jokaisella viennillä, CI alle 2 min; kuvavertailu ennen vientiä |
