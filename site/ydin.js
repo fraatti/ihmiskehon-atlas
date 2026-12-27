@@ -13,7 +13,7 @@ export const U = { // shared uniforms
   tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
-  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uHou:{value:0},
+  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
 };
 /* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
@@ -33,6 +33,7 @@ export const NOR = `float norw(vec3 p){p.x=abs(p.x);float k=.09;return -k*log(ex
 const HOU = `float hou(vec3 q){return min(q.y-588.,962.-q.y+14.*smoothstep(-60.,20.,-q.z));}
 `;
 export const HEAD = `
+uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
 uniform float uHou;${HOU}bool arm(float g){return g>8.5&&g<29.5||g>34.5&&g<55.5;}
 attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
@@ -71,6 +72,10 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     if(uMc[i].w>999.&&uMc[i].w<1999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
     else if(uMc[i].w>799.&&uMc[i].w<1999.){vec3 N=uMc[i].xyz;float s=dot(q-k.xyz,N),b=mod(uMc[i].w,100.)*w*uSev;if(uMc[i].w>899.)p-=N*s*b*.01;else if(s>0.)p+=normalize(cross(N,vec3(.03,.05,1.)))*b;} // broken bone: 8 the far side slips b mm, 9 the bone is crushed by b per cent
     else p+=n*mb(uMc[i].w)*w*uSev;mk=max(mk,w);}}
+  if(uHam.x>1.5&&t5.w>0.&&uSev>0.){float s=mix(uHam.y,uHam.z,uSev); // teeth: 2 bone and gum give way, 3 acid thins the enamel, 6 the gum draws back
+    if(uHam.x<2.5){float cr=1470.4-(q.z-142.)*.303,lo=s*5.4,z=smoothstep(127.,133.,q.z)*(1.-smoothstep(1.,4.,q.y-cr));if(PT(8).y>5.5&&PT(8).y<6.5){float top=cr-lo+.35*sin(q.z*1.3+q.x*.9);p.y-=max(0.,q.y-top)*z*smoothstep(.0,.08,s);}else p.y-=lo*.42*smoothstep(cr-9.,cr-1.,q.y)*z;}
+    else if(uHam.x<3.5){vec3 o=vec3(q.x-uHa.x,(q.y-uHa.y)*.35,q.z-uHa.z);if(dot(n,o)>0.)p-=n*.62*s*smoothstep(uHa.y-5.,uHa.y-1.,q.y);}
+    else{float w=1.-smoothstep(.35,1.,distance(q,uHa)/uHe.w);p.y-=3.2*s*w*smoothstep(uHa.y-7.,uHa.y-.5,q.y);}}
   if(uSev>0.&&t6.x<9.5){vec4 a=PT(10),b=PT(11);if(a.x!=0.||a.y>0.||b.z>0.){float w=span(b,flow)*uSev; // the whole part swells, shrinks, turns nodular or winds
     float s=a.x;if(b.z>0.){p+=b.z*w*vec3(sin(flow*.115)+.5*sin(flow*.31),.0,sin(flow*.083+1.3)*.8+.4*sin(flow*.27));s*=.55+.45*sin(flow*.19)+.35*sin(flow*.071+2.);}
     if(a.y>0.)s+=a.y*(knob(q/a.z).x-.4);p+=n*s*w;}}
@@ -90,7 +95,13 @@ void body(out vec3 P,out vec3 N){
   #endif
   #endif
 }`;
-const FHEAD = `
+const HAM = `uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
+float hamS(float v){return mix(uHam.y,uHam.z,v);} // how far the tooth disease has gone, 0..1
+float decay(vec3 q,float s,float nz){ // tooth decay: a narrow cone in the enamel that widens inwards, then a second one in the dentine that points at the pulp
+ vec3 e=q-uHa;float h=dot(e,uHd),r=length(e-h*uHd)+(nz-.5)*.55,f=s<.2?s*5.:s<.4?1.+(s-.2)*3.5:s<.75?1.7+(s-.4)*9.4:5.,he=1.4;if(h>f+.25||h<-2.5)return 0.;
+ float R=h<he?(.30+.55*max(h,0.)/he)*smoothstep(0.,.8,f)+smoothstep(1.2,3.4,f)*(.55+max(h,0.)/he*.75):max(f-h,0.)/max(f-he,.05)*(.8+.42*min(f-he,3.4));return (1.-smoothstep(R*.55,R+.12,r))*(1.-smoothstep(f-.15,f+.2,h));}
+`;
+const FHEAD = HAM + `
 #ifdef CUTS
 uniform mat4 projectionMatrix;
 #endif
@@ -132,7 +143,7 @@ const DISC = `
  if(uAge.w>0.&&vEx>0.&&vEx+(vn(vec3(vRest.x*2.1,vRest.y*.07,vRest.z*2.1)+3.)-.5)*.16<uAge.w)discard; // hair that has gone casts no shadow either
 #endif
 #ifdef CUTS
- if(uCut>.5&&dot(vW,uPl.xyz)>uPl.w)discard;
+ if(uCut>.5&&(uCut<1.5||PF(8).y>15.5&&PF(8).y<19.5)&&dot(vW,uPl.xyz)>uPl.w)discard; // 2: only the layered teeth are cut
  float dis=uDis[int(PF(5).x+.5)];float dedge=0.;
  if(dis>0.){float dn=vn(vRest*.055)*.6+vn(vRest*.21)*.4;float dh=dis*1.5-.25+(dn-.5)*.5;float dv=vRest.y/1685.;if(dv>1.-dh)discard;dedge=smoothstep(.035,.0,1.-dh-dv);}
 #endif`;
@@ -307,6 +318,9 @@ export function tissue(kind, cuts) {
               cA=mix(cA,mix(vec3(.012,.002,.003),vec3(.42,.10,.07),st),1.-smoothstep(-fw,fw,g));cA=mix(cA,vec3(.60,.20,.15),(smoothstep(-fw,fw,g)-smoothstep(1.2,2.6,g))*.6);rgh-=.12*br;}continue;}
           if(uMc[i].a>799.){if(t8.y>5.5&&t8.y<6.5){float hl,cr=crack(vRest-k.xyz,uMc[i].rgb,k.w,length(fwidth(vRest)),mod(uMc[i].a,100.)<.3?.45:1.,hl);cA=mix(cA,vec3(.42,.085,.06),hl*.55);cA=mix(cA,vec3(.022,.006,.005),cr);rgh+=.3*cr;}continue;}
           float w=1.-smoothstep(.45,1.,(distance(vRest,k.xyz)/k.w)+(vn(vRest*.35)-.5)*.35);cA=mix(cA,uMc[i].rgb,w*.92*uSev);mkw=max(mkw,w*uSev);}
+          if(uHam.x>.5&&uSev>0.&&t8.y>15.5&&t8.y<19.5){float s=hamS(uSev),nz=vn(vRest*2.6);if(uHam.x<1.5&&t8.y>18.5){float d=decay(vRest,s,nz);cA=mix(cA,mix(vec3(.93,.92,.88),mix(vec3(.30,.15,.06),vec3(.03,.016,.01),smoothstep(.35,.9,d)),smoothstep(.12,.32,s)),d*.96);rgh+=.3*d;}
+            if(uHam.x<1.5&&t8.y<16.5){float a=smoothstep(.55,.75,s);cA=mix(cA,vec3(.62,.03,.03),a*.8);cA=mix(cA,vec3(.10,.07,.06)*(.7+.6*nz),smoothstep(.78,.92,s)*.92);}
+            if(uHam.x>2.5&&uHam.x<3.5&&t8.y>18.5&&t5.w>0.){cA=mix(cA,vec3(.86,.68,.36),s*.45*smoothstep(uHa.y-4.,uHa.y+3.,vRest.y));rgh-=.05*s;}}
         #endif
         
         #if KIND==3
@@ -349,9 +363,9 @@ export function tissue(kind, cuts) {
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
         gl_FragDepth=gl_FragCoord.z;
-        if(uCut>.5&&!gl_FrontFacing){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
+        if(uCut>.5&&!gl_FrontFacing&&(uCut<1.5||t8.y>15.5&&t8.y<19.5)){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
           vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
-          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
+          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
             #if KIND==1
               float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
             #elif KIND==3
@@ -364,6 +378,10 @@ export function tissue(kind, cuts) {
             #elif KIND==2
               cc=mix(cc*.92,t1.rgb*1.08,c2)*(.88+.24*mix(.5,c1,ks));cc=mix(cc,cc*vec3(.5,.3,.3),line(c2,.02)*.4);
             #endif
+            if(uHam.x>.5&&uHam.x<1.5&&uSev>0.){float s=hamS(uSev),nz=vn(R*2.6);
+              if(t8.y>18.5){float d=decay(R,s,nz);cc=mix(cc,mix(vec3(.95,.94,.90),mix(vec3(.36,.18,.07),vec3(.025,.014,.01),smoothstep(.3,.85,d)),smoothstep(.12,.32,s)),d*.97);}
+              else if(t8.y>15.5&&t8.y<16.5){float h=dot(R-uHa,uHd),a=smoothstep(.52,.62,s)*(1.-smoothstep(0.,3.,h-3.5-(s-.55)*40.));cc=mix(cc,vec3(.72,.03,.03)*(.8+.4*nz),a*.9);cc=mix(cc,vec3(.10,.065,.055)*(.6+.7*nz),smoothstep(.78,.92,s)*.94);}
+              float g=smoothstep(.8,1.,s)*uHe.w;if(g>.05&&(t8.y>5.5&&t8.y<6.5||t8.y>16.5&&t8.y<17.5)){float d=length(R-uHe.xyz)+(nz-.5)*.7,w=1.-smoothstep(g-.25,g+.1,d);cc=mix(cc,vec3(.42,.07,.05)*(.75+.5*vn(R*1.7)),w*.95);cc=mix(cc,vec3(.95,.86,.66),smoothstep(.45,.0,abs(d-g-.2))*.6);}} // the inflamed pocket at the tip of the root, walled off by denser bone
             outgoingLight=cc*(.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1)))));
           }else outgoingLight=mix(cA,uB,.35)*.62;}
         #endif

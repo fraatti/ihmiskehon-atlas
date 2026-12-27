@@ -395,7 +395,7 @@ function labels(rest) {
     const c = L.filter(p => !masked.has(p.k) && !far(p)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1)*(prev.has(p.k) ? 1.6 : 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
       .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05*(THIN[o.p.s] || 1))(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
-      if (n >= limit) break; const e = put(n, view === 'hammas' ? o.p.n.split(',')[0] : o.p.lab, o.x, o.y, used, q, o.p === sel, false, o.p); if (!e) continue; held.add(o.p.k); if (o.p === sel) e.style.color = '#ffd9a8'; if (F?.tab === 'rakenne' && o.p !== sel && !clear.has(o.p.k) && !was.has(o.p.k)) {e.hidden = true; held.delete(o.p.k);} shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
+      if (n >= limit) break; const e = put(n, view === 'hammas' || o.p.ham !== undefined && F?.tab === 'vaivat' ? o.p.n.split(',')[0] : o.p.lab, o.x, o.y, used, q, o.p === sel, false, o.p); if (!e) continue; held.add(o.p.k); if (o.p === sel) e.style.color = '#ffd9a8'; if (F?.tab === 'rakenne' && o.p !== sel && !clear.has(o.p.k) && !was.has(o.p.k)) {e.hidden = true; held.delete(o.p.k);} shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
     }
   }
   for (; n < pool.length; n++) pool[n].hidden = true;
@@ -429,8 +429,9 @@ function setMode(k, v) {
   const was = mode[k]; mode[k] = v; if (was === 2 && v === 0) dis[k].value = .001; else if (v === 2 && was !== 2) dis[k].value = calm ? 0 : .999; else dis[k].value = 0;
   apply();
 }
-function setPlane(k) {
-  plane = k; if (nainen.on) {const v = nainen.cutting(view, k, P, faint); if (v !== null) $('cutpos').value = v; if (view === 'rasva') apply();} U.uCut.value = k ? 1 : 0; $('cutpos').hidden = !k;
+let fixed = null; // a cut of its own direction, set by a condition
+function setPlane(k, fix) {
+  fixed = fix || null; plane = k; if (nainen.on) {const v = nainen.cutting(view, k, P, faint); if (v !== null) $('cutpos').value = v; if (view === 'rasva') apply();} U.uCut.value = k ? 1 : 0; $('cutpos').hidden = !k || !!fixed;
   [...$('planes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k || ''))); cutAt();
   if (k && view === 'hammas') {setEx(0); $('cutpos').value = k === 'poikki' ? .3 : .5; cutAt(); frame(live().filter(p => p.ham !== undefined), CUTDIR[k]);}
 }
@@ -438,6 +439,7 @@ function through(at) { // moves the cut to a point
   const a = {pysty:'x', etu:'z', poikki:'y'}[plane], b = new T.Box3(); for (const p of live()) b.union(p.box); let v = (at[a] - b.min[a])/(b.max[a] - b.min[a] || 1); if (plane !== 'pysty') v = 1 - v; $('cutpos').value = Math.max(0, Math.min(1, v)); cutAt();
 }
 function cutAt() {
+  if (fixed) {U.uPl.value.copy(fixed()); U.uCut.value = 2; wake(2); return;}
   const v = +$('cutpos').value; $('cutpos').style.setProperty('--p', v*100 + '%');
   if (plane) {const b = new T.Box3(), t = new T.Vector3(); for (const p of live()) {b.expandByPoint(t.copy(p.box.min).add(p.off)); b.expandByPoint(t.copy(p.box.max).add(p.off));}
     const n = {pysty:[1,0,0,'x'], etu:[0,0,1,'z'], poikki:[0,1,0,'y']}[plane], a = n[3]; U.uPl.value.set(n[0], n[1], n[2], T.MathUtils.lerp(b.min[a] - .001, b.max[a] + .001, plane === 'pysty' ? v : 1 - v));}
@@ -655,7 +657,7 @@ function still() {
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
+    F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays

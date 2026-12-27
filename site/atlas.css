@@ -204,7 +204,7 @@ details.warn{color:inherit}.warn summary{list-style:none;padding:0;min-height:44
  .grow{display:grid;place-items:center;position:absolute;right:50px;top:8px;width:44px;padding:0}.grow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}.tall .grow svg{transform:rotate(180deg)}
  body:has(#run.bare:not([hidden])) #note{max-height:42%} #info.tall{max-height:calc(100% - var(--bar,108px) - 330px)}body:has(#run:not([hidden])) :is(#info,#note).tall{max-height:calc(100% - var(--run,116px) - 250px)}body[data-tab=kipu] #note.tall{max-height:calc(100% - 340px)}
  /* one title and one x: while the card is open, the strip keeps only its controls */
- body:not(.ends):has(#note:not([hidden])) #run :is(#runn,#stop),body:not(.ends):has(#note:not([hidden])) #run.still .r1,body:has(#note:not([hidden])) #run.bare{display:none}
+ body:not(.ends):has(#note:not([hidden])) #run :is(#runn,#stop),body:not(.ends):has(#note:not([hidden])) #run.still:not(.vaihe) .r1,body:has(#note:not([hidden])) #run.bare{display:none}
  #note .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}#note .chips button{flex:none}
  #keho{bottom:calc(var(--bar,96px) + 18px + env(safe-area-inset-bottom))}
  #flip{right:10px}#flip button{padding:0 12px}
@@ -215,7 +215,7 @@ details.warn{color:inherit}.warn summary{list-style:none;padding:0;min-height:44
  body::before{height:76px}body[data-tab=rakenne]::before{height:112px}
  /* beside an open card the strip is a narrow column, so that the body fits between them */
  body:has(#note:not([hidden])) #run{width:min(244px,30%)}body:has(#note:not([hidden])) #run .r1{flex-wrap:wrap}body:has(#note:not([hidden])) #run #scrub{order:9;flex:1 1 100%}body:has(#note:not([hidden])) #run .r2 label{flex:1 1 100%}body:has(#note:not([hidden])) #run .r2{flex-wrap:wrap}
- body:has(#note:not([hidden])) #run :is(#runn,#stop),body:has(#note:not([hidden])) #run.still .r1,body:has(#note:not([hidden])) #run.bare{display:none}
+ body:has(#note:not([hidden])) #run :is(#runn,#stop),body:has(#note:not([hidden])) #run.still:not(.vaihe) .r1,body:has(#note:not([hidden])) #run.bare{display:none}
  #note .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#note .chips button{flex:none}
 }
 /* a name on the left of its dot, or on two lines when there is little room */
@@ -247,3 +247,5 @@ body.kuvaus{background:#000}.kuvat{display:grid;gap:8px;margin-bottom:10px}
 .aito{margin:0;display:grid;gap:6px}.aito>div{position:relative;background:#000;border-radius:10px;overflow:hidden;line-height:0}.aito img{width:100%;height:auto}.aito i{position:absolute;aspect-ratio:1;border:2px solid #ffc861;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #0008}
 .mob{display:grid;gap:8px;margin:10px 0;padding:12px 0;border-block:1px solid #ffffff1f}.mob>button{justify-self:start}.mob p{margin:0}
 #labels span{animation:nimi .22s ease-out}@keyframes nimi{from{opacity:0}}@media (prefers-reduced-motion:reduce){#labels span{animation:none}}
+
+body:has(#note:not([hidden])) #run.vaihe #now{flex:1;white-space:normal;padding-left:8px;font-size:15px;color:var(--ink,#f6efe2)}
