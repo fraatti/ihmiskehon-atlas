@@ -11,10 +11,12 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+# Three jobs start at the same time; the page goes out only when all of them pass. The picture comparison (testit/kuvat.mjs) is slow and is run by hand before a push.
 jobs:
-  tarkista:
+  data:
+    name: Tiedot, liikkeet ja rakenne
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 4
     permissions:
       contents: read
     steps:
@@ -22,21 +24,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node testit/data.mjs
+      - name: Neljä testiä rinnakkain
+        run: |
+          for t in data liike rakenne lapi; do node testit/$t.mjs > $t.txt 2>&1 & echo "$t $!" >> ajot.txt; done
+          virhe=0
+          while read t p; do wait $p || { virhe=1; echo "::error title=testit/$t.mjs::Testi ei mennyt läpi"; }; echo "== $t"; cat $t.txt; done < ajot.txt
+          exit $virhe
+  selain:
+    name: Sivu aukeaa selaimessa
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: npm install --no-save playwright@1.63 && npx playwright install --with-deps chromium
       - run: node testit/sivu.mjs
-  julkaise:
-    needs: tarkista
+  paketti:
+    name: Paketti julkaisua varten
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.sivu.outputs.page_url }}
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+  julkaise:
+    needs: [data, selain, paketti]
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.sivu.outputs.page_url }}
+    steps:
       - id: sivu
         uses: actions/deploy-pages@v4

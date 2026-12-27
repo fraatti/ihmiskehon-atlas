@@ -1,0 +1,90 @@
+// Standard pictures: the same views every time, compared with the ones somebody has looked at and approved (testit/hyvaksytyt).
+// node testit/kuvat.mjs [--osa 1/3] [--vain nimi,nimi*] [--hyvaksy [nimi,…]] [--ulos kansio] [--sivusto kansio] [--lista]
+// Exit code 2: some pictures have changed. Look at the sheets "ennen | nyt | ero" it lists. If the change is right: --hyvaksy names.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import {createRequire} from 'node:module'; import {execFileSync} from 'node:child_process';
+import {SITE, json, has, opt} from './apu.mjs';
+const OLD = path.join(import.meta.dirname, 'hyvaksytyt'), OUT = path.resolve(opt('--ulos', path.join(os.tmpdir(), 'atlas-kuvat'))); if (!path.relative(path.join(import.meta.dirname, '..'), OUT).startsWith('..')) {console.error('Kuvien kansio (--ulos) ei saa olla repossa.'); process.exit(1);}
+
+/* ---------- the pictures ---------- */
+const L = [], add = (n, sivu, f, a, o = {}) => L.push({n, sivu, f, a, ...o}), CUT = {pysty:[1,.12,.25], etu:[.25,.12,1], poikki:[.05,1,.3]}; // sivu: runko = only the body, tyopoyta and puhelin = the whole page
+for (const v of ['koko','luuranko','paa','kallo','aivot','hammas','korva','selkaranka','selkasiteet','rintakeha','sydan','vatsa','lantio','kasivarsi','kasi','kasisiteet','polvi','jalkasiteet','jalkatera','verenkierto','hermosto']) add('nakyma-' + v, 'runko', 'view', {v});
+add('koko-takaa', 'runko', 'view', {v:'koko', d:[-.4,.05,-1]}); add('iho-edesta', 'runko', 'view', {v:'koko', iho:2}); add('iho-takaa', 'runko', 'view', {v:'koko', iho:2, d:[-.4,.05,-1]}); add('iho-kasvot', 'runko', 'view', {v:'koko', iho:2, at:[0,1545,130], r:1.7, d:[.45,.05,1]});
+add('hermosto-lantio-lahelta', 'runko', 'view', {v:'hermosto', at:[0,900,60], r:2.4, d:[-.3,.05,-1]}); add('hermosto-kaula-lahelta', 'runko', 'view', {v:'hermosto', at:[70,1370,60], r:1.8, d:[.5,.1,1]}); add('hermosto-kasi-lahelta', 'runko', 'view', {v:'hermosto', at:[245,790,120], r:1.4, d:[.3,.1,1]});
+for (const v of ['koko','aivot','sydan','lantio','polvi']) for (const k in CUT) add(`leikkaus-${v}-${k}`, 'runko', 'view', {v, cut:k, d:CUT[k], ...v === 'polvi' ? {at:[80,470,70], r:1.7} : {}});
+add('rajaytys-koko', 'runko', 'view', {v:'koko', ex:.5}); add('rajaytys-kallo', 'runko', 'view', {v:'kallo', ex:.5}); add('rontgen', 'runko', 'image', {v:'rontgen'}, {hidas:1}); add('magneetti', 'runko', 'image', {v:'magneetti'}, {hidas:1});
+const clips = json('liikkeet').klipit, V = json('virheet'); for (const c of clips) add('liike-' + c.id, 'liike', 'clip', {id:c.id, x:c.loop ? .4 : .45});
+for (const s of ['tyopoyta', 'puhelin']) for (const t of ['rakenne', 'liike', 'keho', 'vaivat', 'kipu', 'visa']) add(`${s}-${t}`, s, 'tab', {t});
+const SIZE = {runko:[600,640], liike:[600,640], tyopoyta:[1280,760], puhelin:[402,780]}, COST = {runko:1, liike:.8, tyopoyta:1.6, puhelin:1};
+
+const glob = s => new RegExp('^(' + s.split(',').map(x => x.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')).join('|') + ')$'), take = has('--hyvaksy'), names = take ? opt('--hyvaksy') : null; let todo = L;
+if (has('--lista')) {console.log(L.map(p => p.n).join('\n')); process.exit(0);}
+if (opt('--vain')) {const r = glob(opt('--vain')); todo = L.filter(p => r.test(p.n)); if (!todo.length) {console.error('Yksikään kuvan nimi ei täsmää. Nimet: --lista'); process.exit(1);}}
+
+/* accepting is only copying: the picture that was looked at, not a new one */
+if (take) {
+  const have = fs.existsSync(path.join(OUT, 'nyt')) ? fs.readdirSync(path.join(OUT, 'nyt')).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)) : [], r = names && glob(names), list = have.filter(n => L.some(p => p.n === n) && (r ? r.test(n) : fs.existsSync(path.join(OUT, `ero-${n}.jpg`)) || !fs.existsSync(path.join(OLD, n + '.webp'))));
+  if (!list.length) {console.error('Ei hyväksyttäviä kuvia. Aja ensin node testit/kuvat.mjs ja katso kuvat.'); process.exit(1);} fs.mkdirSync(OLD, {recursive:true}); for (const n of list) {fs.copyFileSync(path.join(OUT, 'nyt', n + '.webp'), path.join(OLD, n + '.webp')); fs.rmSync(path.join(OUT, `ero-${n}.jpg`), {force:true});}
+  for (const f of fs.readdirSync(OLD)) if (!L.some(p => p.n + '.webp' === f)) fs.rmSync(path.join(OLD, f)); const kB = fs.readdirSync(OLD).reduce((s, f) => s + fs.statSync(path.join(OLD, f)).size, 0)/1024; console.log(`Hyväksytty ${list.length}: ${list.join(', ')}. Kuvia yhteensä ${Math.round(kB)} kt.`); if (kB > 4096) {console.error('Kuvat vievät yli 4 Mt.'); process.exit(1);} process.exit(0);
+}
+if (opt('--osa')) {const [i, n] = opt('--osa').split('/').map(Number), w = p => COST[p.sivu]*(p.hidas ? 4 : 1), sum = todo.reduce((s, p) => s + w(p), 0); let at = 0; todo = todo.filter(p => {const k = Math.min(n - 1, Math.floor((at + w(p)/2)/sum*n)); at += w(p); return k === i - 1;});}
+
+/* ---------- the browser ---------- */
+const need = createRequire(import.meta.url); let chromium; try {({chromium} = need('playwright'));} catch {try {({chromium} = need(path.join(execFileSync('npm', ['root', '-g'], {encoding:'utf8'}).trim(), 'playwright')));} catch {console.error('playwright puuttuu: npm install --no-save playwright'); process.exit(1);}}
+const TYPE = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json'}, srv = http.createServer((q, r) => {const f = path.join(SITE, path.normalize(decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/, '/index.html'))); if (!f.startsWith(SITE) || !fs.existsSync(f)) {r.writeHead(404); return r.end();} r.writeHead(200, {'content-type':TYPE[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r);}); await new Promise(r => srv.listen(0, r));
+const b = await chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--force-color-profile=srgb', '--font-render-hinting=none']}), errors = [];
+fs.mkdirSync(path.join(OUT, 'nyt'), {recursive:true}); const log = t => process.stdout.write(`${(performance.now()/1000).toFixed(1).padStart(6)} s  ${t}\n`);
+
+/* The page runs on a clock of its own: a frame comes only when it is asked for, so that a slow machine draws the same picture as a fast one, and each picture is drawn once. */
+function clock() {
+  let now = 1000, id = 0, Q = new Map(), s = 7; performance.now = () => now; window.requestAnimationFrame = f => {Q.set(++id, f); return id;}; window.cancelAnimationFrame = i => Q.delete(i); Math.random = () => {s = (s*16807) % 2147483647; return s/2147483647;};
+  const T = window.testi = {skip:true, seed() {s = 7;}, step(n = 1, ms = 50) {for (; n > 0; n--) {now += ms; const q = [...Q.values()]; Q = new Map(); for (const f of q) f(now);}},
+    hook() {const g = window.atlas?.gl; if (g && !g.testi) {g.testi = 1; const r = g.render; g.render = function (...a) {if (!T.skip) return r.apply(this, a);};} return !!g;}}; // three.js draws nothing while the view is still settling
+  T.asks = T.scans = 0; const W = window.Worker; window.Worker = class extends W {constructor(...a) {super(...a); this.addEventListener('message', e => {T[e.data?.scan === undefined ? 'asks' : 'scans']--;});} postMessage(m, ...r) {if (!m?.rig) T[m?.scan === undefined ? 'asks' : 'scans']++; super.postMessage(m, ...r);}}; // how many answers of the muscle solver are still on their way
+  T.pump = setInterval(() => {T.hook(); T.step(1, 40);}, 30);
+}
+/* everything below runs in the page */
+async function shoot({f, a, sivu}) {
+  const {atlas:A, testi:T} = window, $ = i => document.getElementById(i), wait = ms => new Promise(r => setTimeout(r, ms)), settle = async (n = 32) => {T.step(4); await wait(0); T.step(n);}; T.skip = true; T.seed(); T.hook(); const body = sivu === 'runko' || sivu === 'liike'; document.documentElement.classList.toggle('vain-runko', body);
+  const all = () => {A.setPlane(null); A.setEx(0);}, ex = () => +$('ex').value;
+  const look = (d, at, r) => {const t = A.ctl.target, c = A.cam; if (at) t.set(at[0]*.01, at[1]*.01, at[2]*.01); const k = r ? r/Math.tan(c.fov*Math.PI/360) : c.position.distanceTo(t), l = Math.hypot(...d); c.position.set(t.x + d[0]/l*k, t.y + d[1]/l*k, t.z + d[2]/l*k);};
+  if (f === 'view') {if (A.F.tab !== 'rakenne') A.F.go('rakenne'); all(); A.setView(a.v); if (a.iho !== undefined) A.setMode('iho', a.iho); if (a.ex) A.setEx(a.ex); if (a.cut) {A.setPlane(a.cut); $('cutpos').value = a.v === 'aivot' || a.v === 'polvi' ? .5 : a.cut === 'poikki' && a.v === 'koko' ? .32 : .5; $('cutpos').dispatchEvent(new Event('input'));} await settle(); if (a.d) {if (a.at) look(a.d, a.at, a.r); else A.frame(A.live(), a.d);} else if (a.ex) A.frame(A.live(), [.32,.05,1]); await settle(8); if (a.at) look(a.d, a.at, a.r);}
+  if (f === 'image') {if (A.F.tab !== 'rakenne') A.F.go('rakenne'); all(); T.skip = false; A.setView(a.v); for (let i = 0; i < 200 && !A.F.kuva; i++) {T.step(1); await wait(50);} for (let i = 0; i < 6; i++) {T.step(1); await wait(30);} if (!A.F.kuva) throw Error('kuva ei auennut'); T.skip = true; await settle(8);}
+  if (f === 'clip' || a.t === 'liike') {const id = a.id || 'kyykky'; A.F.go('liike', 0, id); await settle(6); const s = $('scrub'); for (let i = 0; i <= 16; i++) {s.value = (a.x ?? .4)*i/16; s.dispatchEvent(new Event('input'));} /* in small steps, so that the camera walks along */ if (A.F.playing) throw Error('liike ei pysähtynyt'); for (let i = 0, still = 0; i < 400 && still < (f === 'tab' ? 12 : 4); i++) {T.step(1); await wait(30); still = T.asks || f === 'tab' && T.scans ? 0 : still + 1;} await settle();}
+  else if (f === 'tab') {all(); A.setView('koko'); A.F.go(a.t); if (a.t === 'rakenne') A.setView('koko'); /* the tab returns to the view it was left in */ if (a.t !== 'rakenne' && A.F.playing && $('play').getAttribute('aria-pressed') === 'true') $('play').click(); await settle(); await wait(250); await settle(8);}
+  for (let i = 0; i < 40 && A.busy; i++) {T.step(1); await wait(5);} $('hint').hidden = true; A.setEx(ex()); T.step(2); A.setEx(ex()); T.skip = false; T.step(1); T.skip = true; return A.F.tab;
+}
+let page = null, kind = ''; async function open(sivu) {
+  const phone = sivu === 'puhelin', k = phone ? 'puhelin' : 'kone', [width, height] = SIZE[sivu]; if (kind === k) {if (page.viewportSize().width !== width) {await page.setViewportSize({width, height}); await page.waitForTimeout(60);} return;} await page?.context().close(); kind = k;
+  const c = await b.newContext({viewport:{width, height}, hasTouch:phone, isMobile:phone, reducedMotion:'reduce', deviceScaleFactor:1, locale:'fi-FI'}); page = await c.newPage(); page.on('pageerror', e => errors.push('virhe sivulla: ' + e.message)); await page.addInitScript(clock); await page.addInitScript(() => {try {localStorage.setItem('atlas-ohje', '1');} catch {}});
+  if (process.env.KIRJASTOT) await page.route('https://cdn.jsdelivr.net/npm/**', r => r.fulfill({path:path.join(process.env.KIRJASTOT, r.request().url().replace('https://cdn.jsdelivr.net/npm/', '').replace(/@[\d.]+\//, '/')), contentType:'text/javascript', headers:{'access-control-allow-origin':'*'}})); await page.route('https://fonts.g**', r => r.abort()); // the same fonts with and without a network
+  await page.goto(`http://localhost:${srv.address().port}/`, {waitUntil:'domcontentloaded'}); await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html.vain-runko body>*:not(#c):not(#c2):not(#c3),html.vain-runko body::before,html.vain-runko body::after{display:none!important}'});
+  await page.waitForFunction(() => window.atlas && !atlas.busy && atlas.F, null, {timeout:100000, polling:200}); await page.waitForTimeout(1000); await page.evaluate(() => {clearInterval(testi.pump); document.getElementById('load')?.remove();}); log('sivu auki');
+}
+
+/* ---------- comparing, on a blank page: no libraries are needed ---------- */
+const lab = await (await b.newContext()).newPage(); await lab.setContent('<body></body>');
+const url = (f, t) => `data:image/${t};base64,` + (Buffer.isBuffer(f) ? f : fs.readFileSync(f)).toString('base64');
+const compare = (now, old) => lab.evaluate(async ([now, old]) => {
+  const pic = async u => createImageBitmap(await (await fetch(u)).blob()), cv = (w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h}), n = await pic(now), W = n.width, H = n.height, S = 2, w = W/S|0, h = H/S|0; let c = cv(W, H), g = c.getContext('2d'); g.drawImage(n, 0, 0); const webp = c.toDataURL('image/webp', .82), out = {webp}; if (!old) return out;
+  const m = await pic(webp), o = await pic(old); if (o.width !== W || o.height !== H) return {...out, share:1, worst:1, size:1};
+  const low = p => {const k = cv(w, h), q = k.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(p, 0, 0, w, h); const d = q.getImageData(0, 0, w, h).data, L = new Float32Array(w*h*3); for (let i = 0; i < w*h; i++) {const [r, gr, b] = [d[i*4], d[i*4+1], d[i*4+2]].map(v => 255*(v/255)**.9); L[i*3] = .299*r + .587*gr + .114*b; L[i*3+1] = (r - gr)*.7; L[i*3+2] = (b - (r + gr)/2)*.45;} return L;}, A = low(m), B = low(o);
+  // a point has changed when nothing within one step of it in the other picture looks alike: a shift of a pixel or a jagged edge is not a change
+  const D = new Float32Array(w*h), one = (P, Q, x, y) => {let e = 1e9; const i = (y*w + x)*3; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = (Y*w + X)*3; e = Math.min(e, Math.hypot(P[i]-Q[j], P[i+1]-Q[j+1], P[i+2]-Q[j+2]));} return e;};
+  let n1 = 0; const C = 8, cw = Math.ceil(w/C), cell = new Float32Array(cw*Math.ceil(h/C)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {const e = Math.max(one(A, B, x, y), one(B, A, x, y)); D[y*w+x] = e; if (e > 11) {n1++; cell[(y/C|0)*cw + (x/C|0)] += 1/(C*C);}}
+  c = cv(w, h); g = c.getContext('2d'); g.drawImage(m, 0, 0, w, h); const I = g.getImageData(0, 0, w, h); for (let i = 0; i < w*h; i++) {const v = (I.data[i*4]*.3 + I.data[i*4+1]*.6 + I.data[i*4+2]*.1)*.45 + 20, k = Math.min(1, Math.max(0, (D[i] - 5)/20)); I.data[i*4] = v + (255 - v)*k; I.data[i*4+1] = v*(1 - k) + 60*k; I.data[i*4+2] = v*(1 - k);} g.putImageData(I, 0, 0);
+  const s = cv(W*3 + 20, H + 26), q = s.getContext('2d'); q.fillStyle = '#10181a'; q.fillRect(0, 0, s.width, s.height); q.fillStyle = '#fff'; q.font = '16px sans-serif'; [[o, 'ennen'], [m, 'nyt'], [c, 'ero']].forEach(([p, t], i) => {q.drawImage(p, i*(W + 10), 26, W, H); q.fillText(t, i*(W + 10) + 6, 19);});
+  return {...out, share:n1/(w*h), worst:Math.max(...cell), sheet:s.toDataURL('image/jpeg', .86)};
+}, [now, old]);
+const data = u => Buffer.from(u.slice(u.indexOf(',') + 1), 'base64'), changed = [], fresh = [], same = [];
+
+try {
+  for (const p of todo) {
+    try {await open(p.sivu); await page.evaluate(shoot, p);} catch (e) {errors.push(`${p.n}: ${e.message.split('\n')[0]}`); log(`${p.n}: EI ONNISTUNUT`); if (kind === '' || /closed|crash|Timeout/.test(e.message)) break; continue;}
+    const png = await page.screenshot({timeout:60000, animations:'allow'}), F = path.join(OLD, p.n + '.webp'), old = fs.existsSync(F), r = await compare(url(png, 'png'), old ? url(F, 'webp') : null); fs.writeFileSync(path.join(OUT, 'nyt', p.n + '.webp'), data(r.webp)); const S = path.join(OUT, `ero-${p.n}.jpg`); fs.rmSync(S, {force:true});
+    if (!old) {fresh.push(p.n); log(`${p.n}: uusi`); continue;} const bad = r.share > .004 || r.worst > .7; log(`${p.n}: ${bad ? 'MUUTTUNUT' : 'sama'} (${(r.share*100).toFixed(2)} % pinnasta, tihein kohta ${Math.round(r.worst*100)} %${r.size ? ', eri koko' : ''})`); if (bad) {changed.push(p.n); if (r.sheet) fs.writeFileSync(S, data(r.sheet));} else same.push(p.n);
+  }
+  const M = todo.filter(p => p.sivu === 'liike' && fs.existsSync(path.join(OUT, 'nyt', p.n + '.webp'))); if (M.length > 1) {const u = await lab.evaluate(async L => {const W = 225, H = 262, n = 8, c = Object.assign(document.createElement('canvas'), {width:W*n, height:H*Math.ceil(L.length/n)}), g = c.getContext('2d'); g.fillStyle = '#10181a'; g.fillRect(0, 0, c.width, c.height); g.font = '14px sans-serif'; g.fillStyle = '#fff'; for (const [i, [t, u]] of L.entries()) {const p = await createImageBitmap(await (await fetch(u)).blob()), x = i%n*W, y = (i/n|0)*H; g.drawImage(p, x, y + 20, W - 3, (W - 3)*p.height/p.width); g.fillText(t, x + 4, y + 15);} return c.toDataURL('image/jpeg', .88);}, M.map(p => [p.n.slice(6), url(path.join(OUT, 'nyt', p.n + '.webp'), 'webp')])); const f = path.join(OUT, `liikkeet${opt('--osa') ? '-' + opt('--osa').split('/')[0] : ''}.jpg`); fs.writeFileSync(f, data(u)); log('kaikki liikkeet: ' + f);}
+} finally {await Promise.race([b.close(), new Promise(r => setTimeout(r, 3000))]).catch(() => {}); srv.close();}
+if (errors.length) console.error('Virheet:\n  ' + [...new Set(errors)].join('\n  ')); if (fresh.length) console.log(`Kuvat, joita ei ole vielä hyväksytty (${path.join(OUT, 'nyt')}):\n  ${fresh.join('\n  ')}`);
+if (changed.length) console.log(`Muuttuneet kuvat, katso jokainen:\n  ${changed.map(n => path.join(OUT, `ero-${n}.jpg`)).join('\n  ')}\nJos muutos on oikein: node testit/kuvat.mjs --hyvaksy ${changed.join(',')}`);
+console.log(`Kuvia ${todo.length}: samoja ${same.length}, muuttuneita ${changed.length}, uusia ${fresh.length} (${(performance.now()/1000).toFixed(0)} s)`); process.exit(errors.length ? 1 : changed.length || fresh.length ? 2 : 0);

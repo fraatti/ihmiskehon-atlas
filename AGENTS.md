@@ -47,3 +47,9 @@ GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun 
 - Kukin työskentelee omalla kopiollaan ja toimittaa asennusskriptin, joka muuttaa vain omat osansa tunnuksen mukaan, pysähtyy ristiriitaan eikä tee toisella ajolla mitään.
 - Muutokset yhdistetään yksi kerrallaan, ja jokaisen jälkeen ajetaan testit ja katsotaan kuvat.
 - Enintään muutama selain yhtä aikaa. Pysäytä vain omat ohjelmasi, prosessin numerolla.
+
+## Testit
+
+- `testit/data.mjs`, `liike.mjs`, `rakenne.mjs` ja `lapi.mjs` ajetaan CI:ssä jokaisella viennillä. `sivu.mjs` avaa sivun selaimessa.
+- `testit/kuvat.mjs --osa 1/4` … `4/4` vertaa kuvia hyväksyttyihin. Aja se ennen vientiä, kun malli tai piirto muuttuu, ja katso muuttuneet kuvat itse.
+- Tunnetut viat ovat tiedostossa `testit/viat.json` ja mitat kansiossa `testit/taso/`. `--paivita` hyväksyy vain parannukset. `--pakota` hyväksyy myös huononnukset, joten käytä sitä vain, kun muutos on katsottu kuvista ja tarkoitettu.

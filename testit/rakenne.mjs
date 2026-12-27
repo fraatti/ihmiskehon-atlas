@@ -1,0 +1,93 @@
+// The body itself, without a browser: loose pieces of nerves and vessels, holes in solid organs, parts outside the skin, bone weights that differ from the surroundings, left and right, and everything the texts point at.
+// node testit/rakenne.mjs [--paivita [--pakota [--syy "…"]]] [--sivusto kansio] [--taulu]
+import fs from 'node:fs'; import path from 'node:path';
+import {SITE, json, text, bytes, load, parts, judge, finish, has} from './apu.mjs';
+const got = {}, note = {}, {P, bad, m} = await parts(), byId = new Map(), put = (t, k, v, n) => {(got[t] ||= {})[k] = v; if (n) (note[t] ||= {})[k] = n;}, name = p => `${p.id} ${p.n}${p.e ? ' ' + p.e : ''}`;
+const RULE = {
+  osia:{raja:1, vara:0, alas:1, nimi:'osien määrä'}, ryhma:{raja:0, vara:0, nimi:'irrallisten palojen määrä'}, ryhmamm:{raja:0, vara:5, yks:'mm', nimi:'irrallisten palojen yhteispituus'}, irti:{raja:0, vara:0, nimi:'irrallisia paloja', saa_kadota:1}, omat:{raja:1e9, uusi:1, vara:0, nimi:'erillisiä haaroja samassa hermossa tai suonessa', saa_kadota:1},
+  reuna:{raja:0, vara:0, yks:'särmää', nimi:'aukko pinnassa, avoimia', saa_kadota:1}, ulkona:{raja:10, vara:5, yks:'%', nimi:'ihon ulkopuolella', saa_kadota:1}, keski:{raja:0, vara:0, nimi:'keskikohta ihon ulkopuolella', saa_kadota:1},
+  koko:{raja:1.25, uusi:1.13, vara:.03, nimi:'vasemman ja oikean koon suhde', saa_kadota:1}, peili:{raja:15, uusi:7.5, vara:1.5, yks:'mm', nimi:'vasen ja oikea eri paikassa', saa_kadota:1}, sidonta:{raja:15, vara:2, yks:'%', nimi:'pisteitä, jotka seuraavat eri luita kuin ympäristö', saa_kadota:1}, tyhja:{raja:0, vara:0, nimi:'viittaus, jota ei löydy', saa_kadota:1}};
+
+/* ---------- parts, ids, contacts ---------- */
+const sys = {}; for (const p of P) {if (byId.has(p.id)) bad.push(`tunnus ${p.id} on kahdella osalla: ${byId.get(p.id).n}, ${p.n}`); byId.set(p.id, p); sys[p.s] = (sys[p.s] || 0) + 1; for (const c of p.c || []) if (!P[Array.isArray(c) ? c[0] : c]) bad.push(`${name(p)}: kosketus osaan numero ${c[0]}, jota ei ole`);}
+put('koko keho', 'osia', P.length); for (const s in sys) put('järjestelmä ' + s, 'osia', sys[s]);
+const X = P.filter(p => p.x?.length), SOLID = new Set(['bone', 'tooth', 'cart', 'muscle', 'heart', 'resp', 'digest', 'uro', 'endo', 'nerve', 'lymf']); // ligaments and the membranes of the skin may be open sheets
+
+/* ---------- welded points, connected pieces, open edges ---------- */
+for (const p of X) {
+  const u = p.u, id = new Map(), at = new Uint32Array(p.v), first = []; for (let i = 0; i < p.v; i++) {const k = (u[i*8]*65536 + u[i*8+1])*65536 + u[i*8+2]; let j = id.get(k); if (j === undefined) {j = first.length; first.push(i); id.set(k, j);} at[i] = j;}
+  const n = first.length, up = new Int32Array(n).map((_, i) => i), root = i => {while (up[i] !== i) i = up[i] = up[up[i]]; return i;}; const E = SOLID.has(p.s) && new Float64Array(p.f); let e = 0;
+  for (let i = 0; i < p.f; i += 3) {const a = at[p.tri[i]], b = at[p.tri[i+1]], c = at[p.tri[i+2]]; up[root(a)] = root(b); up[root(b)] = root(c); if (E && a !== b && b !== c && a !== c) for (const [x, y] of [[a, b], [b, c], [c, a]]) E[e++] = x < y ? x*n + y : y*n + x;}
+  p.first = first; p.at = at; p.root = first.map((_, i) => root(i));
+  if (E) {const L = E.subarray(0, e).sort(); let open = 0; for (let i = 0; i < e;) {let j = i + 1; while (j < e && L[j] === L[i]) j++; if (j - i === 1) open++; i = j;} if (open) put(name(p), 'reuna', open);}
+}
+
+/* ---------- loose pieces: pieces closer than 1.5 mm belong together, the largest group is the tree, the rest are loose ---------- */
+for (const [title, S] of [['hermot', ['nerve', 'nervep']], ['valtimot', ['artery', 'heart']], ['laskimot', ['vein', 'heart']]]) {
+  const TOL = 1.5, pc = [], idx = [], xs = []; for (const p of X) {if (!S.includes(p.s)) continue; const my = new Map(); p.first.forEach((i, j) => {const r = p.root[j]; let k = my.get(r); if (k === undefined) {k = pc.length; my.set(r, k); pc.push({p, lo:[1e9,1e9,1e9], hi:[-1e9,-1e9,-1e9], up:k, own:k});} for (let c = 0; c < 3; c++) {const v = p.x[i*3+c]; pc[k].lo[c] = Math.min(pc[k].lo[c], v); pc[k].hi[c] = Math.max(pc[k].hi[c], v); xs.push(v);} idx.push(k);});
+    // long triangles: points along their edges too, a branch may start from the middle of one
+    const seen = new Set(), j0 = p.at; for (let t = 0; t < p.f; t++) {const a = p.tri[t], b = p.tri[t%3 === 2 ? t - 2 : t + 1], u = j0[a], w = j0[b]; if (u === w) continue; const e = u < w ? u*p.first.length + w : w*p.first.length + u; if (seen.has(e)) continue; seen.add(e); const d = [0, 1, 2].map(c => p.x[b*3+c] - p.x[a*3+c]), n = Math.ceil(Math.hypot(...d)/2), k = my.get(p.root[u]); for (let i = 1; i < n; i++) {for (let c = 0; c < 3; c++) xs.push(p.x[a*3+c] + d[c]*i/n); idx.push(k);}}}
+  const root = (i, up = 'up') => {while (pc[i][up] !== i) i = pc[i][up] = pc[pc[i][up]][up]; return i;}, cell = new Map(), key = (a, b, c) => ((a + 1000)*4096 + b + 1000)*4096 + c + 1000;
+  for (let i = 0; i < idx.length; i++) {const a = Math.floor(xs[i*3]/TOL), b = Math.floor(xs[i*3+1]/TOL), c = Math.floor(xs[i*3+2]/TOL);
+    for (let d = -1; d < 2; d++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) for (const j of cell.get(key(a+d, b+e, c+f)) || []) {const u = idx[i], w = idx[j], r = root(u), q = root(w), kin = pc[u].p === pc[w].p, o = kin ? root(u, 'own') : 0, z = kin ? root(w, 'own') : 0; if ((r !== q || o !== z) && (xs[i*3]-xs[j*3])**2 + (xs[i*3+1]-xs[j*3+1])**2 + (xs[i*3+2]-xs[j*3+2])**2 < TOL*TOL) {pc[r].up = q; if (kin) pc[o].own = z;}}
+    const k = key(a, b, c), L = cell.get(k); if (!L) cell.set(k, [i]); else if (!L.some(j => idx[j] === idx[i])) L.push(i); else if (L.length < 12) L.push(i);}
+  const G = new Map(); pc.forEach((q, i) => {const r = root(i), g = G.get(r) || G.set(r, {lo:[1e9,1e9,1e9], hi:[-1e9,-1e9,-1e9], big:null, s:-1}).get(r); for (let c = 0; c < 3; c++) {g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]);} const s = Math.max(...q.hi.map((v, c) => v - q.lo[c])); if (s > g.s) {g.s = s; g.big = q.p;}});
+  const L = [...G.values()].map(g => ({...g, len:Math.max(...g.hi.map((v, c) => v - g.lo[c]))})).sort((a, b) => b.len - a.len).slice(1).filter(g => g.len >= 4), by = {}; for (const g of L) (by[name(g.big)] ||= []).push(g);
+  const own = new Map(); pc.forEach((q, i) => {const r = root(i, 'own'), g = own.get(r) || own.set(r, {p:q.p, lo:[1e9,1e9,1e9], hi:[-1e9,-1e9,-1e9]}).get(r); for (let c = 0; c < 3; c++) {g.lo[c] = Math.min(g.lo[c], q.lo[c]); g.hi[c] = Math.max(g.hi[c], q.hi[c]);}}); const cnt = {}; for (const g of own.values()) if (g.p.s !== 'heart' && Math.max(...g.hi.map((v, c) => v - g.lo[c])) >= 4) cnt[name(g.p)] = (cnt[name(g.p)] || 0) + 1; for (const t in cnt) if (cnt[t] > 1) put(t, 'omat', cnt[t]); // a cut in the middle of a nerve whose ends still touch other nerves
+  put(title, 'ryhma', L.length); put(title, 'ryhmamm', Math.round(L.reduce((s, g) => s + g.len, 0))); for (const t in by) put(t, 'irti', by[t].length, by[t].slice(0, 3).map(g => `${Math.round(g.len)} mm kohdassa ${g.lo.map((v, c) => Math.round((v + g.hi[c])/2)).join(', ')}`).join('; '));
+}
+
+/* ---------- inside the skin: how many surfaces a ray meets, along three axes, two of three decide; signed, as the skin overlaps itself in the armpits and between the toes ---------- */
+{
+  const skin = X.find(p => p.en === 'skin'); if (!skin) bad.push('iho puuttuu'); else {
+    const f = skin.tri, x = skin.x, Q = 8, bins = [0, 1, 2].map(ax => {const a = (ax+1)%3, b = (ax+2)%3, M = new Map(); for (let i = 0; i < f.length; i += 3) {const [p, q, r] = [f[i]*3, f[i+1]*3, f[i+2]*3], mn = k => Math.floor(Math.min(x[p+k], x[q+k], x[r+k])/Q), mx = k => Math.floor(Math.max(x[p+k], x[q+k], x[r+k])/Q); for (let c = mn(a); c <= mx(a); c++) for (let d = mn(b); d <= mx(b); d++) {const k = (c+500)*4096 + d + 500, L = M.get(k); if (L) L.push(i); else M.set(k, [i]);}} return {a, b, M};});
+    const inside = v => {let n = 0; for (let ax = 0; ax < 3; ax++) {const {a, b, M} = bins[ax], A = v[a] + 1.7e-4, B = v[b] + 2.3e-4; let up = 0; for (const i of M.get((Math.floor(A/Q)+500)*4096 + Math.floor(B/Q) + 500) || []) {const p = f[i]*3, q = f[i+1]*3, r = f[i+2]*3, d = (x[q+a]-x[p+a])*(x[r+b]-x[p+b]) - (x[r+a]-x[p+a])*(x[q+b]-x[p+b]); if (!d) continue; const s = ((A-x[p+a])*(x[r+b]-x[p+b]) - (x[r+a]-x[p+a])*(B-x[p+b]))/d, t = ((x[q+a]-x[p+a])*(B-x[p+b]) - (A-x[p+a])*(x[q+b]-x[p+b]))/d; if (s < 0 || t < 0 || s + t > 1) continue; if (x[p+ax] + s*(x[q+ax]-x[p+ax]) + t*(x[r+ax]-x[p+ax]) > v[ax]) up += Math.sign(d);} n += up !== 0;} return n > 1;};
+    for (const p of X) {if (p.s === 'skin') continue; const c = [0, 0, 0]; for (let i = 0; i < p.v*3; i++) c[i%3] += p.x[i]/p.v; let best = 0, bd = 1e9; for (let i = 0; i < p.v; i++) {const d = Math.hypot(p.x[i*3]-c[0], p.x[i*3+1]-c[1], p.x[i*3+2]-c[2]); if (d < bd) {bd = d; best = i;}}
+      const V = i => [p.x[i*3], p.x[i*3+1], p.x[i*3+2]], N = Math.min(60, p.v); if (!inside(V(best))) put(name(p), 'keski', 1, `kohta ${V(best).map(Math.round).join(', ')}`); let out = 0; for (let i = 0; i < N; i++) if (!inside(V(Math.floor(i*p.v/N)))) out++; if (out/N > .05) put(name(p), 'ulkona', out/N*100);}
+  }
+}
+
+/* ---------- bone weights: a point has to follow the same bones as the other parts within the same 25 mm, or it stays behind when the body moves ---------- */
+{
+  const G = new Map(), L = []; for (const p of X) for (let i = 0; i < p.v; i += Math.max(1, Math.floor(p.v/150))) {const W = {}; for (let k = 0; k < 4; k++) {const b = p.w[i*8+k], v = p.w[i*8+4+k]/255; if (v) W[b] = (W[b] || 0) + v;} const c = [0, 1, 2].map(k => Math.round(p.x[i*3+k]/25)).join(), q = [p, W, c]; (G.get(c) || G.set(c, []).get(c)).push(q); L.push(q);}
+  const R = new Map(); for (const [p, W, c] of L) {const N = G.get(c).filter(q => q[0] !== p); if (N.length < 3) continue; let s = 0; for (const [, V] of N) {let o = 0; for (const k in W) o += Math.min(W[k], V[k] || 0); if (o > s) s = o; if (s >= .05) break;} const r = R.get(p) || R.set(p, [0, 0, '']).get(p); r[0]++; if (s < .05) {r[1]++; r[2] ||= `esim. noin ${c.split(',').map(v => v*25).join(', ')}`;}}
+  for (const [p, [n, e, w]] of R) if (e/n > .05) put(name(p), 'sidonta', e/n*100, w);
+}
+
+/* ---------- left and right ---------- */
+{
+  const T = new Map(); for (const p of P) if (p.e) {const k = p.s + '|' + p.n; (T.get(k) || T.set(k, {L:[], R:[]}).get(k))[p.e]?.push(p);}
+  const box = p => {const a = [1e9,1e9,1e9], b = [-1e9,-1e9,-1e9]; for (let i = 0; i < p.v*3; i++) {const c = i%3; if (p.x[i] < a[c]) a[c] = p.x[i]; if (p.x[i] > b[c]) b[c] = p.x[i];} return [a, b];};
+  for (const [k, {L, R}] of T) {const n = k.split('|')[1]; if (L.length !== R.length) {bad.push(`pari ei täsmää: ${n}, vasemmalla ${L.length}, oikealla ${R.length}`); continue;}
+    L.forEach((l, i) => {const r = R[i]; if (!l.x?.length || !r.x?.length) return; const [a, b] = box(l), [c, d] = box(r), s = Math.hypot(...a.map((v, i) => b[i] - v))/Math.hypot(...c.map((v, i) => d[i] - v)), q = Math.max(s, 1/s), e = Math.hypot((a[0]+b[0]+c[0]+d[0])/2, (a[1]+b[1]-c[1]-d[1])/2, (a[2]+b[2]-c[2]-d[2])/2); if (q > 1.1) put(name(l), 'koko', q); if (e > 6) put(name(l), 'peili', e);});}
+}
+
+/* ---------- everything the texts point at ---------- */
+const lost = (w, x) => {put(`${w} → ${x}`, 'tyhja', 1);}, J = Object.fromEntries(['vammat','sairaudet','kipu','esittelyt','piilossa','luunkohdat','hermotus','iho','liikkeet','virheet','emg','kuvat','lihastiedot','tietoa','fysiologia','koostumus','ika','ruoansulatus'].map(f => [f, json(f)]));
+{
+  const ID = /^(FMA\d+|BP\d+|Z[0-9a-f]{5})$/, KEYS = /^(show|ghost|hot|nimet|osa|lahde|piilossa)$/, walk = (o, at, f, key) => {
+    if (typeof o === 'string') {if ((ID.test(o) || KEYS.test(key) && /^[\w-]+$/.test(o) && f !== 'esittelyt' && f !== 'ruoansulatus') && !byId.has(o)) lost(at, o);} else if (Array.isArray(o)) o.forEach(v => walk(v, at, f, key)); else if (o && typeof o === 'object') for (const k in o) {if (k === 'nainen') continue; if (key === 'sav' ? !byId.has(k) : ID.test(k) && !byId.has(k)) lost(at, k); walk(o[k], o[k]?.id ? `${f} ${o[k].id}` : at, f, k);}};
+  for (const f in J) for (const k in J[f]) {const v = J[f][k]; if (Array.isArray(v)) v.forEach(x => walk(x, x?.id ? `${f} ${x.id}` : f, f, f === 'piilossa' ? f : k)); else if (ID.test(k) && !byId.has(k)) lost(f, k); else walk(v, f, f, f === 'piilossa' ? f : k);}
+  const names = new Set(P.map(p => p.n)), H = J.hermotus; for (const k of ['h', 'hy', 'v', 'vy', 't']) for (const n in H[k]) {if (!names.has(n)) lost('hermotus', n); const v = H[k][n]; for (const x of typeof v === 'string' ? [v] : k === 'h' || k === 'v' ? v[0] : []) if (x && x !== '*' && !names.has(x)) lost(`hermotus ${n}`, x);}
+  for (const n in J.lihastiedot) if (n[0] !== '_' && !names.has(n)) lost('lihastiedot', n);
+  for (const f of fs.readdirSync(SITE).filter(f => f.endsWith('.js') && f !== 'nainen.js')) for (const [, s] of text(f).matchAll(/['"`](FMA\d{3,}|BP\d+|Z[0-9a-f]{5})['"`]/g)) if (!byId.has(s)) lost(f, s);
+  const b = bytes('kiinnitykset'), n = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n)); for (const a of h.a) for (const x of [a[0], ...a[2]]) if (!byId.has(x)) lost('kiinnitykset', x); if (4 + n + h.a.reduce((s, a) => s + a[3]*6 + a[4]*6, 0) !== b.length) bad.push('kiinnitykset: pisteiden määrä ei täsmää tiedoston pituuteen');
+  const clip = new Set(J.liikkeet.klipit.map(c => c.id)), sick = new Set([...J.vammat.vammat, ...J.sairaudet.sairaudet, ...J.iho.taudit].map(c => c.id)); for (const k in J.kuvat) {if (!sick.has(k)) lost('kuvat', k); for (const q of J.kuvat[k]) if (!fs.existsSync(path.join(SITE, 'kuvat', q.f))) lost(`kuvat ${k}`, q.f);} for (const k of J.emg.klipit) if (!clip.has(k.id)) lost('emg', k.id);
+  const sport = new Set(J.vammat.lajit.map(l => l.id)); for (const v of J.vammat.vammat) for (const l of v.laj || []) if (!sport.has(l.id)) lost(`vammat ${v.id}`, l.id); for (const [f, L] of [['vammat', [...J.vammat.vammat]], ['sairaudet', J.sairaudet.sairaudet]]) for (const v of L) for (const s of v.src || []) if (s?.u && !/^https?:\/\/\S+$/.test(s.u)) lost(`${f} ${v.id}`, 'lähde ' + s.u);
+  if (new Set(sick).size !== J.vammat.vammat.length + J.sairaudet.sairaudet.length + J.iho.taudit.length) bad.push('vammat, sairaudet ja ihotaudit: sama tunnus kahdesti');
+
+  /* tours: every pattern, and each of its alternatives, must find something */
+  const alts = r => {const o = []; let d = 0, s = '', c = false; for (let i = 0; i < r.length; i++) {const x = r[i]; if (x === '\\') {s += x + r[++i]; continue;} if (x === '[') c = true; if (x === ']') c = false; if (!c && x === '(') d++; if (!c && x === ')') d--; if (x === '|' && !d && !c) {o.push(s); s = '';} else s += x;} return [...o, s];};
+  const at = text('atlas.js'), VB = at.slice(at.indexOf('const VIEWS = {'), at.indexOf('\n};', at.indexOf('const VIEWS = {'))), views = new Set([...VB.matchAll(/(?:^|[\s,{])(\w+):\['/g)].map(x => x[1])), todo = text('toiminnot.js'), nm = todo.match(/names = \{([^}]*)\}/)?.[1] || '', tabs = new Set([...nm.matchAll(/(\w+):/g)].map(x => x[1])); if (views.size < 15 || tabs.size < 5) bad.push(`näkymien tai välilehtien luetteloa ei löydy koodista (${views.size}, ${tabs.size}), testi pitää sovittaa`);
+  const demos = new Set([...todo.matchAll(/(?:^|[\s,{])(\w+):\{n:'/g)].map(x => x[1])), tour = new Set(J.esittelyt.esittelyt.map(t => t.id)), about = new Set(J.tietoa.osiot.map(o => o.id)), slug = s => s.replace(/[^A-Za-z0-9]+/g, '-'), plain = {liike:[...clip, 'vapaa'], vaivat:[...sick], esittely:[...tour], tietoa:[...about], osa:[...byId.keys()], keho:[...demos, ...J.koostumus.kehot.map(k => 'koostumus-' + k.id), ...J.koostumus.kehot.map(k => k.id)]};
+  for (const t of J.esittelyt.esittelyt) t.a.forEach((s, i) => {const w = `esittelyt ${t.id}/${i + 1}`; if (s.v && !views.has(s.v)) lost(w, 'näkymä ' + s.v); if (s.f && (!tabs.has(s.f[0]) || s.f[1] && plain[s.f[0]] && !plain[s.f[0]].includes(s.f[1]))) lost(w, s.f.join('/')); if (s.cut && !['pysty', 'etu', 'poikki'].includes(s.cut[0])) lost(w, 'leikkaus ' + s.cut[0]);
+    for (const k of ['only', 'ghost', 'fit', 'hi', 'nimet']) if (s[k]) for (const r of [s[k], ...alts(s[k])]) {let x; try {x = new RegExp(r, 'i');} catch {lost(w, `${k}: ${r}`); continue;} if (!P.some(p => (!s.e || p.e === s.e || !p.e) && x.test(`${p.n}|${p.en || ''}`))) lost(w, `${k}: ${r}`);}});
+  /* search words that stand for parts */
+  const {LAY, SYN} = await load('haku.js'), fold = s => s.toLowerCase().replace(/–/g, '-').normalize('NFD').replace(/[\u0300-\u036f]/g, ''), F = P.map(p => fold(p.n)); for (const [r, L] of LAY || []) if (!F.some(n => L.some(w => n.startsWith(w)))) lost('haku', String(r)); const code = todo + text('lepotila.js') + JSON.stringify(J.fysiologia); for (const k in SYN) if (![...Object.values(plain).flat(), ...views].includes(k) && !new RegExp(`\\b${k}\\b`).test(code)) lost('haku', k);
+  /* links #… in the page, the code and the data */
+  const files = [...fs.readdirSync(SITE).filter(f => /\.(js|html)$/.test(f) && f !== 'nainen.js').map(f => [f, text(f)]), ...Object.keys(J).map(f => [f + '.json', JSON.stringify(J[f])]), ...['README.md'].map(f => path.join(SITE, '..', f)).filter(f => fs.existsSync(f)).map(f => ['README.md', fs.readFileSync(f, 'utf8')])];
+  for (const [f, s] of files) for (const [, h] of s.matchAll(/(?:href=\\?["']|ihmiskehon-atlas\/|["'(])#([a-z][\w-]*)(?=\\?["')\s])/g)) {const i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), id = i < 0 ? '' : h.slice(i + 1).replace(/-liitos$/, ''); if (views.has(h) || i < 0 && (tabs.has(k) || k === 'tietoa') || plain[k] && (!id || plain[k].some(x => slug(x) === id)) || !f.endsWith('.json') && !/^(osa|liike|vaivat|esittely|tietoa|keho)-./.test(h) || h.endsWith('-') || /^([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(h)) continue; lost(f, '#' + h);}
+  if (has('--taulu')) console.log(`näkymiä ${views.size}, välilehtiä ${tabs.size}: ${[...tabs].join(', ')}, toimintoja ${demos.size}`);
+}
+if (has('--taulu')) for (const t in got) console.log(t.padEnd(60), JSON.stringify(got[t]), Object.values(note[t] || {}).join(' / ').slice(0, 200));
+const r = judge('rakenne', got, RULE, bad, note); finish(bad, `${P.length} osaa, ${r.n} mittausta, ${r.faults}`);

@@ -1,0 +1,60 @@
+// Every movement and every wrong technique, without a browser: does it run smoothly, close its loop, keep the planted feet and hands still and the joints inside their range?
+// node testit/liike.mjs [--paivita [--pakota [--syy "…"]]] [--sivusto kansio] [--vain regex] [--taulu]
+import {SITE, json, text, load, parts, judge, finish, has, opt} from './apu.mjs';
+const D = Math.PI/180, bad = [], got = {}, note = {}, [L, T, C, V] = [await load('liike.js'), await load('tekniikka.js'), json('liikkeet'), json('virheet')], {M} = L, body = new L.Body(json('luusto'), json('lihasmalli')), ix = body.ix, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), put = (t, k, v, n) => {(got[t] ||= {})[k] = v; if (n) (note[t] ||= {})[k] = n;};
+const RULE = {
+  sauma:{raja:4, vara:.3, yks:'°/kuva²', nimi:'nykäys silmukan saumassa'}, kiiht:{raja:10, vara:.5, yks:'°/kuva²', nimi:'suurin kiihtyvyys'}, askel:{raja:30, vara:1, yks:'°/kuva', nimi:'suurin askel kuvien välissä'}, kulma:{raja:14, vara:.5, yks:'°/kuva²', nimi:'suurin nivelkulman kiihtyvyys'}, katkos:{raja:130, vara:4, yks:'°/s', nimi:'nopeuden katkos toistossa (60 kuvaa/s)'},
+  jalka:{raja:15, vara:1, yks:'mm', nimi:'maassa oleva jalka liukuu'}, suunta:{raja:8, vara:1, yks:'°', nimi:'maassa oleva jalka kääntyy'}, kasi:{raja:6, vara:1, yks:'mm', nimi:'lattialla oleva käsi liukuu'}, lattia:{raja:10, vara:1, yks:'mm', nimi:'jalkapohja painuu lattian läpi'}, yli:{raja:0, vara:.5, yks:'°', nimi:'nivel yli liikerajan', saa_kadota:1},
+  rakomin:{raja:.5, vara:.4, yks:'mm', alas:1, nimi:'lumpion ja reisiluun pienin rako'}, rakomax:{raja:6, vara:.6, yks:'mm', nimi:'lumpion ja reisiluun suurin rako'}, hyppy:{raja:3, vara:.4, yks:'mm', nimi:'lumpion raon suurin muutos 10 asteen matkalla'}};
+/* the page's own rule between the stored frames, read from its source, so that a change there is tested here */
+const src = text('toiminnot.js'), a0 = src.indexOf('const frameAt = '), a1 = src.indexOf('return {q, root:R};};', a0); if (a0 < 0 || a1 < 0) finish(['toiminnot.js: frameAt ei löydy, testi pitää sovittaa']);
+const frameAt = new Function('clamp', 'body', 'D', 'M', src.slice(a0, a1) + 'return {q, root:R};}; return frameAt;')(clamp, body, D, M);
+
+const BONES = ['pelvis','chest','head',...['hum','ulna','rad','hand','thigh','shin','foot'].flatMap(b => [b + 'L', b + 'R'])], rot = G => [G[0],G[1],G[2],G[4],G[5],G[6],G[8],G[9],G[10]];
+const turn = (A, B) => {const R = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R.push(B[i*3]*A[j*3] + B[i*3+1]*A[j*3+1] + B[i*3+2]*A[j*3+2]); const t = Math.acos(clamp((R[0]+R[4]+R[8]-1)/2, -1, 1)), s = (t < 1e-9 ? .5 : t/(2*Math.sin(t)))/D; return [(R[7]-R[5])*s, (R[2]-R[6])*s, (R[3]-R[1])*s];}, gap = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+const pose = (c, x) => {const s = frameAt(c, x); body.root = s.root; return [body.fk(s.q), s.q];}, joint = (G, b) => M.pt(G[ix[b]], body.g[ix[b]].j[0].p);
+for (const b of BONES) if (ix[b] === undefined) finish([`luusto.json: luu ${b} puuttuu`]);
+
+function check(t, c) {
+  const N = c.f, n = c.k?.length, own = []; for (const k of c.k || []) if (!(k in body.rest)) own.push(`${t}: nivelkulmaa ${k} ei ole luustossa`); if (!(N > 1) || c.q?.length !== N*n || c.r?.length !== N*6) own.push(`${t}: kuvien määrä ei täsmää (kuvia ${N}, kulmia ${c.q?.length}/${N*n}, paikkoja ${c.r?.length}/${N*6})`);
+  if (![...c.q || [], ...c.r || []].every(Number.isFinite)) own.push(`${t}: luvuissa on tyhjiä kohtia`); if (own.length) return bad.push(...own);
+  // between the frames: the rule must give the stored frame at a frame, and the end of a loop must be its beginning
+  const near = (x, y) => {const [G] = pose(c, x), [H] = pose(c, y); return Math.max(...G.map((g, i) => Math.max(...g.map((v, j) => Math.abs(v - H[i][j])/(j%4 === 3 ? 1 : .01)))));}; if (c.loop) {if (near(0, N) > .01 || near(N - .25, -.25) > .01) bad.push(`${t}: frameAt ei sulje silmukkaa`); if (near(N - 1e-4, 0) > .5) bad.push(`${t}: hyppy silmukan saumassa kuvien välissä`);}
+  const q1 = frameAt(c, 1).q; if (c.k.some((k, i) => Math.abs(q1[k] - c.q[n+i]*D/10) > 1e-6)) bad.push(`${t}: frameAt ei osu tallennettuun kuvaan`);
+  const P = [], out = {}, wet = /uinti/.test(c.id); let low = 0;
+  for (let f = 0; f < N; f++) {const [G, q] = pose(c, f), o = {R:Object.fromEntries(BONES.map(b => [b, rot(G[ix[b]])]))}; for (const s of 'LR') {o['heel'+s] = joint(G, 'foot'+s); o['toe'+s] = joint(G, 'toes'+s); o['hand'+s] = M.pt(G[ix['hand'+s]], body.palm[s]); for (const p of body.sole[s]) low = Math.min(low, M.pt(G[ix['foot'+s]], p)[2]);} P.push(o);
+    for (const k of c.k) {if (/^fF/.test(k)) continue; body.mob = null; const a = body.lim(k); body.mob = {z:2, loose:0}; const b = body.lim(k); body.mob = null; const lo = Math.min(a[0], b[0], body.rest[k]), hi = Math.max(a[1], b[1], body.rest[k]), e = Math.max(lo - q[k], q[k] - hi)/D; if (e > .5 && !(e <= out[k]?.[0])) out[k] = [e, f];}}
+  for (const k in out) put(`${t} ${k}`, 'yli', out[k][0], 'kuva ' + out[k][1]);
+  const steps = c.loop ? N : N - 1, W = [], top = (r, v, w) => {if (v > r[0]) {r[0] = v; r[1] = w;}}, st = [0], ac = [0], se = [0], ka = [0];
+  for (let i = 0; i < steps; i++) {const o = {}; for (const b of BONES) {o[b] = turn(P[i].R[b], P[(i+1)%N].R[b]); top(st, Math.hypot(...o[b]), `${b}, kuva ${i}`);} W.push(o);}
+  for (let i = c.loop ? 0 : 1; i < steps; i++) for (const b of BONES) {const a = gap(W[i][b], W[(i-1+steps)%steps][b]); top(ac, a, `${b}, kuva ${i}`); if (c.loop && (i === 0 || i === N-1)) top(se, a, `${b}, kuva ${i}`);}
+  c.k.forEach((k, j) => {if (/^[tf]F/.test(k)) return; for (let i = c.loop ? 0 : 1; i < (c.loop ? N : N-1); i++) top(ka, Math.abs(c.q[(i+1)%N*n+j] - 2*c.q[i*n+j] + c.q[(i-1+N)%N*n+j])/10, `${k}, kuva ${i}`);});
+  put(t, 'askel', ...st); put(t, 'kiiht', ...ac); put(t, 'kulma', ...ka); if (c.loop) put(t, 'sauma', ...se);
+  // as it is played: 60 pictures a second at the clip's own pace
+  const v = c.vauhti || 1, dx = C.fps*v/60, m = Math.ceil((c.loop ? N + 2 : N - 1)/dx), br = [0]; let was = null, wW = null; for (let i = 0; i <= m; i++) {const x = c.loop ? i*dx - 1 : Math.min(N-1, i*dx), [G] = pose(c, x), R = BONES.map(b => rot(G[ix[b]])), w = was && R.map((r, k) => turn(was[k], r).map(a => a*60)); if (wW && !( !c.loop && i === m)) w.forEach((a, k) => top(br, gap(a, wW[k]), `${BONES[k]}, kuva ${x.toFixed(1)}`)); wW = w; was = R;} put(t, 'katkos', ...br);
+  // on the floor: a point within 12 mm of its lowest height, four frames or more in a row; a hand only if it comes down to the floor
+  const belt = /^(kavely|juoksu|kuljetus)$/.test(c.id); // these walk on the spot: the floor runs back at a steady pace, and only leaving that pace is sliding
+  const slide = (key, floor) => {const r = [0], tr = [0]; for (const s of 'LR') {const z = P.map(p => p[key+s][2]), z0 = Math.min(...z); if (z0 > floor) continue; let run = []; const end = () => {if (run.length > 3) {const X0 = run.map(i => P[i][key+s]), m = X0.length - 1, X = !belt ? X0 : X0.map((x, i) => [0, 1].map(k => x[k] - (X0[m][k] - X0[0][k])*(i/m - .5) - (X0[m][k] + X0[0][k])/2)), mid = [0, 1].map(k => (Math.min(...X.map(x => x[k])) + Math.max(...X.map(x => x[k])))/2); top(r, Math.max(...X.map(x => Math.hypot(x[0]-mid[0], x[1]-mid[1]))), `${s === 'L' ? 'vasen' : 'oikea'}, kuvat ${run[0]}–${run.at(-1)}`);
+      if (key === 'toe') {const h0 = P[run[0]], ang = i => {const h = P[i]['heel'+s], q = P[i]['toe'+s]; return [q[0]-h[0], q[1]-h[1]];}, a = ang(run[0]), A = run.map(i => {const b = ang(i); return Math.atan2(a[0]*b[1] - a[1]*b[0], a[0]*b[0] + a[1]*b[1])/D;}); top(tr, (Math.max(...A) - Math.min(...A))/2, `kuvat ${run[0]}–${run.at(-1)}`);}} run = [];}; for (let i = 0; i < N; i++) {if (z[i] < z0 + 12) run.push(i); else end();} end();} return [r, tr];};
+  if (!wet) {const [a, b] = slide('toe', 90), [h] = slide('hand', 70); put(t, 'jalka', ...a); put(t, 'suunta', ...b); if (h[0]) put(t, 'kasi', ...h); put(t, 'lattia', Math.max(0, -low));}
+}
+const only = opt('--vain') && new RegExp(opt('--vain')); let count = 0; const ids = new Set(C.klipit.map(c => c.id)); for (const id in V) if (!ids.has(id)) bad.push(`virheet.json: liikettä ${id} ei ole`);
+for (const c of C.klipit) {const run = (t, k) => {if (!only || only.test(t)) {count++; check(t, k);}}; run(c.id, c); for (const v of V[c.id] || []) {for (const p of v.pins || []) if (ix[p.g] === undefined) bad.push(`${c.id}:${v.id}: merkin luuta ${p.g} ei ole`); if (v.q?.length !== c.f*v.k?.length || v.r?.length !== c.f*6) bad.push(`${c.id}:${v.id}: kuvien määrä ei täsmää liikkeeseen`); else run(`${c.id}:${v.id}`, T.faulty(c, {...v, pohja:Object.fromEntries(v.k.map(k => [k, body.rest[k]/D*10]))}));}}
+
+/* the kneecap follows its groove: smallest distance from the kneecap to the thigh bone, bent from straight to 120 degrees, with the same weights as on the screen */
+if (!only || only.test('polvi')) {
+  const {P, bad:b} = await parts(p => p.s === 'bone' && /(patella|femur)$/.test(p.en)); bad.push(...b);
+  for (const s of 'LR') {const pa = P.find(p => p.x?.length && p.e === s && /patella$/.test(p.en)), fe = P.find(p => p.x?.length && p.e === s && /femur$/.test(p.en)); if (!pa || !fe) {bad.push(`polvi ${s}: lumpio tai reisiluu puuttuu`); continue;}
+    const bend = (p, G, z) => {const o = []; for (let i = 0; i < p.v; i++) {if (p.x[i*3+2] > z) {o.push(null); continue;} const v = [p.x[i*3], p.x[i*3+1], p.x[i*3+2]], r = [0, 0, 0]; let t = 0; for (let k = 0; k < 4; k++) {const w = p.w[i*8+4+k]; if (!w) continue; const q = M.pt(G[p.w[i*8+k]], v); t += w; for (let c = 0; c < 3; c++) r[c] += q[c]*w;} o.push(r.map(x => x/t));} return o;}; body.root = M.id(); const g = [];
+    for (let a = 0; a <= 120; a += 10) {const G = body.fk({...body.rest, ['kF'+s]:Math.max(a*D, body.rest['kF'+s])}), A = bend(pa, G, 1e9), B = bend(fe, G, 640); let m = 1e9; const near = []; for (let i = 0; i < fe.tri.length; i += 3) {const t = [B[fe.tri[i]], B[fe.tri[i+1]], B[fe.tri[i+2]]]; if (t[0] && t[1] && t[2]) near.push(t);}
+      const c = [0, 1, 2].map(k => A.reduce((s, v) => s + v[k], 0)/A.length), Q = near.map(t => [gap(t[0], c), t]).sort((x, y) => x[0]-y[0]).slice(0, 1400).map(x => x[1]); for (const p of A) for (const t of Q) {const d = side(p, t); if (Math.abs(d) < Math.abs(m)) m = d;} g.push(m);}
+    const t = `polvi ${s}`; put(t, 'rakomin', Math.min(...g), `kulmat 0–120°: ${g.map(x => x.toFixed(1)).join(' ')}`); put(t, 'rakomax', Math.max(...g), note[t].rakomin); put(t, 'hyppy', Math.max(...g.slice(1).map((x, i) => Math.abs(x - g[i]))), note[t].rakomin);}
+}
+function side(p, [a, b, c]) { // distance from a point to a triangle, negative behind its face (inside the bone)
+  const s = (x, y) => [x[0]-y[0], x[1]-y[1], x[2]-y[2]], d = (x, y) => x[0]*y[0] + x[1]*y[1] + x[2]*y[2], ab = s(b, a), ac = s(c, a), ap = s(p, a), n = [ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0]], l = Math.hypot(...n); if (!l) return 1e9;
+  const d1 = d(ab, ap), d2 = d(ac, ap), bp = s(p, b), d3 = d(ab, bp), d4 = d(ac, bp), cp = s(p, c), d5 = d(ab, cp), d6 = d(ac, cp), vc = d1*d4 - d3*d2, vb = d5*d2 - d1*d6, va = d3*d6 - d5*d4; let u, v; if (d1 <= 0 && d2 <= 0) u = v = 0; else if (d3 >= 0 && d4 <= d3) {u = 1; v = 0;} else if (vc <= 0 && d1 >= 0 && d3 <= 0) {u = d1/(d1-d3); v = 0;} else if (d6 >= 0 && d5 <= d6) {u = 0; v = 1;} else if (vb <= 0 && d2 >= 0 && d6 <= 0) {u = 0; v = d2/(d2-d6);} else if (va <= 0 && d4 >= d3 && d5 >= d6) {v = (d4-d3)/(d4-d3+d5-d6); u = 1-v;} else {const k = 1/(va+vb+vc); u = vb*k; v = vc*k;}
+  const e = s(p, [0, 1, 2].map(k => a[k] + u*ab[k] + v*ac[k])); return Math.hypot(...e)*(d(e, n) < 0 ? -1 : 1);
+}
+if (has('--taulu')) for (const t in got) console.log(t.padEnd(30), Object.entries(got[t]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('  '), note[t]?.rakomin || '');
+if (only) finish(bad, `${count} liikettä mitattu, tasoon ei verrattu (--vain)`);
+const r = judge('liike', got, RULE, bad, note); finish(bad, `${count} liikettä ja väärää suoritusta, ${r.n} mittausta, ${r.faults}`);

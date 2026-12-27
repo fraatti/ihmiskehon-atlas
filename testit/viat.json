@@ -1,0 +1,303 @@
+{
+ "liike": [
+  {
+   "laji": "vika",
+   "kohde": "^haaraperus\\|(sauma|kiiht|askel|kulma|katkos)$",
+   "syy": "Silmukan alku ja loppu eivät ole sama asento: vasen käsi nykäisee saumassa."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^(kavely|juoksu|selkauinti)\\|sauma$",
+   "syy": "Mitatun silmukan sauma ei ole täysin tasainen."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^(juoksu|hyppyheitto|vapaaheitto|kuljetus|layup|potku|syotto|korkeushyppy|karrynpyora|tanssi|jooga|vapaauinti|rintauinti|selkauinti|perhosuinti)\\|(askel|kiiht|kulma|katkos)$",
+   "syy": "Ihmiseltä tallennettu nopea liike. Raja on hitaiden liikkeiden mukaan."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^(hyppyheitto|kuljetus|layup|potku|syotto|karrynpyora|haaraperus|tanssi|jooga)\\|(jalka|suunta|kasi)$",
+   "syy": "Jalka tai käsi on lähellä lattiaa ja liikkuu. Osa on aitoa askelta tai kiertoa päkiällä, osa tallenteen liukumaa. Ei eroteltu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^askelkyykky(kuorma)?(:etunoja)?\\|(jalka|suunta)$",
+   "syy": "Jalka siirtyy tai kääntyy lattian tasossa askeleen aikana. Ei selvitetty, mikä osa on tallenteen liukumaa."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^(jooga|potku)\\|lattia$",
+   "syy": "Jalkapohja painuu tallenteessa hetkeksi lattian läpi."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^hauiskaanto(:\\w+)? aE[LR]\\|yli$",
+   "syy": "Olkavarsi menee 8° taemmas kuin mallin raja."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^kulmasoutu(:\\w+)? aP[LR]\\|yli$",
+   "syy": "Kyynärpää vedetään vartalon taakse yli olkanivelen mitatun rajan (keskiarvo + 2 hajontaa)."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^(kuljetus|potku|karrynpyora|jooga|tanssi) (nF|hA)[LR]\\|yli$",
+   "syy": "Nilkka tai lonkka ylittää tallenteessa mitatun rajan muutaman asteen."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^juoksu\\|lattia$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^kavely\\|kulma$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^perhosuinti\\|sauma$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti\\|sauma$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^korkeushyppy aPR\\|yli$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:kyynarpaa\\|askel$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:kyynarpaa\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:kyynarpaa\\|kulma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:kyynarpaa\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:kyynarpaa\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:ristiin\\|askel$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:ristiin\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:ristiin\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:ristiin\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:katse\\|askel$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:katse\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:katse\\|kulma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:katse\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^vapaauinti:katse\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^rintauinti:levea hAL\\|yli$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^rintauinti:levea hAR\\|yli$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^rintauinti:liuku\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:suora\\|askel$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:suora\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:suora\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:suora\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:sivu\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:sivu\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^selkauinti:sivu\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^perhosuinti:paa\\|kiiht$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^perhosuinti:paa\\|sauma$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^perhosuinti:paa\\|katkos$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  }
+ ],
+ "rakenne": [
+  {
+   "laji": "vika",
+   "kohde": "\\|(ryhma|ryhmamm|irti)$",
+   "syy": "Hermojen ja suonten haaroja on irti rungostaan. Puuttuvaa kohtaa ei ole lähdemallissa."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^(FMA74877|Ze2bac|FMA83740|FMA62008|FMA62004|FMA61844|FMA62045|FMA78469|FMA61993|FMA62327|FMA67943|FMA67944) .*\\|reuna$",
+   "syy": "Lähdemallin pinta on avoin naapuriosaa vasten."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "(Värikalvo|Sarveiskalvo|Mykiö|Kovakalvo|Verkkokalvo|Näköhermo|liikuttajalihakset|liikehermo|Silmähermo).*\\|(ulkona|keski)$",
+   "syy": "Ihossa on silmän kohdalla aukko, ja iho kiertää silmäkuopan pohjaan."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^FMA59815 Huulet\\|ulkona$",
+   "syy": "Huulet ovat osa kehon ulkopintaa."
+  },
+  {
+   "laji": "vika",
+   "kohde": "(Kives|Lisäkives|Siemenjohdin|Virtsaputken paisuvainen).*\\|(ulkona|keski)$",
+   "syy": "Osa on osittain ihon ulkopuolella: iho ja elimet ovat eri aineistoista."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^korvalehti_",
+   "syy": "Mitattu korvalehti on erillään ihosta, ja se näkyy vain korvanäkymässä."
+  },
+  {
+   "laji": "luonnollinen",
+   "kohde": "^(Zc3cf8|Za1354|Z2b4a2|Z5c079|Z8d1e6|FMA7370|FMA7205|FMA71195) .*\\|(peili|koko)$",
+   "syy": "Vasen ja oikea ovat aidosti erilaiset (sydän vasemmalla, maksa oikealla)."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^sairaudet migreeni → Z703b8\\|tyhja$",
+   "syy": "Migreeni viittaa osaan, jota ei enää ole. Osa pitää vaihtaa nykyiseen tunnukseen."
+  },
+  {
+   "laji": "vika",
+   "kohde": "\\|sidonta$",
+   "syy": "Osa pisteistä seuraa eri luita kuin viereiset osat. Osa on aitoa (nivelen kaksi puolta), osaa ei ole tarkistettu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^FMA7246 Keuhkovaltimoläppä\\|reuna$",
+   "syy": "Lähtötaso 27.12.2026: mitattu arvo, syytä ei ole selvitetty."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^kasvot_kolmoishermo_L Kolmoishermon juuri ja hermosolmu L\\|koko$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "^kasvot_n_phrenicus_L Palleahermo L\\|peili$",
+   "syy": "Tuli versiossa 1d44184 (27.12.2026). Mitattu arvo hyväksytty lähtötasoksi, ei korjattu."
+  }
+ ],
+ "lapi": [
+  {
+   "laji": "luonnollinen",
+   "kohde": "\\|satula$",
+   "syy": "Istuessa pehmytkudos painuu satulaa vasten. Malli ei litisty, joten kudos menee satulan sisään."
+  },
+  {
+   "laji": "vika",
+   "kohde": "(lonkkavaltimo|lonkkalaskimo|Kives|kives|Nivusseudun|häpy|Häpy).*\\|(ilma|ilmaosa)$",
+   "syy": "Välilihan ja kivesten suonet ja hermot jäävät ilmaan, kun iho ja sukuelimet ovat piilossa. Omistajan havainto pyöräilystä."
+  },
+  {
+   "laji": "vika",
+   "kohde": "\\|(ilma|ilmaosa)$",
+   "syy": "Ihonalainen suoni tai hermo on kaukana lihaksista, kun iho on piilossa. Ei eroteltu, mikä on oikea paikka ja mikä venymistä."
+  },
+  {
+   "laji": "vika",
+   "kohde": "\\|(ulos|ulososa)$",
+   "syy": "Lähtötaso 27.12.2026: iho ja osa seuraavat eri luita taipuneessa asennossa, tai osa on jo levossa ihon pinnassa. Ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "\\|(paino|runko|tolppa)$",
+   "syy": "Lähtötaso 27.12.2026: käden tai vartalon osa menee painon, tangon tai pyörän sisään. Ei korjattu."
+  },
+  {
+   "laji": "vika",
+   "kohde": "\\|lattia$",
+   "syy": "Lähtötaso 27.12.2026: varpaat, jalkapohja tai käsi menevät liikkeessä lattian läpi. Ei korjattu."
+  }
+ ]
+}
