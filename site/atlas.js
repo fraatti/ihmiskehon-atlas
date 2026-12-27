@@ -6,6 +6,7 @@ import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN} from './haku.js';
 import {shape} from './muoto.js';
 import * as nainen from './nainen.js';
+import * as about from './tietoa.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -315,7 +316,8 @@ function route() {
   if (nainen.other(location.hash)) return location.reload();
   const h = nainen.plain(location.hash.slice(1)), i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), end = h.endsWith('-liitos'), id = i < 0 ? '' : h.slice(i + 1, end ? -7 : undefined); let p; routing = true; here = location.hash;
   try {
-    if (F.tabs.includes(k)) F.go(k, 0, F.realId(id), 1);
+    if (k === 'tietoa') {if (!view || !framed.length) setView('koko', 1); about.open(id, 1).catch(() => {});}
+    else if (F.tabs.includes(k)) F.go(k, 0, F.realId(id), 1);
     else {if (F.tab !== 'rakenne') F.go('rakenne'); if (k === 'osa' && (p = P.find(p => p.m && slug(p.id) === id))) isolate(p, end); else setView(h || 'koko', 1);}
   } finally {routing = false;}
 }
@@ -524,7 +526,8 @@ addEventListener('keydown', e => { // Esc closes the topmost thing, one step at 
   if (e.key !== 'Escape' || e.target.closest?.('.find')) return;
   if (document.body.classList.contains('sheet')) sheet(false); else if (F?.tab !== 'rakenne') {if (sel) select(null); else F?.escape();} else if (joint || scope && !view) setView('koko'); else if (sel) select(null); else if (scope) setView('koko');
 });
-addEventListener('hashchange', () => ready && location.hash !== here && route());
+addEventListener('hashchange', () => {if (!about.left() && ready && location.hash !== here) route();});
+for (const i of ['tietoai', 'tietoab']) $(i).onclick = () => {sheet(false); about.open().catch(() => {$('say').textContent = 'Sivun lataus epäonnistui.';});};
 canvas.addEventListener('keydown', e => {
   const m = {ArrowLeft:[-.15, 0, 1], ArrowRight:[.15, 0, 1], ArrowUp:[0, -.12, 1], ArrowDown:[0, .12, 1], '+':[0, 0, .87], '-':[0, 0, 1.15]}[e.key]; if (!m || !ready || e.ctrlKey || e.metaKey) return; e.preventDefault(); fly = null; touched = true;
   const s = new T.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); s.theta += m[0]; s.phi = T.MathUtils.clamp(s.phi + m[1], .05, 3.09); s.radius = T.MathUtils.clamp(s.radius*m[2], ctl.minDistance, ctl.maxDistance); cam.position.setFromSpherical(s).add(ctl.target); wake();

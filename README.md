@@ -11,7 +11,8 @@ Opetuskäyttöön, ei diagnoosiin.
 - **Liikkuvuus:** vapaassa asennossa nivelet pysähtyvät miehiltä mitattuihin rajoihin. Säädin vie jäykästä notkeaan, ja yliliikkuvuutta voi kokeilla Beightonin testin liikkeillä.
 - **Liike:** 32 liikettä, joista osa on kuntosaliliikkeitä. Lihasten kuormitus lasketaan liikkeen aikana, ja vääriä suoritustekniikoita voi verrata oikeaan. Raajoja voi myös liikuttaa itse.
 - **Elintoiminnot:** muun muassa sydän, hengitys, ruoansulatus ja virtsan kulku säädettävällä nopeudella.
-- **Vammat ja sairaudet:** 38 vammaa, jotka voi rajata lajin mukaan, ja lähes sata sairautta, lähteineen.
+- **Vammat ja sairaudet:** 39 vammaa, jotka voi rajata lajin mukaan, ja yli sata sairautta, lähteineen. Mukana ovat myös hammassairaudet: reikä etenee kiilteestä ytimeen vaihe vaiheelta.
+- **Tietoa mallista:** sivu, jolla kerrotaan, miten malli on tehty, miten liikkeet, kuormitus ja röntgenkuvat lasketaan, mitä puuttuu ja mistä tiedot ovat peräisin.
 - **Kipu, ikääntyminen ja kehonkoostumus:** kipukartta, vanheneminen, ylipaino, sisäelinrasva, lihaksikkuus ja kiellettyjen aineiden vaikutukset.
 - **Visa** osien tunnistamiseen.
 
@@ -55,7 +56,7 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 ## Mitattua ja mallinnettua
 
 - Mitatuiksi merkityt liikkeet on tallennettu ihmisiltä ja sovitettu tähän kehoon.
-- Lihasten kuormitus on laskettu arvio, ei mittaus. Laskentaa on sovitettu julkaistuihin lihassähkömittauksiin (`site/data/emg.json`).
+- Lihasten kuormitus on laskettu arvio, ei mittaus. Laskettua järjestystä on verrattu julkaistuihin lihassähkömittauksiin (`site/data/emg.json`).
 - Mitoista rakennetut osat on merkitty sanalla "mallinnettu". Niiden mitat on verrattu julkaistuihin mittauksiin, ja myös poikkeamat näkyvät sivulla.
 - Hampaiden sisärakenne on kahdeksassa hampaassa. Alaetuhampaiden ja alaleuan 2. poskihampaiden kerrokset on mitattu toisten ihmisten hampaista mikrotomografialla ja muovattu tämän mallin hampaisiin. Yläkulmahampaan kerrokset, juurisementti, juurikalvo ja alaleuan hammaskuopat on mallinnettu julkaistujen mittojen mukaan.
 - Lähdemallissa osa hermojen ja suonten haaroista oli irti rungostaan. Välit on yhdistetty lyhyillä mallinnetuilla osilla.

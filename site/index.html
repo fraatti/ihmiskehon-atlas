@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ihmiskehon atlas</title>
-<meta name="claude:search" content="Interactive 3D human anatomy atlas in Finnish. Explore over 1200 bones, muscles, organs, vessels and nerves, explode and slice the body, move the limbs with simulated muscle load, play measured gym and sport movements, follow digestion, heartbeat and breathing, study sports injuries by sport, diseases, ageing and skin, and point at pain to see researched possible causes.">
+<meta name="claude:search" content="Interactive 3D human anatomy atlas in Finnish. Explore over 1300 parts: bones, muscles, organs, vessels and nerves, explode and slice the body, move the limbs with simulated muscle load, play measured gym and sport movements, follow digestion, heartbeat and breathing, study sports injuries by sport, diseases, ageing and skin, and point at pain to see researched possible causes.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123c3c">
 <script>
@@ -18,7 +18,7 @@
 <link rel="preload" href="data/lihasmalli.json" as="fetch" crossorigin>
 <link rel="preload" href="data/piilossa.json" as="fetch" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<link rel="modulepreload" href="ydin.js"><link rel="modulepreload" href="nainen.js"><link rel="modulepreload" href="toiminnot.js"><link rel="modulepreload" href="liike.js"><link rel="modulepreload" href="haku.js">
+<link rel="modulepreload" href="ydin.js"><link rel="modulepreload" href="nainen.js"><link rel="modulepreload" href="toiminnot.js"><link rel="modulepreload" href="liike.js"><link rel="modulepreload" href="haku.js"><link rel="modulepreload" href="tietoa.js">
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="Kolmiulotteinen ihmiskeho. Pyöritä nuolinäppäimillä tai vetämällä, zoomaa plus- ja miinusnäppäimillä, rullalla tai nipistämällä."></canvas>
@@ -33,6 +33,7 @@
     <input id="q" type="search" placeholder="Etsi osa tai vamma" autocomplete="off" enterkeyhint="search" aria-label="Etsi kehon osa, vamma, sairaus, kipu, liike tai elintoiminto">
     <ul id="hits" hidden></ul>
   </div>
+  <button id="tietoai" type="button" aria-label="Tietoa mallista"><i aria-hidden="true">i</i><span>Tietoa mallista</span></button>
 </header>
 
 <nav id="modes" aria-label="Toiminnot"></nav>
@@ -51,29 +52,7 @@
     <p>Napauta osaa, niin näet sen tiedot. Esc sulkee ja palaa taaksepäin.</p>
     <p>Kerroksen nimi näyttää vain sen. Kolme merkkiä sen vieressä tarkoittavat: näkyvissä, läpikuultava ja piilossa.</p>
   </details>
-  <details>
-    <summary>Tietoja mallista</summary>
-    <p>Muodot perustuvat aikuisen miehen kuvantamisaineistoihin. Malli on opetuskäyttöön, ei diagnoosiin tai hoidon suunnitteluun.</p>
-    <h3>Mikä on mitattua</h3>
-    <p>Kävely, juoksu, kyykky ja muut mitatuiksi merkityt liikkeet on tallennettu oikeilta ihmisiltä ja sovitettu tähän kehoon. Lihasten kuormitus on laskettu tuki- ja liikuntaelinmallilla, joka etsii pienimmän mahdollisen lihastyön. Se on arvio, ei mittaus sinusta. Olkapäätä kiertävien pienten lihasten luvut ovat epävarmimmat, koska kuvasta mitattu liike ei kerro käsivarren kiertoa tarkasti. Nopea liike kuormittaa enemmän kuin rauhallinen. Kuntosaliliikkeiden laskettua järjestystä on verrattu julkaistuihin lihassähkömittauksiin (EMG), ja mittaustulokset näkyvät liikkeen tiedoissa.</p>
-    <p>Syke, hengitys, suolen liike ja virtaus on animoitu julkaistujen arvojen mukaan. Jokaisen osion lähteet löytyvät sen tiedoista.</p>
-    <h3>Rajoitukset</h3>
-    <p>Malli kuvaa yhden miehen kehoa. Eri aineistot on sovitettu yhteen, joten osa rakenteista voi olla muutaman millimetrin sivussa. Selkäydin, osa hermoista ja kilpirauhanen on mallinnettu kaavamaisesti ja merkitty niin. Ohutsuolen mutkien järjestys on likimääräinen.</p>
-    <h3>Aineistot ja lisenssit</h3>
-    <ul class="lic">
-      <li>BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a></li>
-      <li><a href="https://github.com/AnatomoOrg/anatomo-models">Anatomo</a> (BodyParts3D 4.0, Open3DModel, Z-Anatomy), CC BY-SA 4.0</li>
-      <li><a href="https://doi.org/10.5281/zenodo.3877625">Neljän hampaan mikrotomografia</a> (Pereira ym. 2020): alaetuhampaiden kerrokset, CC BY 4.0. Muodot on rajattu kuvista ja muovattu tämän mallin hampaisiin.</li>
-      <li><a href="https://doi.org/10.5281/zenodo.8111165">Viisaudenhampaan mikrotomografia</a> (Sender ja Strait): alaleuan 2. poskihampaan kerrokset, CC0. Yläkulmahampaan kerrokset, juurisementti, juurikalvo ja leukaluun hammaskuopat on mallinnettu julkaistujen mittojen mukaan.</li>
-      <li><a href="https://doi.org/10.1038/sdata.2018.297">OpenEar</a> (Sieber ym. 2019): korvakäytävä, välikorva, sisäkorva ja ohimoluun hermot, CC BY 4.0. Muodot on kevennetty, jaettu osiin ja sovitettu tähän kehoon. Oikea korva on peilikuva.</li>
-      <li><a href="https://www.z-anatomy.com/">Z-Anatomy</a>: imusolmukkeiden, pakaran ja lantion valtimoiden, ulomman kaulalaskimon, luomien tukilevyjen ja hermorunkojen paikat, CC BY-SA 4.0. Muodot on sovitettu tähän kehoon.</li>
-      <li><a href="https://github.com/MyoHub/myo_sim">MyoSim</a>, <a href="https://github.com/opensim-org/opensim-models">OpenSim</a> ja <a href="https://github.com/stanfordnmbl/opencap-processing">OpenCap</a>, lihasmalli ja mitattuja liikkeitä</li>
-      <li><a href="https://zenodo.org/records/7672767">MM-Fit</a>, Strömbäck, Huang ja Radu 2020, kuntosaliliikkeet, CC BY 4.0</li>
-      <li>The data used in this project was obtained from <a href="http://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217.</li>
-      <li>Ihon hienompi pinta ja ikääntymisen muoto: <a href="https://github.com/makehumancommunity/makehuman">MakeHuman</a>, CC0. Raajojen ja vyötärön mitat on sovitettu yhdysvaltalaisen NHANES-tutkimuksen mittauksiin ja kasvojen mitat tutkimukseen <a href="https://doi.org/10.1038/s41598-022-26376-8">Scientific Reports 2022</a>, CC BY 4.0</li>
-    </ul>
-    <p>Tämä muokattu malli jaetaan lisenssillä <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>. Mallinnuksessa on käytetty <a href="https://github.com/wrong-nebula/sculta">Sculta</a>-ohjelmaa.</p>
-  </details>
+  <button id="tietoab" type="button">Tietoa mallista ja lähteet</button>
   </div>
   <div id="t-liike" hidden></div>
   <div id="t-keho" hidden></div>
