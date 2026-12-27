@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.26.0, 27.12.2026
+
+**Korjattu**
+- Pallea ei enää leikkaa aorttaa, ja sen keskellä on vaalea keskijänne.
+- Selkärangan okahaarakkeiden väliset siteet, sormien rengassiteet ja peukalon levy näyttävät säikeisiltä eivätkä palikoilta.
+- 30 osan nimi vastaa Finto-sanastoa, esimerkiksi Täryjouhi ja Tursopoimu.
+- Tietosivulla on uudelleen lasketut nimien lähteet.
+
 ## 0.25.0, 27.12.2026
 
 **Uutta**

@@ -53,7 +53,7 @@ export function start(A, F) {
   }
 
   /* ---------- nerves and arteries ---------- */
-  const goal = (p, v) => N?.[v ? 'v' : 'h'][p.n], up = (n, v, e) => {const U_ = N[v ? 'vy' : 'hy'], o = [n]; while (U_[o.at(-1)]) {let q = U_[o.at(-1)]; if (q === '*') q = e === 'R' ? 'Olkavarren ja pään valtimorunko' : 'Aortan kaari'; o.push(q);} return o;};
+  const goal = (p, v) => N?.[v ? 'v' : 'h'][p.n], up = (n, v, e) => {const U_ = N[v ? 'vy' : 'hy'], o = [n]; while (U_[o.at(-1)]) {let q = U_[o.at(-1)]; if (q === '*') q = e === 'R' ? 'Käsivarren ja pään valtimorunko' : 'Aortan kaari'; o.push(q);} return o;};
   const chain = (p, v, targets) => {const s = new Set(); for (const t of targets) for (const n of up(t, v, p.e)) for (const q of parts(n, p)) s.add(q); return [...s];};
   const fed = (p, v) => {const T_ = N[v ? 'v' : 'h'], own = [], far = []; for (const n in T_) {const t = T_[n][0]; if (t.includes(p.n)) own.push(n); else if (t.some(x => up(x, v, p.e).includes(p.n))) far.push(n);} const list = L => L.flatMap(n => {const q = A.P.filter(m => m.m && m.s === 'muscle' && m.n === n && side(p, m)); return p.e ? q.slice(0, 1) : q.length ? [q[0]] : [];}); return {own:list(own), far:list(far)};};
   const bones = () => A.P.filter(p => p.m && p.s === 'bone');

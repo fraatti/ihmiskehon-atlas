@@ -219,7 +219,7 @@
   },
   {
    "laji": "luonnollinen",
-   "kohde": "(Värikalvo|Sarveiskalvo|Mykiö|Kovakalvo|Verkkokalvo|Näköhermo|liikuttajalihakset|liikehermo|Silmähermo).*\\|(ulkona|keski)$",
+   "kohde": "(Värikalvo|Sarveiskalvo|Mykiö|Kovakalvo|Verkkokalvo|Näköhermo|liikelihakset|liikehermo|Silmähermo).*\\|(ulkona|keski)$",
    "syy": "Ihossa on silmän kohdalla aukko, ja iho kiertää silmäkuopan pohjaan."
   },
   {
