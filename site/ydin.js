@@ -90,7 +90,11 @@ void body(out vec3 P,out vec3 N){
   #endif
   #endif
 }`;
-const FHEAD = `uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
+const FHEAD = `
+#ifdef CUTS
+uniform mat4 projectionMatrix;
+#endif
+uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
 ${KNOB}
 ${NOR}
 float kalju(){return uKal.x<0.?-uKal.x:uKal.x*(.2+.8*uSev);}
@@ -344,9 +348,10 @@ export function tissue(kind, cuts) {
         outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
+        gl_FragDepth=gl_FragCoord.z;
         if(uCut>.5&&!gl_FrontFacing){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
           vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
-          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
+          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
             #if KIND==1
               float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
             #elif KIND==3

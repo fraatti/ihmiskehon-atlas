@@ -33,11 +33,11 @@ const LOOK = {
   skin:   {a:'#d0a187', b:'#b77f65', r:.52, cc:.12, kind:3},
 };
 // surface type for the shader: [test, type, bump strength, subsurface softness]; first match wins
-const SURF = [[/^Sarveiskalvo/,12,0,0],[/^Värikalvo/,10,0,0],[/^Kovakalvo \(silmä/,11,0,.6],[/liver|spleen|kidney|gallbladder|adrenal/,1,.16,.35],[/lung/,3,.35,.7],
+const SURF = [[/^dental pulp/,16,0,.6],[/^periodontal lig/,17,.5,.5],[/^cementum of/,18,.12,.55],[/^(enamel|dentine) of/,19,.05,.8],[/^Sarveiskalvo/,12,0,0],[/^Värikalvo/,10,0,0],[/^Kovakalvo \(silmä/,11,0,.6],[/liver|spleen|kidney|gallbladder|adrenal/,1,.16,.35],[/lung/,3,.35,.7],
   [/gyrus|gyri|lobule|cuneus|insula|pole of|cerebell|cortex|operculum/,2,.35,.9],[/stomach|colon|intestine|duoden|jejun|ileum|appendix|rectum|esoph|bladder|mesent/,4,.45,.8],[/labial|gingiva|^ear$/,13,.35,1]];
 const SURFS = {bone:[6,.8,.25], tooth:[7,.05,.7], cart:[8,.35,.8], artery:[9,.45,.4], vein:[9,.45,.4], nervep:[13,.5,.6], lymf:[9,.35,.6], heart:[5,.5,.45], muscle:[0,1,.35], lig:[0,1,.6], skin:[0,1,1], nerve:[0,.4,.8]};
 // organs that need their own colour, matched on the English source name
-const OWN = [[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
+const OWN = [[/^enamel of/,'#f1f1ec','#e2e3dd'],[/^dentine of/,'#e8c987','#d6b06a'],[/^dental pulp/,'#c5423c','#9c2c2a'],[/^cementum of/,'#bf9f72','#a78558'],[/^periodontal lig/,'#d98a86','#bd6e6c'],[/auditory canal/,'#d9ab93','#c08a72'],[/tympanic membrane/,'#eadfd6','#cfbdb0'],[/malleus/,'#efe4cc','#d8c49c'],[/incus/,'#e2cfa8','#c6ac7c'],[/stapes/,'#f3ead9','#dcc9a5'],[/vestibule of inner/,'#8fb9ae','#6d9a90'],[/anterior semicirc/,'#6fa6c9','#4d84aa'],[/lateral semicirc/,'#87b7c4','#6296a5'],[/posterior semicirc/,'#6a8fc0','#4a6e9e'],[/scala vestibuli/,'#7aa7b8','#588798'],[/scala tympani/,'#c99a63','#a87842'],
   [/liver/,'#74332a','#54211b'],[/gallbladder/,'#5f8a3a','#41652a'],[/kidney/,'#84453a','#643027'],[/spleen/,'#643341','#48202c'],
   [/pancrea/,'#e0b27c','#c78f58'],[/stomach|esoph/,'#d99a88','#bf7366'],[/colon|appendix|rectum/,'#c9927a','#a96b58'],[/taenia/,'#ecd3bd','#d8b79d'],
   [/bronchus|trachea/,'#dccfc0','#b9a690'],[/labial/,'#bb7a6d','#a5645a'],[/gingiva/,'#cf8a83','#b5706b'],[/bladder/,'#d8a58c','#be8069'],
@@ -187,6 +187,7 @@ const heartish = p => p.s === 'heart' || /coronary|cardiac|veins of left ventric
 const VIEWS = {
   koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3) && p.s !== 'skin'], kallo:['Kallo', skull],
   aivot:['Aivot', p => p.s === 'nerve' && p.r === 'paa'],
+  hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
   korva:['Korva', p => p.id.startsWith('korva_') && p.e === 'L' || p.en === 'ear'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
@@ -203,7 +204,9 @@ const VIEWS = {
 };
 if (nainen.on) {nainen.views(VIEWS); LOOKS.NAIS = 1; OWN.unshift(...nainen.OWN); SURF.unshift(...nainen.SURF);}
 const show = () => {hidden.clear(); faint.clear();};
-const st = p => hidden.has(p.k) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
+// the layers of a tooth stand in for the whole tooth when it is cut open or looked at in its own view
+const layered = p => view === 'hammas' || !!plane || !!scope && P.some(q => q.ham === (p.ham ?? p.k) && scope.has(q.k)) && !scope.has(p.ham ?? p.k), CUTTEETH = new Set();
+const st = p => hidden.has(p.k) || p.ham !== undefined && !layered(p) || CUTTEETH.has(p.k) && layered(p) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
 const live = () => P.filter(p => p.m && st(p) === 2);
 
 function apply() { // recompute the exploded layout after a visibility change
@@ -251,7 +254,8 @@ function layout() {
       if (limb) p.to.x += s*(p.r[0] === 'k' ? 3.1 : 1.5);
     }
   }
-  if (tight) for (const p of L) {if (joint) p.to.multiplyScalar(.6); else {p.to.x *= .5; p.to.z *= .6;}}
+  if (view === 'hammas' && scope && !joint) for (const p of L) p.to.fromArray({enamel:[0,.17,0], dentine:[0,0,0], dental:[0,.02,.17], cementum:[0,-.13,0], periodontal:[0,-.3,0]}[p.en.split(' ')[0]] || [0,0,0]); // one layer after another along the tooth
+  else if (tight) for (const p of L) {if (joint) p.to.multiplyScalar(.6); else {p.to.x *= .5; p.to.z *= .6;}}
   const iho = L.find(p => p.en === 'skin'); if (iho) for (const p of L) if (p.kind === 4) p.to.copy(iho.to); // hair stays rooted in the skin
 }
 // what the picture is fitted to: around an opened joint on a phone the long neighbours may run out of the picture, otherwise the part itself would be tiny
@@ -261,7 +265,7 @@ function focus() {
 
 /* ---------- framing ---------- */
 let fly = null;
-const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.18,.22,1], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
+const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.18,.22,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
@@ -388,7 +392,7 @@ function labels(rest) {
     const c = L.filter(p => !masked.has(p.k) && !far(p)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
       .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05*(THIN[o.p.s] || 1))(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
-      if (n >= limit) break; const e = put(n, o.p.lab, o.x, o.y, used, q, o.p === sel); if (!e) continue; if (o.p === sel) e.style.color = '#ffd9a8'; if (rest && o.p !== sel && !clear.has(o.p.k)) e.hidden = true; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
+      if (n >= limit) break; const e = put(n, view === 'hammas' ? o.p.n.split(',')[0] : o.p.lab, o.x, o.y, used, q, o.p === sel); if (!e) continue; if (o.p === sel) e.style.color = '#ffd9a8'; if (rest && o.p !== sel && !clear.has(o.p.k)) e.hidden = true; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
     }
   }
   for (; n < pool.length; n++) pool[n].hidden = true;
@@ -402,8 +406,9 @@ function setView(k, quiet) {
   if (!f) SYS.forEach(y => {mode[y.k] = y.off ? 0 : y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
   const limb = k === 'kasi' || k === 'jalkatera'; if (limb) for (const p of P) if (p.m && f(p) && p.rbox.max.y - p.rbox.min.y > (k === 'kasi' ? 1.9 : 3)) faint.add(p.k); // what reaches far up the limb is only an outline
+  if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
   if (k === 'korva') for (const p of P) if (p.en === 'ear') faint.add(p.k); // the outer ear is an outline round the small parts
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : DIR[k] || DIR.koko);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -424,6 +429,7 @@ function setMode(k, v) {
 function setPlane(k) {
   plane = k; if (nainen.on) {const v = nainen.cutting(view, k, P, faint); if (v !== null) $('cutpos').value = v; if (view === 'rasva') apply();} U.uCut.value = k ? 1 : 0; $('cutpos').hidden = !k;
   [...$('planes').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (k || ''))); cutAt();
+  if (k && view === 'hammas') {setEx(0); $('cutpos').value = k === 'poikki' ? .3 : .5; cutAt(); frame(live().filter(p => p.ham !== undefined), CUTDIR[k]);}
 }
 function cutAt() {
   const v = +$('cutpos').value; $('cutpos').style.setProperty('--p', v*100 + '%');
@@ -639,7 +645,7 @@ function still() {
       }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); gl.getContext().finish(); vaihe('siirretty'); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
     await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
-    if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
+    if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
     F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
