@@ -10,6 +10,7 @@ Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. K
 **Korjattu**
 - Peräsuoli ei enää pääty umpinaisena sulkijalihaksen alapuolelle. Ulompi sulkijalihas ja lantionpohjan lihakset sovitettu kanavan ympärille.
 - Keho pysyy kuvassa, kun liike alkaa alusta.
+- Kehonkoostumus: vyötärön ja lantion mitat osuvat aineistoihin kaikissa valmiissa kehoissa.
 
 ## 0.10.0, 27.12.2026
 
