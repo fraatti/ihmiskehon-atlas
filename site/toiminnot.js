@@ -71,7 +71,7 @@ export async function start(A) {
   }
   const solveAsk = (x, c = clip) => {const s = frameAt(c, x), h = 3, vs = Math.max(speed, .05), nb = frameAt(c, x-h), na = frameAt(c, x+h); for (const f of [s, nb, na]) grab(f.q); return [s, {q:s.q, root:s.root, load, at:c.id === 'maastaveto' ? 'bar' : at, stand:!c.vesi, near:{before:nb, after:na, h:h/c.fps0/vs, ...floor(c, x, vs)}}];};
   function poseClip(solve) {
-    const [s, m] = solveAsk(t*clip.fps0); Object.assign(body.q, s.q); body.root = s.root; if (clip.pyora) {hold(body.q, faced = face(), 'RL'); want = cyc.want(t*clip.fps0/clip.f*2*Math.PI); fresh = 0;} show(body.fk(body.q)); if (clip.pyora) meters();
+    const [s, m] = solveAsk(t*clip.fps0); Object.assign(body.q, s.q); body.root = s.root; if (swap) blendPose(); if (clip.pyora) {hold(body.q, faced = face(), 'RL'); want = cyc.want(t*clip.fps0/clip.f*2*Math.PI); fresh = 0;} show(body.fk(body.q)); if (clip.pyora) meters();
     if (clip.free) follow();
     if (solve && !clip.noForce) {asked = m; redo = 6; ask(m); peaks();}
   }
@@ -227,11 +227,17 @@ export async function start(A) {
   };
 
   /* ---------- playback ---------- */
+  let endHold = 0, swap = null; // endHold: seconds a clip that does not loop has stood in its last pose; swap: the pose a change of technique blends from
+  const veilCanvas = on => {const e = A.gl.domElement; if (e.dataset.veil !== String(on)) {e.dataset.veil = on; e.style.transition = 'opacity .2s'; e.style.opacity = on ? 0 : 1;}}; // the picture fades out before the clip starts again, so that nobody sees the jump back
+  function blendPose() {const u = (performance.now() - swap.at)/250; if (u >= 1) {swap = null; return;} const w = u*u*(3 - 2*u), a = swap.root, b = body.root; for (const k in swap.q) {const x = swap.q[k], y = body.q[k]; if (typeof x === 'number' && typeof y === 'number') body.q[k] = x + (y - x)*w;}
+    const R = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R.push(b[i*4]*a[j*4] + b[i*4+1]*a[j*4+1] + b[i*4+2]*a[j*4+2]);
+    const th = Math.acos(clamp((R[0] + R[4] + R[8] - 1)/2, -1, 1)), s = 2*Math.sin(th), m = th > 1e-5 && s > 1e-6 ? M.rot([(R[7] - R[5])/s, (R[2] - R[6])/s, (R[3] - R[1])/s], th*w, [0,0,0]) : M.id(), o = M.mul(m, [a[0],a[1],a[2],0, a[4],a[5],a[6],0, a[8],a[9],a[10],0, 0,0,0,1]); for (const i of [3, 7, 11]) o[i] = a[i] + (b[i] - a[i])*w; body.root = o;}
   let wall = 0, x01 = 0, ageFn = null;
   function tick(dt, now) {
     let act = 0; gripShow(); facing(); bar.clear(); const run = F.playing; // 1: the picture changes, 2: shapes move, so the shadows do too
     if (run) wall += dt*speed;
-    if (clip && run) {t += dt*speed; const T_ = clip.f/clip.fps0; if (t >= T_) t = clip.loop ? t%T_ : 0; const s = now - solveAt > 90; if (s) solveAt = now; poseClip(s); act = 2; $('scrub').value = t/T_; pct($('scrub'));}
+    if (clip && run) {t += dt*speed; const T_ = clip.f/clip.fps0; if (t >= T_) {if (clip.loop) t %= T_; else {endHold += dt; t = T_*.99999; if (endHold > .95) {t = 0; endHold = 0;}}} else endHold = 0; veilCanvas(endHold > .7); const s = now - solveAt > 90; if (s) solveAt = now; poseClip(s); act = 2; $('scrub').value = t/T_; pct($('scrub'));} // a clip that does not loop holds its last pose 0.7 s, fades out, and starts again
+    else {if (endHold || swap && !clip) {endHold = 0; veilCanvas(false);} if (clip && swap) {poseClip(false); act = 2;}}
     if (posed && load > 0 && faced !== face()) {if (clip) {if (!run) poseClip(false);} else dirtyPose = true;} // skin was put on or taken off: the grip follows the visible surface
     if (clip?.pyora && cyc.look()) poseClip(false); // skin on or off: the grip follows the visible surface
     if (dirtyPose) {dirtyPose = false; posePlain(); act = 2;}
@@ -337,6 +343,7 @@ export async function start(A) {
   }
   const wrong = (c, v) => v.clip ||= faulty(c, {...v, pohja:Object.fromEntries(v.k.map(k => [k, body.rest[k]/D*10]))});
   function setFault(c, v, b) {
+    if (clip && plain === c) swap = {q:{...body.q}, root:[...body.root], at:performance.now()}; // the change of technique is blended over 0.25 s
     lastF = v ? [c.id, v.id] : null;    clip = v ? wrong(c, v) : c; if (v) for (const k of ['fps0', 'vesi', 'maassa', 'noForce', 'free']) clip[k] = c[k]; F.pins = null; U.uSev.value = v ? 1 : 0; b.replaceChildren(); $('runn').textContent = v ? `${c.n}: ${low(v.n)}` : c.n; if (v) {
       const m = el('div'); m.id = 'vs'; b.append(el('p', '', v.t), el('h4', '', 'Mallin laskema muutos'), m); if (v.malli) b.append(el('p', 'k', v.malli)); b.append(el('h4', '', 'Mitattu tutkimuksessa')); if (v.mitattu.length) {const u = el('ul'); for (const x of v.mitattu) {const li = el('li', '', x.t); li.append(el('i', '', x.n)); u.append(li);} b.append(u);} else b.append(el('p', '', 'Mittausta ei löytynyt.')); b.append(el('h4', '', 'Näytön vahvuus'), el('p', '', v.naytto)); if (v.src.length) b.append(srcs(v.src));}
     if (v) {t = (F.playing ? Math.max(0, worst(clip) - 12) : worst(clip))/clip.fps0; $('scrub').value = t*clip.fps0/clip.f; pct($('scrub'));}

@@ -10,6 +10,7 @@ Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. K
 
 **Korjattu**
 - Versiossa 0.9.0 keho hajosi liikkeissä, koska kahdeksan sisäelimen luusidonnat olivat rikki. Testi estää saman virheen jatkossa.
+- Liikkeiden tallennuskohina ja käsien äkkikäännökset tasoitettu, kärrynpyörän pyörähdysvirhe korjattu. Kertaliikkeet päättyvät rauhassa.
 - Käsien ja hartiapunoksen hermot yhtenäisiksi.
 - Polven sivuside, nivelkapseli ja tukikalvot syvässä koukistuksessa.
 
