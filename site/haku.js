@@ -1,5 +1,5 @@
 // Search words: what people type instead of the names used in the atlas. All words are written without umlauts, as fold() makes them.
-export const ALT = {kohtu:'kohdun', kohdussa:'kohdun', murtunut:'murtuma', murtui:'murtuma', katkennut:'murtuma', nyrjahtanyt:'nyrjahdys', nyrjahti:'nyrjahdys', revennyt:'repeama', repesi:'repeama', revahtanyt:'revahdys', venahtanyt:'venahdys', tulehtunut:'tulehdus', kulunut:'nivelrikko', kuluma:'nivelrikko', rikki:'murtuma', ranteen:'ranne', nilkan:'nilkka', polven:'polvi', olkapaan:'olkapaa', selan:'selka', kylkiluun:'kylkiluu', nenan:'nena', lonkan:'lonkka', sormen:'sormi', reiden:'reisi', taudit:'tauti', syopa:'syopa', syovat:'syopa', murtumat:'murtuma', vammat:'vamma'};
+export const ALT = {hampaat:'hammas', hampaiden:'hammas', hampaan:'hammas', ikenet:'ien', kivekset:'kives', kivesten:'kives', ruuansulatus:'ruoansulatus', aanihuulet:'aanijanteet', aanihuuli:'aanijanteet', munuaisten:'munuainen', kohtu:'kohdun', kohdussa:'kohdun', murtunut:'murtuma', murtui:'murtuma', katkennut:'murtuma', nyrjahtanyt:'nyrjahdys', nyrjahti:'nyrjahdys', revennyt:'repeama', repesi:'repeama', revahtanyt:'revahdys', venahtanyt:'venahdys', tulehtunut:'tulehdus', kulunut:'nivelrikko', kuluma:'nivelrikko', rikki:'murtuma', ranteen:'ranne', nilkan:'nilkka', polven:'polvi', olkapaan:'olkapaa', selan:'selka', kylkiluun:'kylkiluu', nenan:'nena', lonkan:'lonkka', sormen:'sormi', reiden:'reisi', taudit:'tauti', syopa:'syopa', syovat:'syopa', murtumat:'murtuma', vammat:'vamma'};
 export const SKIP = new Set(['on', 'ja', 'mun', 'minun', 'mulla', 'minulla', 'kova', 'paha', 'miksi', 'mika']);
 // extra words by id: injuries, diseases, skin and movements
 export const SYN = {
@@ -9,8 +9,9 @@ export const SYN = {
   tyvisolusyopa:'ihosyopa', okasolusyopa:'ihosyopa', melanooma:'ihosyopa luomi', aurinkokeratoosi:'ihosyovan esiaste', gliooma:'aivosyopa', leukemia:'verisyopa', lymfooma:'imusolmukesyopa',
   mahahaava:'vatsakipu vatsahaava', artyva_suoli:'vatsakipu ibs', umpilisakkeen_tulehdus:'vatsakipu umpisuoli', sappikivet:'vatsakipu', haimatulehdus:'vatsakipu', refluksitauti:'narastys', keliakia:'gluteeni', haavainen_paksusuolitulehdus:'ibd vatsakipu', allerginen_nuha:'allergia heinanuha siitepoly', keuhkoahtaumatauti:'copd', munuaiskivet:'virtsakivi kylkikipu', eturauhasen_liikakasvu:'prostata', eturauhassyopa:'prostata', raudanpuuteanemia:'anemia', osteoporoosi:'luukato',
   murtuma_ranne:'ranteen murtunut kasi', murtuma_veneluu:'ranne', murtuma_kammenluu:'kasi', murtuma_jalkapoyta:'jalkatera varvas', murtuma_nikama:'selka', polven_nivelrikko:'artroosi', lonkan_nivelrikko:'artroosi', polvilumpion_kipu:'polvikipu', hyppaajan_polvi:'polvikipu', juoksijan_polvi:'polvikipu', kierukka:'meniski polvi', eturistiside:'acl polvi', kiertajakalvosin:'olkapaakipu', jaatynyt_olkapaa:'olkapaakipu', kantakalvo:'plantaarifaskiitti kantapaakipu', nilkan_nyrjahdys:'nilkkakipu', aivotarahdys:'paavamma', tenniskyynarpaa:'kyynarpaakipu',
+  ika:'vanheneminen vanhuus ikaantyneen', sydan_ja_verenkierto:'syke pulssi verenkierto', sydan:'syke pulssi verenkierto', lyonti:'syke pulssi sydamen syke',
   korva:'kuulo sisakorva valikorva simpukka kuuloluut',
-  palvikalju:'hiustenlahto kaljuuntuminen', miestyypin_kaljuuntuminen:'hiustenlahto', akne:'finni finnit', vitiligo:'vitiligo', jalkasilsa:'sieni', kyykky:'jalkakyykky', punnerrus:'etunoja', istumaannousu:'vatsalihasliike'
+  palvikalju:'hiustenlahto kaljuuntuminen', miestyypin_kaljuuntuminen:'hiustenlahto', akne:'finni finnit', vitiligo:'vitiligo', jalkasilsa:'sieni', kyykky:'jalkakyykky', punnerrus:'etunoja penkkipunnerrus', istumaannousu:'vatsalihasliike'
 };
 // words with no page of their own: the nearest subjects are offered, and the text says that they are only the nearest
 export const NEAR = [[/^(flunss|influen|koron|yska|kuume|nuha|kurkkuki)/, ['keuhkokuume', 'allerginen_nuha', 'astma']], [/^(ahdistu|uupum|stress|burn|unettom)/, ['masennus']], [/^(virtsatie|virtsarakon)/, ['munuaiskivet', 'virtsarakon_syopa']], [/^(ripul|ummetu|oksen|pahoinv)/, ['artyva_suoli', 'haavainen_paksusuolitulehdus', 'keliakia']], [/^(fibromy|reuma)/, ['nivelreuma']]];
@@ -20,6 +21,11 @@ export const PLACES = [[/alaselk|ristisel|lanne/, 'Alaselkäkipu', [32,-9,990]],
 
 // everyday names of places and muscle groups -> the parts meant by them (starts of the names, in this order). They come first in the list.
 export const LAY = [
+  [/^munuai(set|nen|sten|sen)$/, ['munuainen']],
+  [/^keuhko(t|jen|n)?$/, ['keuhkon ylalohko', 'oikean keuhkon keskilohko', 'keuhkon alalohko', 'keuhkoputket']],
+  [/^aivorun(ko|gon|koa)$/, ['keskiaivot', 'aivosilta', 'ydinjatke']],
+  [/^(ien|ikenet|ikenien)$/, ['ylaleuan ien', 'alaleuan ien']],
+  [/^kives/, ['kives', 'lisakives']],
   [/^(pohje(et|lihas|lihakset)?|pohkeet|pohkeen)$/, ['kaksoiskantalihas', 'levea kantalihas', 'hoikka kantalihas']],
   [/^(etureisi|etureide|etureidet|nelipainen reisi)/, ['suora reisilihas', 'ulompi reisilihas', 'sisempi reisilihas', 'keskimmainen reisilihas']],
   [/^(takareisi|takareide|takareidet)/, ['kaksipainen reisilihas', 'puolijanteinen lihas', 'puolikalvoinen lihas']],

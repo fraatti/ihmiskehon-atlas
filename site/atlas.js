@@ -3,7 +3,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
-import {ALT, SKIP, PAIN, NEAR, LAY} from './haku.js';
+import {ALT, SKIP, PAIN, NEAR, LAY, SYN} from './haku.js';
 import {shape} from './muoto.js';
 import * as nainen from './nainen.js';
 
@@ -104,7 +104,7 @@ const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let
 let steady = 0, away = false; // steady: when the page had loaded and run for a while
 canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); vaihe('grafiikka katkesi'); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
 canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(27, 1, .05, 200);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(27, 1, .05, 400);
 // A phone does not always tell that a finger was lifted (a screenshot, a call or a system gesture takes it). The controls would go on counting that finger, and pinching would never work again.
 // So the fingers are counted here too, and at every new touch the controls are put right. Listens before the controls do.
 const fingers = new Map(), recount = () => {ctl._pointers.length = 0; for (const k in ctl._pointerPositions) delete ctl._pointerPositions[k]; ctl.state = -1; for (const [id, q] of fingers) {ctl._pointers.push(id); ctl._pointerPositions[id] = new T.Vector2(q[0], q[1]);}};
@@ -118,7 +118,7 @@ canvas.addEventListener('touchstart', e => {
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => {if (!e.touches.length && (fingers.size || ctl._pointers.length)) setTimeout(() => {if (fingers.size || ctl._pointers.length) {fingers.clear(); recount();}});}, {passive:true});
 for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), {passive:false}); // pinching over a panel would enlarge the whole page on an iPhone
 document.addEventListener('visibilitychange', () => {if (document.hidden) {fingers.clear(); recount();}});
-Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoomSpeed:.9, minDistance:.16, maxDistance:150, zoomToCursor:true});
+Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoomSpeed:.9, minDistance:.16, maxDistance:260, zoomToCursor:true});
 
 { // softbox studio used only for reflections and ambient light
   const s = new T.Scene(), box = (w,h,x,y,z,c,i) => {const m = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i), side:T.DoubleSide})); m.position.set(x,y,z); m.lookAt(0,0,0); s.add(m);};
@@ -314,6 +314,7 @@ function route() {
     else {if (F.tab !== 'rakenne') F.go('rakenne'); if (k === 'osa' && (p = P.find(p => p.m && slug(p.id) === id))) isolate(p, end); else setView(h || 'koko', 1);}
   } finally {routing = false;}
 }
+const hop = () => {const r = routing; routing = true; try {F.go('rakenne');} finally {routing = r;}}; // on the way to a part: the whole body between is not a step for Back
 function setShift() {cam.setViewOffset(innerWidth, innerHeight, shift.x, shift.y, innerWidth, innerHeight);}
 function lights(L) {if (F?.block) L = [{box:new T.Box3().setFromObject(F.block.group), off:new T.Vector3()}]; // fit the shadow camera to what is shown
   const b = new T.Box3(), t = new T.Vector3(); for (const p of L) {b.expandByPoint(t.copy(p.box.min).add(p.off)); b.expandByPoint(t.copy(p.box.max).add(p.off));}
@@ -368,11 +369,11 @@ function layers(used) {
     v.copy(a); g.localToWorld(v).project(cam); const x = (v.x+1)/2*innerWidth, y = (1-v.y)/2*innerHeight; if (x < q.l || x > innerWidth - q.r || y < q.t || y > innerHeight - q.b) continue; if (put(n, d.n, x, y, used, q, false, /^(orvaskesi|tali|karvatuppi)/.test(id))) n++;}
   return n;
 }
-const pinE = []; // rings on the affected spots of the open condition
+const v3 = new T.Vector3(), pinE = []; // rings on the affected spots of the open condition
 function labels(rest) {
   if (!rest) {masked.clear(); clear.clear(); aside.clear(); again = false; look = rounds = 0;}
   shown = []; const pins = F?.pins || [], pv = new T.Vector3(), keep = [], rings = [], spot = fly ? [] : pins.map(m => {pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, r = Math.min(m.bare === 2 ? 9 : m.bare ? 40 : 26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); return [x - r, y - r, x + r, y + r];}); // a name keeps clear of the other rings while there is room
-  pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, q = roomy(); e.hidden = fly || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
+  pins.forEach((m, i) => {const e = pinE[i] || (pinE[i] = $('labels').appendChild(html('b'))); pv.copy(m.at).project(cam); const x = (pv.x+1)/2*innerWidth, y = (1-pv.y)/2*innerHeight, away = m.dir && pv.copy(cam.position).sub(m.at).normalize().dot(v3.fromArray(m.dir)) < -.12, q = roomy(); if (m.dir) pv.copy(m.at).project(cam); e.hidden = fly || away || pv.z > 1 || x < q.l || y < q.t || x > innerWidth - q.r || y > innerHeight - q.b; if (e.hidden) return;
     const r = Math.min(m.bare === 2 ? 9 : m.bare ? 40 : 26, Math.max(9, m.r*.01/pv.copy(m.at).distanceTo(cam.position)*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)))); rings.push([x - r, y - r, x + r, y + r]); let o = m.n || '', way = ''; const w = o.length*7.5, dx = Math.max(8 - x, Math.min(-w/2, innerWidth - 8 - w - x));
     for (const free of [1, 0]) if (o && !way) {const hit = (a, y) => keep.some(k => Math.abs(k[2] - y) < 20 && a < k[1] && a + w > k[0]) || free && spot.some((k, j) => j !== i && a < k[2] && a + w > k[0] && y + 9 > k[1] && y - 9 < k[3]); way = (m.side !== 'vas' || x - r - 8 - w < 6) && m.side !== 'ala' && x + w + 40 <= innerWidth - q.r && !hit(x + r + 8, y) ? 'r' : m.side !== 'ala' && x - r - 8 - w > Math.max(6, q.l - 60) && !hit(x - r - 8 - w, y) ? 'vas' : !hit(x + dx, y + r + 14) ? 'ala' : ''; if (!way) {if (!free) o = '';} else keep.push(way === 'r' ? [x + r + 8, x + r + 8 + w, y] : way === 'vas' ? [x - r - 8 - w, x - r - 8, y] : [x + dx, x + dx + w, y + r + 14]);}
     o = o && '\u2066' + o + '\u2069'; if (e.textContent !== o) e.textContent = o; e.style.setProperty('--r', r + 'px'); e.style.opacity = .35 + .65*U.uSev.value; e.classList.toggle('paljas', !!(m.bare === 2 || m.bare && r > 11)); e.classList.toggle('vas', way === 'vas'); e.classList.toggle('ala', way === 'ala'); e.style.setProperty('--dx', dx + 'px'); e.style.transform = `translate(${x|0}px,${y|0}px)`;});
@@ -449,6 +450,9 @@ function ui() {
   SYS.forEach(y => {const L = scope && P.filter(p => p.m && y.s.includes(p.s) && scope.has(p.k)), v = scope ? Math.max(0, ...L.map(st)) : mode[y.k]; y.b.forEach((b, i) => {b.setAttribute('aria-pressed', v === 2 - i); b.disabled = scope && !L.length;});});
   $('unhide').hidden = !hidden.size; $('unhide').textContent = `Näytä piilotetut (${hidden.size})`;
 }
+/* a hidden part can be brought back at once */
+const back = button('Palauta', () => {hidden.delete(back.p?.k); back.hidden = true; apply();}); back.id = 'palauta'; back.hidden = true; document.body.append(back);
+function undo(p) {back.p = p; back.textContent = 'Palauta ' + p.n[0].toLowerCase() + p.n.slice(1); back.hidden = false; clearTimeout(back.t); back.t = setTimeout(() => {back.hidden = true;}, 12000);}
 function info() {
   const e = $('info'), p = sel; e.hidden = !p; if (!p) return; e.replaceChildren(); e.scrollTop = 0;
   const h = html('h2'), la = html('p'), k = html('p'), x = button('×', () => select(null), 'x'); x.setAttribute('aria-label', 'Sulje');
@@ -457,9 +461,9 @@ function info() {
   k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : nainen.on && /Pituus keskiviivaa/.test(p.d) ? '' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
   const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
-  if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {F.go('rakenne'); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
+  if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {hop(); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
   if (p.c3.length) a.append(button(joint ? 'Piilota liitokset' : 'Näytä liitokset', () => isolate(p, !joint), 'p'));
-  a.append(button('Tarkenna', () => frame([p], null, 1)), button('Eristä', () => isolate(p)), button('Piilota', () => {hidden.add(p.k); select(null, 1); apply();}), button('Koko keho', () => setView('koko'))); e.append(a);
+  a.append(button('Tarkenna', () => frame([p], null, 1)), button('Eristä', () => isolate(p)), button('Piilota', () => {hidden.add(p.k); select(null, 1); if (scope && (!view || !live().length)) {const h = new Set(hidden); setView('koko'); for (const k of h) hidden.add(k);} apply(); undo(p);}), button('Koko keho', () => setView('koko'))); e.append(a);
   if (p.c3.length) {
     const t = html('h3'); t.textContent = `Koskettaa näitä (${p.c3.filter(([q]) => P[q].m).length})`; const n = html('div'); n.className = 'nb'; if (joint) a.firstChild.after(t, n); else e.append(t, n);
     for (const [q] of nainen.order(p, P)) {const o = P[q]; if (!o.m) continue; const b = button('', () => {if (st(o) !== 2) isolate(o); else {select(o); if (joint) isolate(o, 1);}}); b.style.setProperty('--c', sysOf(o.s).c); const s = html('span'), i = html('i'), g = html('u'); g.textContent = o.lab; i.textContent = o.l; s.append(g, i); b.append(s); n.append(b);}
@@ -473,19 +477,19 @@ for (const i of ['info', 'note']) $(i).addEventListener('toggle', e => e.target.
 let hits = [];
 const cut = (x, n) => x.length > n + 3 ? x.slice(0, -n || undefined) : x, KIPU = {lab:'Osoita kipukohta kehosta', l:'Kipu', go:() => F.go('kipu')};
 function others(w) { // views, injuries, diseases, functions, movements: the name first, then the words people use for it
-  if (!w.length) return []; const L = [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', go:() => {if (F.tab !== 'rakenne') F.go('rakenne'); setView(k);}})), ...F?.finds || [], ...(nainen.on ? nainen.abroad(() => $('q').value && !$('hits').hidden && search()) : [])].map(o => ({...o, lab:o.n, f:fold(o.n).replace(/\u00ad/g, ''), x:fold((o.q || '') + ' ' + o.l)}));
+  if (!w.length) return []; const L = [...Object.entries(VIEWS).map(([k, v]) => ({n:v[0], l:'Näkymä', q:SYN[k], go:() => {if (F.tab !== 'rakenne') hop(); setView(k);}})), ...F?.finds || [], ...(nainen.on ? nainen.abroad(() => $('q').value && !$('hits').hidden && search()) : [])].map(o => ({...o, lab:o.n, f:fold(o.n).replace(/\u00ad/g, ''), x:fold((o.q || '') + ' ' + o.l)}));
   for (let n = 0; n < 4; n++) {const s = w.map(x => cut(x, n)), R = L.filter(o => s.every(x => (o.f + ' ' + o.x).includes(x))); if (R.length) return R.map(o => [s.every(x => o.f.includes(x)) ? o.f.startsWith(s[0]) ? 0 : 1 : 2, o]).sort((a, b) => !!a[1].mies - !!b[1].mies || a[0] - b[0]).map(a => a[1]);} // a slip or an inflected end
   return [];
 }
 function search(all) {
   const u = $('hits'), typed = fold($('q').value).replace(/[^a-z0-9. -]/g, ' ').trim(), raw = typed.split(/\s+/).filter(Boolean), w = raw.filter(x => raw.length < 2 || !SKIP.has(x)).map(x => LATIN[x] || ALT[x] || x); u.replaceChildren(); u.hidden = !w.length; hits = []; if (!w.length) return;
-  const find = w => P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length);
+  const starts = (q, x) => q.startsWith(x) || q.includes(' ' + x) || q.includes('-' + x), find = (w, n) => P.filter(p => p.m && w.every(x => n ? starts(p.q, x) : p.q.includes(x))).sort((a, b) => !starts(a.q, w[0]) - !starts(b.q, w[0]) || a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length);
   const add = (p, c) => {const l = html('li'), b = button('', () => pick(p), c), i = html('i'); b.textContent = p.lab; i.textContent = p.l || ''; b.append(i); l.append(b); u.append(l);}, say = t => {const l = html('li'); l.textContent = t; l.className = 'say'; u.append(l);};
-  let parts = []; for (let n = 0; !parts.length && n < 4; n++) parts = find(w.map(x => cut(x, n)));
+  let parts = []; for (let n = 0; !parts.length && n < 4; n++) parts = find(w.map(x => cut(x, n)), n);
   const lay = LAY.find(o => o[0].test(typed)); if (lay) {const f = p => {const s = fold(p.n); return lay[1].findIndex(x => s.startsWith(x));}, L = P.filter(p => p.m && p.n && f(p) >= 0).sort((a, b) => f(a) - f(b)); if (L.length) parts = [...L, ...parts.filter(p => !L.includes(p))];}
   const gap = nainen.on && !parts.length && nainen.lacking(typed); if (gap) {parts = []; say(`Puuttuu mallista vielä: ${gap}.`);}
   let more = others(w); if (!parts.length && !more.length && w.length > 1) {const s = new Set(); for (const x of w.filter(x => x.length > 3 && !PAIN.test(x))) for (const o of others([x])) if (!s.has(o.n)) {s.add(o.n); more.push(o);}} // no page has all the words
-  const m = lay ? 6 : 4, same = o => fold(o.n) === typed ? 0 : 1, ache = !PAIN.test(typed) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, m), ...more.slice(0, 6), ...parts.slice(m), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first
+  const m = lay ? 6 : 4, same = o => fold(o.n) === typed ? 0 : 1, ache = !PAIN.test(typed.replace(/kipunn/g, '')) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, m), ...more.slice(0, 6), ...parts.slice(m), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first
   hits = nainen.on ? [...hits, ...ache] : [...ache, ...hits]; const near = hits.length ? null : NEAR.find(n => w.some(x => n[0].test(x))), lim = all ? 200 : 12;
   if (!hits.length) {if (!gap) say(near ? `Atlaksessa ei ole sivua haulle ”${$('q').value.trim()}”. Lähimmät aiheet:` : `Ei osumia haulla ”${$('q').value.trim()}”. Kokeile toista sanaa tai jatka tästä:`);
     const L = [...(near ? near[1].map(i => F?.finds.find(o => o.id === i)).filter(Boolean).map(o => ({...o, lab:o.n})) : []), ...(nainen.on ? [] : [KIPU]), {lab:'Selaa sairauksia', l:'Vammat ja sairaudet', go:() => F.browse('sairaudet')}, ...(nainen.on ? [] : [{lab:'Selaa vammoja', l:'Vammat ja sairaudet', go:() => F.browse('vammat')}]), ...(near || nainen.on ? [] : [{lab:'Selaa liikkeitä', l:'Liike', go:() => F.browse('liike')}])]; for (const o of L) add(o); return;}
@@ -493,14 +497,14 @@ function search(all) {
   if (hits.length > lim) {const l = html('li'); l.append(button(`Näytä kaikki ${hits.length}`, () => {search(1); u.querySelectorAll('button')[lim]?.focus();}, 'all')); u.append(l);}
 }
 $('q').oninput = () => search();
-function pick(p) {$('hits').hidden = true; $('q').value = ''; $('q').blur(); sheet(false); if (p.go) return p.go(); if (F.tab !== 'rakenne') F.go('rakenne'); isolate(p, p.c3.length);}
+function pick(p) {$('hits').hidden = true; $('q').value = ''; $('q').blur(); sheet(false); if (p.go) return p.go(); if (F.tab !== 'rakenne') hop(); isolate(p, p.c3.length);}
 $('q').onkeydown = e => {if (e.key === 'Enter' && hits[0]) pick(hits[0]); if (e.key === 'Escape') {$('hits').hidden = true; e.target.blur();}};
 $('q').parentNode.addEventListener('keydown', e => {const s = {ArrowDown:1, ArrowUp:-1}[e.key], L = [$('q'), ...$('hits').querySelectorAll('button')], i = L.indexOf(document.activeElement); if (s && i >= 0) {e.preventDefault(); L[Math.max(0, Math.min(L.length - 1, i + s))].focus();} if (e.key === 'Escape') $('hits').hidden = true;});
 addEventListener('pointerdown', e => {if (!e.target.closest('.find')) $('hits').hidden = true; if (e.target === canvas && F?.tab !== 'visa') sheet(false);});
 $('menu').onclick = () => {select(null); sheet(true);}; $('sheetx').onclick = () => sheet(false); $('unhide').onclick = () => {show(); apply();};
 $('reset').onclick = () => {setPlane(null); setEx(0); setView('koko');};
 $('lab').onclick = e => {names = !names; e.currentTarget.setAttribute('aria-pressed', names); wake();};
-let exT = 0; /* the picture backs off as the parts spread */ $('ex').oninput = e => {setEx(e.target.value); const t = performance.now(); if (!touched && t - exT > 140) {exT = t; frame(focus(), null, 1);}}; $('ex').onchange = () => frame(focus(), null, 1);
+let exT = 0; /* the picture backs off as the parts spread */ $('ex').oninput = e => {setEx(e.target.value); const t = performance.now(); if (!touched && t - exT > 140) {exT = t; frame(focus(), null, 1);}}; $('ex').onchange = () => {if (!touched) frame(focus(), null, 1);};
 $('cutpos').oninput = cutAt;
 addEventListener('keydown', e => { // Esc closes the topmost thing, one step at a time
   if (e.key !== 'Escape' || e.target.closest?.('.find')) return;
@@ -638,7 +642,7 @@ function still() {
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    F = await features({T, core, setMode, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
+    F = await features({T, core, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
