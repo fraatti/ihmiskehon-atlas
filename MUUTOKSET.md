@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.28.0, 27.12.2026
+
+**Uutta**
+- Nielun ja nenänielun seinämä sekä kurkunpään limakalvo. Ruoka ja juoma kulkevat nielun läpi ruoansulatuksessa ja virtsan synnyssä.
+
+**Nopeampi**
+- Laskettu uudelleen, mitkä osat koko kehosta näkyvät. Piilossa olevia ei piirretä turhaan.
+
 ## 0.27.0, 27.12.2026
 
 **Nopeampi**
