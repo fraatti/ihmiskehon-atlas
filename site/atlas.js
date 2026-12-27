@@ -696,7 +696,7 @@ function tick(now) {
     for (const p of [sel, hov, ...warm, ...F?.tour ? [...F.tour.hot].map(k => P[k]) : []]) if (p) {const want = p === sel ? (joint ? .55 : 1) : p === hov ? .4 : F?.tour?.hot.has(p.k) ? 1.75 : 0; if (Math.abs(want - p.hot) > .01) {p.hot += (want - p.hot)*Math.min(1, dt*12); if (Math.abs(want - p.hot) <= .01) p.hot = want; core.set1(p, 0, 3, p.hot); warm.add(p); dirty = Math.max(dirty, 1);} else if (!want) warm.delete(p);}
     for (const y of SYS) {const d = dis[y.k], to = !scope && mode[y.k] === 0 ? 1 : 0; if (d.value > 0 && d.value !== to) {d.value = to ? Math.min(1, d.value + dt*1.1) : Math.max(0, d.value - dt*1.1); dirty = 2; if (d.value === to) apply();}}
     const full = !scope && mode.lih === 2 ? 1 : scope && !joint ? (F?.tab === 'rakenne' ? .8 : .12) : .35, gw = full*(1 - Math.min(1, exNow*5)); if (Math.abs(U.uGrp.value - gw) > .004) {U.uGrp.value += (gw - U.uGrp.value)*Math.min(1, dt*8); dirty = Math.max(dirty, 1);}
-    floor.material.uniforms.o.value = scope && view !== 'luuranko' ? 0 : Math.max(0, 1 - exNow*2.5); floor.position.y = -.14; floor.visible = !F?.noFloor;
+    floor.material.uniforms.o.value = scope && view !== 'luuranko' ? 0 : Math.max(0, 1 - exNow*2.5); floor.position.y = -.085; floor.visible = !F?.noFloor;
     if (moved || fly || F?.playing) moveAt = now;
     if (moved) {shadowDirty = true; dirty = Math.max(dirty, 2); if (plane) cutAt();}
   }

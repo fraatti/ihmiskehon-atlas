@@ -271,7 +271,9 @@ export function cycling(c) {
   function want(a) { // colours of the muscles that were measured, both legs half a turn apart
     units ||= MUS.flatMap(([m, , re]) => c.parts.map((p, k) => p.s === 'muscle' && re.test(p.en) ? [k, m, /right/.test(p.en) ? Math.PI : 0] : null).filter(Boolean)); const w = c.parts.map(() => null); for (const [k, m, o] of units) w[k] = {a:Math.min(1, emgAt(m, step, a + o)*2), r:1, N:0, max:1}; return w;
   }
-  return {on(k) {clip = k; document.body.classList.add('pyoraily'); const s = $('spd'); s.min = -2; s.max = .4; S.sh = null; reset(); solve(); right();}, box, get active() {return !!clip;}, points:() => pic.points(), want, pic, state:() => ({S, now}), set(o) {Object.assign(S, o); preset = ''; again('type' in o || 'size' in o);}, use,
+  return {on(k) {clip = k; document.body.classList.add('pyoraily'); const s = $('spd'); s.min = -2; s.max = .4; S.sh = null; reset(); solve(); right();}, box, get active() {return !!clip;}, points:() => pic.points(), rods() { // the bar where the hands hold it, for the pressing of the palms (painauma.js)
+      const B = now.bike, [p, a] = B.bar.grips[S.grip] || B.bar.grips.kahvat, l = Math.hypot(...a); return [1, -1].map(e => ({p:[p[0]*e, -(p[1] + B.stem[0]), p[2] + B.stem[1] + B.bb], ax:[a[0]*e/l, -a[1]/l, a[2]/l], r:14, l:55, a:4}));
+    }, want, pic, state:() => ({S, now}), set(o) {Object.assign(S, o); preset = ''; again('type' in o || 'size' in o);}, use,
     place(G, x) {if (!clip) return pic.hide(); pic.turn(x/N*2*Math.PI, e => G[c.body.ix[e > 0 ? 'footL' : 'footR']]);},
     off() {if (!clip) return; clip = null; document.body.classList.remove('pyoraily'); pic.hide(); ui.box?.remove(); ui = {}; const s = $('spd'); s.min = -4; s.max = 2;},
     look() {if (clip && view !== c.face()) {solve(); return true;}},

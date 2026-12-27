@@ -25,8 +25,9 @@ export const U = { // shared uniforms
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
   uKeh:{value:new T.Vector4(0,0,0,0)}, uKel:{value:new T.Vector4(0,0,0,10)}, uKen:{value:new T.Vector3(1,1,1)}, tK:{value:(t => {t.needsUpdate = true; return t;})(new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))},
   uRel:{value:new T.Vector4(0,0,0,0)}, uRc:{value:Array.from({length:9}, () => new T.Vector4(0,0,0,1))}, tR:{value:null}, tF:{value:null},
-  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uSat:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
+  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uSat:{value:new T.Vector4()}, tC:{value:null}, uTo:{value:new T.Vector4(-99,0,0,0)}, uRo:{value:Array.from({length:4}, () => new T.Vector4())}, uBx:{value:Array.from({length:3}, () => new T.Vector4())}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
 };
+/* uTo: contacts of the body (painauma.js): height under which something may touch, number of bars, 1 when there is a box or a ball, how deep these press in mm; tC: per bone the height of the surface, how deep it presses, and the middle of the contact times that depth */
 /* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
 /* uKeh: body composition (koostumuskuva.js): 1 when the fields of tK move the parts; uKel: corner of the grid and its step in mm; uKen: its size. tK: millimetres, the skin in the first half, all under it in the second */
@@ -52,6 +53,17 @@ vec3 ruv(int c,vec3 q){vec4 a=uRc[c*3],b=uRc[c*3+1];float t=q.y/700.-1.;vec2 d=v
 vec2 rtx(int c,vec2 u){vec4 r=uRc[c*3+2];return u.y<=0.||u.y>=1.?vec2(0.):textureLod(tR,r.xy+u*r.zw,0.).xy;}
 vec3 rwt(float s){float a=smoothstep(.25,.75,s),l=smoothstep(.25,.75,-s);return vec3(1.-a-l,a,l);} // s: share of the arm bones, that of the leg bones is negative
 `;
+/* Soft tissue pressed by what the body rests on: the same as Contact.press() in painauma.js. Bones stay. n: the normal turns with the surface */
+const YIELD = `uniform sampler2D tC;uniform vec4 uTo,uRo[4],uBx[3];
+vec2 flatp(float h,float a){return h>=a?vec2(h,1.):h>-a?vec2(.98*(h+a)*(h+a)/(4.*a)+.02*h,.49*(h+a)/a+.02):vec2(.02*h,.02);}
+void yield_(inout vec3 o,inout vec3 n){
+  if(o.y<uTo.x){vec4 w=bw/255.,s=vec4(0.);for(int i=0;i<4;i++)if(w[i]>0.){vec4 k=texelFetch(tC,ivec2(int(bi[i]+.5),0),0);s+=w[i]*vec4(k.x,k.y,k.zw);}
+    if(s.y>.01){float h=o.y*100.-s.x;if(h<9.*s.y){float t=(h-s.y)/(2.*s.y);t=1.+t*t;vec2 d=o.xz*100.-s.zw/s.y;o.xz+=d*(.0035*s.y/(t*t*(length(d)+30.)));vec2 f=flatp(h,s.y);o.y=(s.x+f.x)*.01;n=vec3(n.x*f.y,n.y,n.z*f.y);}}}
+  for(int i=0;i<2;i++)if(float(i)<uTo.y-.5){vec4 p=uRo[i*2],x=uRo[i*2+1];vec3 q=(o-p.xyz)*100.;float s=dot(q,x.xyz);if(abs(s)>x.w)continue;q-=s*x.xyz;float l=length(q),a=fract(p.w)*100.,h=l-floor(p.w);if(h>=a||l<.01)continue;q/=l;vec2 f=flatp(h,a);o+=q*(f.x-h)*.01;n=mix(q*dot(q,n),n,f.y);}
+  if(uTo.z>.5){float co=uBx[2].x,si=uBx[2].y,a=uTo.w;vec3 v=(o-uBx[0].xyz)*100.,q=vec3(v.x*co-v.z*si,v.y,v.x*si+v.z*co),d=abs(q)-uBx[1].xyz,m=max(d,0.),e;float l=length(m),h=l;if(l>1e-4)e=m/l*sign(q);else{e=d.x>d.y&&d.x>d.z?vec3(1.,0.,0.):d.y>d.z?vec3(0.,1.,0.):vec3(0.,0.,1.);h=dot(e,d);e*=sign(q);}h-=uBx[0].w;
+    if(h<a){e=vec3(e.x*co+e.z*si,e.y,e.z*co-e.x*si);vec2 f=flatp(h,a);o+=e*(16.-16.*exp((h-f.x)/16.))*.01;n=mix(e*dot(e,n),n,f.y);}}
+}
+`;
 export const HEAD = `
 uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
 uniform float uHou;${HOU}bool arm(float g){return g>8.5&&g<29.5||g>34.5&&g<55.5;}
@@ -65,7 +77,7 @@ vec3 press(vec3 o,float th,float sd){ // soft tissue gives way to the saddle: wh
   return vec3(X*.01,uSat.y+(u+(1.5+12.5/(1.+(14.-u)/12.5)-u)*c)*.01,o.z);}
 float thighs(out float sd){vec4 w=bw/255.;float th=0.;sd=0.;for(int i=0;i<4;i++){float g=bi[i];if(g>29.5&&g<34.5||g>67.5){th+=w[i];sd-=w[i];}else if(g>55.5){th+=w[i];sd+=w[i];}}return th;} // share of the leg bones, and whether left or right
 void lie(inout vec3 p,inout vec3 n,vec3 q,float th){float s=(1.-smoothstep(26.,44.,abs(q.x)))*(1.-smoothstep(752.,800.,q.y))*smoothstep(100.,128.,q.z)*(1.-smoothstep(.3,.65,th))*uSat.w;if(s<=0.||q.y<600.)return;float c=cos(s),e=sin(s);vec2 a=p.yz-vec2(7.82,1.22);p.yz=vec2(7.82,1.22)+vec2(a.x*c+a.y*e,a.y*c-a.x*e);n.yz=vec2(n.y*c+n.z*e,n.z*c-n.y*e);} // the outer genitals of a seated body lie forwards
-vec3 seated(vec3 o,vec3 q,float th,float sd){return press(o,th*(1.-(1.-smoothstep(8.,26.,abs(q.x)))*smoothstep(640.,690.,q.y)),abs(sd)<.02?(q.x<0.?-1.:1.):sign(sd));}
+${YIELD}vec3 seated(vec3 o,vec3 q,float th,float sd){return press(o,th*(1.-(1.-smoothstep(8.,26.,abs(q.x)))*smoothstep(640.,690.,q.y)),abs(sd)<.02?(q.x<0.?-1.:1.):sign(sd));}
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uLev,uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
 
 #ifdef RAUHA
@@ -114,7 +126,7 @@ void body(out vec3 P,out vec3 N){
     if(w.z>0.){a+=w.z*texelFetch(tB,ivec2(g.z,0),0);b+=w.z*texelFetch(tB,ivec2(g.z+1,0),0);c+=w.z*texelFetch(tB,ivec2(g.z+2,0),0);}
     if(w.w>0.){a+=w.w*texelFetch(tB,ivec2(g.w,0),0);b+=w.w*texelFetch(tB,ivec2(g.w+1,0),0);c+=w.w*texelFetch(tB,ivec2(g.w+2,0),0);}
     vec4 h=vec4(p,1.);P=vec3(dot(a,h),dot(b,h),dot(c,h));N=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)P=seated(P,q,th,sd);P+=PT(0).xyz;vRest=q;vW=P;float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,0.);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;
+  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)P=seated(P,q,th,sd);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&PT(5).x!=3.)yield_(P,N);}P+=PT(0).xyz;vRest=q;vW=P;float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,0.);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;
   vFib=t6.x>8.5&&t6.x<9.5?zup(sg(fb.xyz)):vec3(0.);
   #ifdef KIND
   #if KIND==4||KIND==3
@@ -192,7 +204,7 @@ void body(out vec3 P,out vec3 N){
   deform(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t5,t6,mk);p*=.01; /* the inside of a hollow artery moves with its outside */
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);float th=0.,sd=0.;if(uSat.w>0.&&uRest<.5){th=thighs(sd);lie(p,n,q,th);}
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)o=seated(o,q,th,sd);P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);if(sk)vAF.w=limb();
+  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)o=seated(o,q,th,sd);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&t5.x!=3.)yield_(o,m);}P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);if(sk)vAF.w=limb();
   #ifdef KIND
   #if KIND==4||KIND==3
   vFib=n;
@@ -645,7 +657,7 @@ export class Core {
     g.index = new T.GLBufferAttribute(this.b.ix, c.UNSIGNED_INT, 1, 4, I); g.boundingSphere = new T.Sphere(new T.Vector3(0,8,0), 50);
     this.pd = new Float32Array(P.length*COLS*4); this.tp = new T.DataTexture(this.pd, COLS, P.length, T.RGBAFormat, T.FloatType); this.tp.needsUpdate = true; U.tP.value = this.tp;
     this.bd = new Float32Array(groups*12); for (let g = 0; g < groups; g++) for (let r = 0; r < 3; r++) this.bd[g*12 + r*5] = 1;
-    this.tb = new T.DataTexture(this.bd, groups*3, 1, T.RGBAFormat, T.FloatType); this.tb.needsUpdate = true; U.tB.value = this.tb;
+    this.tb = new T.DataTexture(this.bd, groups*3, 1, T.RGBAFormat, T.FloatType); this.tb.needsUpdate = true; U.tB.value = this.tb; this.cd = new Float32Array(groups*4); this.tc = new T.DataTexture(this.cd, groups, 1, T.RGBAFormat, T.FloatType); this.tc.needsUpdate = true; U.tC.value = this.tc; U.uTo.value.set(-99, 0, 0, 0);
     this.gd = new Uint8Array(512*4); this.tg = new T.DataTexture(this.gd, 512, 1); this.tg.minFilter = this.tg.magFilter = T.LinearFilter; this.tg.needsUpdate = true; U.tG.value = this.tg; [U.tN.value, U.tD.value] = noiseTable();
     this.posed = false; this.triangles = 0; this.lodPx = 70; this.buried = new Set(); this.whole = false; // buried: parts wrapped inside others from every direction, skipped while the body is whole
   }
@@ -716,6 +728,11 @@ export class Core {
   }
   aged(p, a) { // change of the normals with age for skin part p, four signed bytes per vertex
     const h = Math.ceil(p.v/512), d = new Uint8Array(512*h*4); d.set(a.subarray(0, p.v*4)); const t = new T.DataTexture(d, 512, h); t.needsUpdate = true; U.tA.value = t; U.uAn.value.set(p.v0, a.length === p.v*4 ? 1 : 0);
+  }
+  contacts(k) { // what the body rests on (painauma.js), or null
+    const o = U.uTo.value; if (!k) {o.set(-99, 0, 0, 0); return;} const L = k.lv, d = this.cd, S = .01; if (k.top > -1e8) {for (let i = 0; i < d.length; i += 4) {const a = L[i+1]; d[i] = L[i]; d[i+1] = a; d[i+2] = L[i+2]*a; d[i+3] = -L[i+3]*a;} this.tc.needsUpdate = true;}
+    k.rods.slice(0, 2).forEach((r, i) => {U.uRo.value[i*2].set(r.p[0]*S, r.p[2]*S, -r.p[1]*S, Math.round(r.r) + r.a*S); U.uRo.value[i*2+1].set(r.ax[0], r.ax[2], -r.ax[1], r.l);});
+    const b = k.box; if (b) {U.uBx.value[0].set(b.c[0]*S, b.c[2]*S, -b.c[1]*S, b.r); U.uBx.value[1].set(b.s[0], b.s[2], b.s[1], 0); U.uBx.value[2].set(Math.cos(b.yaw), Math.sin(b.yaw), 0, 0);} o.set(k.top > -1e8 ? k.top*S : -99, Math.min(2, k.rods.length), b ? 1 : 0, b ? b.a : 0);
   }
   bones(G) { // z-up millimetres -> y-up decimetres
     const d = this.bd; for (let g = 0, o = 0; g < G.length; g++, o += 12) {const m = G[g];

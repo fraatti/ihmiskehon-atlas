@@ -7,6 +7,7 @@ import {plot} from './kuvaaja.js';
 import {SYN, PLACES} from './haku.js';
 import {cycling} from './pyora.js';
 import {lepotila} from './lepotila.js';
+import {Contact, things, FLOOR} from './painauma.js';
 
 const D = Math.PI/180, NF = [], fi = (v, d = 0) => (NF[d] ||= new Intl.NumberFormat('fi', {maximumFractionDigits:d, minimumFractionDigits:0})).format(v), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => {const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t);};
 const zup = v => [v[0], v[2], -v[1]]; // atlas millimetres -> viewer axes
@@ -51,9 +52,13 @@ export async function start(A) {
   let posed = false, manual = {}, mob = {z:0, loose:0}, fingers = null, side = 'B', heat = false, clip = null, t = 0, speed = 1, load = 0, at = 'hand', dirtyPose = false, solveAt = 0, demo = null, cond = null, sev = 1;
   let cyc = null; // the bike is made when it is first needed
   const bar = gym(), sea = scenery();
-  function show(G) {core.bones(G); posed = true; bar.place(G); if (clip?.pyora) cyc.place(G, t*clip.fps0); else cyc?.off(); sea.place(); if (clip?.virhe) F.pins = clip.virhe.pins.map(m => ({at:new T.Vector3(...zup(M.pt(G[body.ix[m.g]], m.p))).multiplyScalar(.01), r:m.r, n:m.n, bare:false})); A.layout?.(); shade(G);}
+  function show(G) {core.bones(G); posed = true; bar.place(G); if (clip?.pyora) cyc.place(G, t*clip.fps0); else cyc?.off(); sea.place(); touch(G); if (clip?.virhe) F.pins = clip.virhe.pins.map(m => ({at:new T.Vector3(...zup(M.pt(G[body.ix[m.g]], m.p))).multiplyScalar(.01), r:m.r, n:m.n, bare:false})); A.layout?.(); shade(G);}
+  let con = null; function touch(G) { // soft tissue gives way to what the body rests on
+    if (A.nainen) return; if (!con) {con = true; fetch('data/painauma.json').then(r => {if (!r.ok) throw Error(r.status); return r.json();}).then(d => {con = new Contact(body.g.map(g => g.n), d); if (posed) {touch(body.fk(body.q)); A.wake(1);}}).catch(() => setTimeout(() => {con = null;}, 5000)); return;}
+    if (con !== true) core.contacts(con.set(G, things(clip, t*(clip?.fps0 || 0)), clip?.pyora ? cyc.rods() : bar.rods()));
+  }
   function shade(G) {const g = A.ground, P0 = G ? M.pt(G[0], [0,-60,900]) : [0,-60,900]; g.m.value.set(P0[0]*.01, -P0[1]*.01); [['footL', [88,-95,20]], ['footR', [-88,-95,20]], ['handL', [257,-157,748]], ['handR', [-257,-157,748]]].forEach(([n, p], i) => {const q = G ? M.pt(G[body.ix[n]], p) : p; g.c.value[i].set(q[0]*.01, -q[1]*.01, clamp(1 - (q[2]-20)/160, 0, 1));});}
-  function rest() {posed = dirtyPose = false; shade(); Object.assign(body.q, body.rest); body.root = M.id(); core.bones(body.g.map(() => M.id())); core.posed = false; relax(); bar.hide(); cyc?.off(); sea.hide(); for (const p of P) if (shown[p.k][0] || shown[p.k][1]) {shown[p.k] = [0, 0]; core.set1(p, 5, 1, -1); core.set1(p, 5, 2, 0);} heat = false; F.noFloor = false; A.wake(1);}
+  function rest() {posed = dirtyPose = false; shade(); Object.assign(body.q, body.rest); body.root = M.id(); core.bones(body.g.map(() => M.id())); core.posed = false; core.contacts(null); relax(); bar.hide(); cyc?.off(); sea.hide(); for (const p of P) if (shown[p.k][0] || shown[p.k][1]) {shown[p.k] = [0, 0]; core.set1(p, 5, 1, -1); core.set1(p, 5, 2, 0);} heat = false; F.noFloor = false; A.wake(1);}
   function posePlain() {
     body.mob = mob; Object.assign(body.q, body.rest); for (const k in manual) body.set(k, manual[k]); body.settle(body.q); body.load = load; body.at = at; grab(body.q); if (fingers) body.q.ote = fingers; body.stand = true; body.balance = true; body.plant(); show(body.fk(body.q)); if (refit) {refit = false; A.frame([reach()], null, 1);} A.wake(1);
     const near = null; asked = {q:{...body.q}, root:body.root, load, at, stand:true, on:body.on, near}; redo = 6; ask(asked);
@@ -109,7 +114,7 @@ export async function start(A) {
     const props = on => {const c = clip, o = on && c.pallo?.q ? c.pallo : null, lb = on && c.laatikko, as = on && c.askelmat; pb.visible = bx.visible = false; st.visible = !!as; if (!on) return; let x = t*c.fps0; if (c.loop) x = ((x%c.f) + c.f)%c.f; x = clamp(x, 0, c.f-1);
       if (o) {const i = Math.floor(x), j = c.loop ? (i+1)%c.f : Math.min(c.f-1, i+1); pb.visible = o.q[i*3+2] > -9000 && o.q[j*3+2] > -9000; if (pb.visible) {pb.position.set(...zup(along(o.q, 3, x, c.f, c.loop))).multiplyScalar(.01); pb.scale.setScalar(o.r*.01); ps.material.color.set(o.laji === 'kori' ? '#c96a2b' : '#e9e6dc'); for (const s of seams) s.visible = o.laji === 'kori'; pb.rotation.x = -x*.25;}}
       if (lb) {const p = along(lb.q, 4, x, c.f, false), s = lb.s; bx.visible = true; bx.position.set(...zup(p)).multiplyScalar(.01); bx.rotation.y = p[3]*.001; bx.scale.set(s[0]*.01, s[2]*.01, s[1]*.01);}
-      if (as && stFor !== as) {stFor = as; for (const m of st.children) m.geometry.dispose(); st.clear(); for (const [y0, y1, z] of as.a) {const m = new T.Mesh(new T.BoxGeometry((as.x[1] - as.x[0])*.01, z*.01, (y0 - y1)*.01), stone); m.position.set((as.x[0] + as.x[1])*.005, z*.005, -(y0 + y1)*.005); m.castShadow = m.receiveShadow = true; st.add(m);}}};
+      if (as && stFor !== as) {stFor = as; for (const m of st.children) m.geometry.dispose(); st.clear(); for (const [y0, y1, z] of as.a) {const m = new T.Mesh(new T.BoxGeometry((as.x[1] - as.x[0])*.01, z*.01, (y0 - y1)*.01), stone); m.position.set((as.x[0] + as.x[1])*.005, z*.005 + FLOOR*.01, -(y0 + y1)*.005); m.castShadow = m.receiveShadow = true; st.add(m);}}};
     return {hide() {w.visible = b.visible = false; props(false);}, place() {
       const c = clip, on = !!posed && !!c, z = c?.pinta, o = c?.pallo; w.visible = on && z != null; if (w.visible) {w.position.set(0, z*.01, 0); wave.value = c.matka*.01/2; time.value = t*c.fps0/c.f*2;} // two waves pass in a cycle, so the seam does not show
       props(on); b.visible = on && !!o?.p; if (b.visible) {const k = Math.max(0, t*c.fps0 - o.f), q = o.p.map((x, i) => x + o.v[i]*k); b.visible = k < 7; b.position.set(...zup(q)).multiplyScalar(.01); b.rotation.x = k*.3;}
@@ -127,7 +132,9 @@ export async function start(A) {
     const level = G => {const l = grip(G, 'L').p, r = grip(G, 'R').p, m = l.clone().add(r).multiplyScalar(.5), c = w(G, body.ix.chest, [0, -110, 1250]), wide = l.distanceTo(r); return Math.abs(l.y - r.y) < .8 && Math.abs(l.z - r.z) < .8 && wide > 2 && wide < 12 && (m.z > c.z + 1.6 || m.y > c.y + 5);}; // one long bar has to pass clear of the trunk, otherwise the weight is in two dumbbells
     const put = (o, p, ax) => {o.position.copy(p); o.quaternion.setFromUnitVectors(up, ax);};
     const eye = new T.Vector3(), axis = new T.Vector3();
-    return {g, hide() {g.visible = false;}, clear() { // seen along the bar the discs would hide the trunk: they turn to glass
+    return {g, hide() {g.visible = false;}, rods() { // bars and handles as they are drawn, mm, z up
+      if (!g.visible) return []; const back = at === 'back', v = new T.Vector3(); return (long.visible ? [long] : db.filter(d => d.visible)).map(o => {v.copy(up).applyQuaternion(o.quaternion); const p = o.position; return {p:[p.x*100, -p.z*100, p.y*100], ax:[v.x, -v.z, v.y], r:BAR.r, l:o === long ? BAR.collar : 85, a:back ? 6 : 4};});
+    }, clear() { // seen along the bar the discs would hide the trunk: they turn to glass
       if (!g.visible || !long.visible) return; const c = Math.abs(eye.copy(cam.position).sub(long.position).normalize().dot(axis.copy(up).applyQuaternion(long.quaternion))), o = 1 - .74*smooth(.90, .97, c); if (Math.abs(o - disc.opacity) < .004) return; if (disc.transparent !== o < 1) {disc.transparent = o < 1; disc.needsUpdate = true;} disc.opacity = o; disc.depthWrite = o === 1;
     }, place(G) {
       g.visible = load > 0 && !!posed; if (!g.visible) return; const back = at === 'back', two = back || at === 'hand' && (clip?.id === 'maastaveto' || !clip && load >= 20 && level(G)); long.visible = two; if (two) rack(load); else for (const d of db) for (const h of d.children.slice(1)) h.scale.setScalar(clamp(Math.cbrt(load/(at === 'hand' ? 2 : 1)/13), .6, 1.5)); /* iron heads of 13 kg are drawn at size 1 */ const L = back ? null : grip(G, 'L'), R = back ? null : grip(G, 'R');

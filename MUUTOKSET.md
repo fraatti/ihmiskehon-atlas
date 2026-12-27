@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.18.0, 27.12.2026
+
+**Uutta**
+- Iho ja pehmytkudos painuvat lattiaa, askelmia, laatikkoa, palloa, tankoja ja satulaa vasten. Luut pysyvät paikoillaan.
+
+**Korjattu**
+- Pyöräillessä mikään osa ei mene enää satulan sisään.
+- Punnerruksen, istumaannousun, askelkyykkyjen ja kärrynpyörän kosketus lattiaan on tarkempi.
+
 ## 0.17.0, 27.12.2026
 
 **Uutta**

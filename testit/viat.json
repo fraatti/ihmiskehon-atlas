@@ -270,11 +270,6 @@
  ],
  "lapi": [
   {
-   "laji": "luonnollinen",
-   "kohde": "\\|satula$",
-   "syy": "Istuessa pehmytkudos painuu satulaa vasten. Malli ei litisty, joten kudos menee satulan sisään."
-  },
-  {
    "laji": "vika",
    "kohde": "(lonkkavaltimo|lonkkalaskimo|Kives|kives|Nivusseudun|häpy|Häpy).*\\|(ilma|ilmaosa)$",
    "syy": "Välilihan ja kivesten suonet ja hermot jäävät ilmaan, kun iho ja sukuelimet ovat piilossa. Omistajan havainto pyöräilystä."
