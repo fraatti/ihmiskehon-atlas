@@ -277,7 +277,7 @@ body.sheet #korva,body:has(:is(#info,#note):not([hidden])) #korva{display:none}
 /* attachment areas, nerve and artery routes, named points of the bones */
 #info .kiinni .valitse{display:grid;gap:2px;margin:4px 0 8px}#info .kiinni .valitse>button,#info .kiinni .valitse .lisaa{text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;font-size:15px}#info .kiinni .valitse i{font:italic 15px/1.2 var(--book);color:var(--dim)}
 #info .kiinni .chips{margin:4px 0 8px}#info .kiinni summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
-#info .selite{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px}#info .selite i{width:14px;height:14px;border-radius:4px}#info .selite .al{background:#e0483a}#info .selite .kn{background:#3f86e8;margin-left:8px}
+#info .selite{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}#info .selite span{display:inline-flex;align-items:center;gap:6px}#info .selite i{width:14px;height:14px;border-radius:4px}#info .selite .al{background:#e0483a}#info .selite .kn{background:#3f86e8}#info .selite .ma{background:repeating-linear-gradient(135deg,#8d8a86 0 3px,#e6d9c2 3px 6px)}
 #info .reitti{line-height:2.1}#info .reitti button{min-height:36px;padding:2px 8px;border:1px solid var(--line);border-radius:10px;font-size:15px}
 #labels em{position:absolute;left:0;top:0;font:500 14px/18px var(--book);color:var(--ink);white-space:nowrap;text-shadow:0 0 4px #06191b,0 0 8px #06191b,0 1px 2px #06191b}
 #labels em.la{font-style:italic}#labels em.al{color:#ffb3a8}#labels em.kn{color:#a9cdff}#labels em.hot{color:#ffd9a8;font-weight:600}

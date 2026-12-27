@@ -29,6 +29,7 @@ for f in os.listdir(os.path.join(S,'data')): shutil.copy(os.path.join(S,'data',f
 t=os.path.join(S,'tietoa_lisays.json')
 if os.path.exists(t):
     p=os.path.join(D,'data/tietoa.json'); d=json.load(open(p,encoding='utf8')); L=json.load(open(t,encoding='utf8'))
+    for o in d['osiot']: o['t']=[a for a in o['t'] if a not in L.get('_pois',[])] # sentences that are no longer true
     for o in d['osiot']:
         x=L.get(o['id'])
         if not x: continue
