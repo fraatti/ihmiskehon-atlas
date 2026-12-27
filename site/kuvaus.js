@@ -24,6 +24,7 @@ function matter(p) { // [extra attenuation, wall thickness, how hollow, how roun
   const e = p.en || '', n = p.n, s = p.s; let mu = 0, t = 0, hol = 0, R = 1, k = 'kudos', bone = 0, dark = 0;
   if (p.kind === 4 || p.ham === undefined && SKIP.test(e) && s !== 'skin') return null;
   if (s === 'skin') return e === 'skin' ? [[BG, 0, 0, 1], [SEQ.t1('rasva'), SEQ.fs('rasva'), 0, 1]] : null;
+  if (s === 'fat') return [[MU.rasva - BG, 0, 0, 1], [0, 0, 0, 0]]; // the skin is filled with a mean of fat and lean tissue and gives the signal of fat
   if (s === 'bone') {const L = Object.keys(LONG).find(q => e.includes(q) && !/condyle|head|patella/.test(e)); t = Math.min(L ? LONG[L][0] : /skull|frontal|parietal|occipital|temporal|mandible/.test(e) ? .16 : .07, p.wide*.03); hol = L ? LONG[L][1] : 0; R = L ? RAD[L] : /skull|frontal|parietal|occipital/.test(e) ? 2 : Math.min(1.2, Math.max(.2, p.wide*.6)); mu = MU.hohka; k = /vertebra$/.test(e) ? 'nikama' : 'ydin'; bone = 1;}
   else if (/^enamel/.test(e)) {mu = MU.kiille; dark = 1;} else if (/^dentine|^cementum/.test(e)) {mu = MU.hammas; dark = 1;} else if (/^dental pulp/.test(e)) k = 'limakalvo'; else if (/^periodontal/.test(e)) return null;
   else if (s === 'tooth') {mu = MU.hammas; t = .06; dark = 1;}

@@ -16,7 +16,7 @@ const PERI = 4*(X + Z), LES = .65, ACNE = 1.95;     // perimeter, lesion centre,
 const ways = () => {const b = atob(REITIT), u = Uint8Array.from(b, c => c.charCodeAt(0)), L = new Int16Array(u.buffer); L.at = 0; return L;};
 // every structure that can be picked, hidden or shown alone; the first five are the layers from the surface down. The number behind is how far it moves out when the block is pulled apart (mm).
 export const IDS = [['', 0], ['sarveiskerros', 0], ['orvaskesi', 0], ['nystykerros', 0], ['verinahka', 0], ['ihonalaiskudos', 0], ['karva', 1.1], ['karvatuppi', 1.1], ['karvasipuli', 1.1], ['talirauhanen', 1.1], ['karvankohottajalihas', 1.1], ['hikirauhanen', 1.7], ['hikitiehyt', 1.7], ['hikihuokonen', 1.7],
-  ['valtimo', .55], ['laskimo', .55], ['pintapunos', .55], ['hiussuonet', .55], ['hermo', 1.7], ['meissner', 1.7], ['pacini', 1.7], ['hermopaate', 1.7], ['karvanysty', 1.1], ['matriksi', 1.1], ['melanosyytit', 1.1], ['pullistuma', 1.1]], ID = Object.fromEntries(IDS.map(([n], i) => [n, i])), LAY = [0, .05, .3, .72, 1.88]; // LAY: depth of the top of each layer in the picture
+  ['valtimo', .55], ['laskimo', .55], ['pintapunos', .55], ['hiussuonet', .55], ['hermo', 1.7], ['meissner', 1.7], ['pacini', 1.7], ['hermopaate', 1.7], ['karvanysty', 1.1], ['matriksi', 1.1], ['melanosyytit', 1.1], ['pullistuma', 1.1], ['arpi', 1.1]], ID = Object.fromEntries(IDS.map(([n], i) => [n, i])), LAY = [0, .05, .3, .72, 1.88]; // LAY: depth of the top of each layer in the picture
 
 const INSIDE = {karvanysty:'karvasipuli', matriksi:'karvasipuli', melanosyytit:'karvasipuli', pullistuma:'karvatuppi'}; // painted on the cut of a larger one: hidden with it
 
@@ -91,7 +91,7 @@ function bake(T, N) {
 
 /* ---------- GLSL shared by every material ---------- */
 const COMMON = `
-uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB; uniform float uSt[${IDS.length}],uLv[${IDS.length}],uSel,uEx,uExt; uniform vec4 uFol;
+uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB; uniform float uSt[${IDS.length}],uLv[${IDS.length}],uSel,uEx,uExt,uPig,uBurn,uGone,uDet; uniform vec4 uFol;
 varying vec3 vP,vN; varying float vId;
 float hump(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
 float lesR(vec2 p){vec2 d=p-vec2(${LES},${Z}); return length(d*vec2(1.,1.15))+.22*sin(p.x*3.1+p.y*2.)*.5+.1*sin(p.y*7.+p.x*4.);}
@@ -169,7 +169,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   const [tA, tB] = bake(T, small ? 256 : 512); trash.push(tA, tB);
   const P = {age:0, hair:1, orvaskesi:1, hilse:0, tulehdus:0, tukos:0, kasvain:0, syvyys:.3, rakkula:0, paukama:0, rajahdys:0};
   const NAME = {age:'uAge', hair:'uHair', orvaskesi:'uEpi', hilse:'uFlake', tulehdus:'uInf', tukos:'uAcne', kasvain:'uTum', syvyys:'uDeep', rakkula:'uBlis', paukama:'uWheal', rajahdys:'uEx'};
-  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}, uSt:{value:IDS.map(() => 1)}, uLv:{value:IDS.map(i => i[1])}, uSel:{value:0}, uExt:{value:1}, uFol:{value:new T.Vector4(3, 1, 1, 0)}}, goal = {...P}, colGoal = uni.uCol.value.clone();
+  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}, uSt:{value:IDS.map(() => 1)}, uLv:{value:IDS.map(i => i[1])}, uSel:{value:0}, uExt:{value:1}, uPig:{value:1}, uBurn:{value:0}, uGone:{value:0}, uDet:{value:0}, uFol:{value:new T.Vector4(3, 1, 1, 0)}}, goal = {...P}, colGoal = uni.uCol.value.clone();
   for (const k in P) uni[NAME[k]] = {value:P[k]};
 
   /* ---- layout ---- */
@@ -301,7 +301,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
     mid:'aC', attr:'attribute vec3 aC,aT;attribute vec4 aI;', vary:'varying vec4 vI;varying vec3 vT;',
     shape:`float k=aI.x,s=1.; vec3 c=aC; float cut=1.-smoothstep(0.,.08,blis(c.xz))*smoothstep(1.64,1.72,c.y);
       if(k<1.5)s=1.+uInf*.6; else if(k>5.5&&k<6.5){s=1.+uInf*.75; c.y=mix(c.y,min(c.y,1.38+(c.y-1.38)*.25),uAge*.85);} else if(k>2.5&&k<3.5)s=1.-.3*uAge; else if(k>6.5)s=1.-.45*uAge; else if(k>3.5&&k<4.5)s=1.-.18*uAge;
-      if(k>1.5&&k<5.5)s*=cut; if(k<1.5)s*=1.-.93*(1.-uExt)*smoothstep(-.15,-.35,c.y)*step(c.x,-.65)*step(1.3,c.z)*step(-2.,c.x); p=c+(p-c)*s; p.x+=push(c); p.y+=lift(c); vI=aI; vT=aT;`,
+      if(k>1.5&&k<5.5)s*=cut; if(k>2.5&&k<3.5&&c.z>1.3&&c.x<-1.3){float w=uDet*smoothstep(1.05,.45,c.y); c.xy+=w*vec2(-.2,.17); p.xy+=w*vec2(-.2,.17); s*=1.-.45*w;} if(k<1.5)s*=1.-.93*(1.-uExt)*smoothstep(-.15,-.35,c.y)*step(c.x,-.65)*step(1.3,c.z)*step(-2.,c.x); p=c+(p-c)*s; p.x+=push(c); p.y+=lift(c); vI=aI; vT=aT;`,
     fh:`float th(vec2 u,float k){
       if(k<.5)return .6*texture(uA,vec2(u.x*1.6,u.y)).r+.05*sin(u.x*170.+5.*texture(uA,u).r);
       if(k<1.5||(k>5.5&&k<6.5))return .7*texture(uA,vec2(u.x*1.2,u.y)).r;
@@ -369,7 +369,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
       if(aU.w>.5&&aU.w<1.5){float g=(aU.y-.62)/.4; s*=1.+uAcne*2.5*exp(-g*g)+uAcne*.25*exp(-aU.y*aU.y*9.);}
       p=c+q*s; if(aU.w<1.5)p.y=min(p.y,2.); p.y+=lift(p); vU=vec4(aU.x,aU.y,aU.z*s,aU.w); vL=vec3(aU.x*aU.z*s,aB.w,s);`,
     fh:`float ch(vec2 p,float s){return .5*smoothstep(0.,.3,texture(uA,p*s).g)+.25*texture(uA,p*s*2.).r;}`,
-    paint:`float k=vU.w,x=abs(vL.x),l=vU.y,R0=vU.z; bool dy=k>.1&&k<.4; float bs=dy?uFol.y:1.,on=dy?uFol.z:1.,st=dy?uFol.w:0.; vec2 uv=vec2(vL.x,l); float n=texture(uA,uv*1.3).r,cw=smoothstep(.0,.25,texture(uA,uv*1.7).g),nu=1.-smoothstep(.12,.3,texture(uB,uv*1.7).r);
+    paint:`float k=vU.w,x=abs(vL.x),l=vU.y,R0=vU.z; bool dy=k>.1&&k<.4; float bs=dy?uFol.y:1.,on=dy?uFol.z:1.,st=dy?uFol.w:0.,pg=dy?smoothstep(1.02-uPig,1.12-uPig,texture(uA,vec2(vL.x,l)*2.6).g*1.25+.1)*step(.02,uPig):1.; vec2 uv=vec2(vL.x,l); float n=texture(uA,uv*1.3).r,cw=smoothstep(.0,.25,texture(uA,uv*1.7).g),nu=1.-smoothstep(.12,.3,texture(uB,uv*1.7).r);
       vec3 tx=abs(nrm.z)>.5?vec3(1.,0.,0.):vec3(0.,0.,-1.); rough=.42; wet=.75;
       if(vU.x>1.5){col=mix(${C('#c67f70')},${C('#eebfa8')},n); if(k>1.5)col=mix(${C('#c9a98e')},${C('#efe0c6')},n); ao=.55;}
       else if(k>1.5){ // Pacinian section
@@ -391,11 +391,11 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
         col=mix(col,mix(col,${C('#c02c1e')},.6),aw*(1.-lu)*smoothstep(1.7,.9,l));
         // bulb: matrix cells, pigment over the dermal papilla
         float bl=${'(vL.y>.5?1.:0.)'}; vec2 b=vec2(vL.x,(l-uBulb(k)))/vL.z/bs; float dp=length(b*vec2(1.,.62)-vec2(0.,.035)); float in1=bl*smoothstep(.3,.18,length(b*vec2(1.,.8)));
-        col=mix(col,mix(${C('#7b3a4c')},${C('#d98e8c')},cw)*(1.-.45*nu),on*in1*smoothstep(R0-.005,R0-.03,x));
-        col=mix(col,mix(${C('#24100c')},${C('#7a4a30')},uAge),bl*smoothstep(.045,.0,abs(dp-.105))*smoothstep(.06,-.02,b.y)*.85*uHair*on);
+        col=mix(col,mix(${C('#7b3a4c')},${C('#d98e8c')},cw)*(1.-.45*nu),on*in1*smoothstep(R0-.005,R0-.03,x)); if(dy)col=mix(col,mix(${C('#4a2c20')},${C('#b8a08a')},n),uBurn*.8);
+        col=mix(col,mix(${C('#24100c')},${C('#7a4a30')},uAge),bl*smoothstep(.045,.0,abs(dp-.105))*smoothstep(.06,-.02,b.y)*.85*uHair*on*pg);
         float ar=bl*smoothstep(.045,.0,abs(dp-.105))*smoothstep(.06,-.02,b.y),pa=bl*smoothstep(.085,.075,dp),bg=smoothstep(.2,.13,abs(l-1.5))*smoothstep(.5,.66,-vL.x/R0)*(1.-aw); col=mix(col,mix(${C('#c8453b')},${C('#f3a08c')},n),pa);
         col=mix(col,mix(${C('#6d4a86')},${C('#c9a6d6')},cw),bg*(.3+.65*st)); glow+=col*bg*st*.35; // bulge: tinted, stronger when its stem cells are at work
-        if(pa>.5)sid=${ID.karvanysty}.; else if(on>.4&&ar>.35)sid=${ID.melanosyytit}.; else if(on>.4&&in1>.5)sid=${ID.matriksi}.; else if(bg>.5)sid=${ID.pullistuma}.;
+        if(pa>.5)sid=${ID.karvanysty}.; else if(on>.4&&ar>.35&&pg>.3)sid=${ID.melanosyytit}.; else if(on>.4&&in1>.5)sid=${ID.matriksi}.; else if(bg>.5)sid=${ID.pullistuma}.;
         if(abs(uSel-${ID.karvasipuli}.)<.5&&sid>${ID.karvanysty}.-.5&&sid<${ID.melanosyytit}.+.5||abs(uSel-${ID.karvatuppi}.)<.5&&sid>${ID.pullistuma}.-.5)sid=uSt[int(sid+.5)]>.5?uSel:sid;
         float e=.008,h=ch(uv,1.7); nrm=bump(nrm,tx,vec3(0.,-1.,0.),h,ch(uv+vec2(e,0.),1.7),ch(uv+vec2(0.,e),1.7),.55*(1.-lu*mix(.5,.93,aw)));
         nrm=normalize(nrm+tx*sign(vL.x)*(-.7*smoothstep(.03,.0,abs(x-fun))*up*(1.-aw)+.55*smoothstep(R0-.03,R0,x)+.5*smoothstep(.018,.0,abs(x-R0*.6))*(1.-up)));
@@ -404,12 +404,12 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
 
   const [mHair, dHair] = skinMat(T, uni, {
     mid:'aH.x>.85?vec3(0.):aB.xyz', attr:'attribute vec3 aC,aH;attribute vec4 aB;', vary:'varying vec3 vH;',
-    shape:`vec3 c=aC,q=p-c; float mi=1.-uHair, gone=aH.x>.85?.35*uAge:smoothstep(aH.x*.75,aH.x*.75+.3,mi*(1.+.001)+.45*uAge*(1.-aH.x*.3)-.3), s=mix(1.,.3,mi)*(1.-.35*uAge);
+    shape:`vec3 c=aC,q=p-c; float mi=1.-uHair, hx=max(aH.x,0.),gone=aH.x>.85?.35*uAge:smoothstep(hx*.75,hx*.75+.3,mi*(1.+.001)+.45*uAge*(1.-aH.x*.3)-.3), s=mix(1.,.3,mi)*(1.-.35*uAge);
       if(aB.w>1.5)c=aB.xyz+(c-aB.xyz)*mix(1.,.1,clamp(max(gone,mi*.85),0.,1.)); else if(aB.w>.5)c=aB.xyz+(c-aB.xyz)*(1.-.62*mi);
       if(aH.x>.85)s=1.; p=c+q*s*(1.-.6*gone); p.y+=aB.w>1.5||aH.z<.01?baseH(aB.xz)+(aH.z<.01?blis(aB.xz):.095):lift(c); vH=aH;`,
     paint:`float n=texture(uA,vec2(vH.y*9.,vP.y*.3+vH.x)).r; float g=smoothstep(.1,.75,uAge*1.15-fract(vH.x*7.3)*.4);
       col=mix(mix(${C('#1d0f09')},${C('#5b3620')},n),mix(${C('#a9a6a1')},${C('#ece9e2')},n),g); col=mix(col,mix(${C('#8a6242')},${C('#cfae8a')},n),smoothstep(.45,1.,1.-uHair)*.75); if(vH.x>.85)col=mix(${C('#b98a63')},${C('#e8dfd0')},g);
-      if(vH.z>.1)col=vH.z>2.5?mix(${C('#c79a86')},${C('#ecd0bd')},n):mix(col,mix(${C('#e6d2b4')},${C('#fff8ea')},n),smoothstep(.1,.8,vH.z));
+      if(vH.x<0.)col=vH.x>-1.001?mix(col,mix(${C('#c9c6c0')},${C('#f7f5ef')},n),-vH.x):mix(col,mix(${C('#b98a63')},${C('#ecd6b8')},n),-vH.x-1.); if(vH.z>.1)col=vH.z>2.5?mix(${C('#c79a86')},${C('#ecd0bd')},n):mix(col,mix(${C('#e6d2b4')},${C('#fff8ea')},n),smoothstep(.1,.8,vH.z));
       float s=texture(uA,vec2(vP.y*2.5+vP.x,vH.x+atan(nrm.z,nrm.x)*.3)).r; nrm=normalize(nrm+vec3(0.,(s-.5)*.7,0.)); rough=.34; wet=.55;`});
 
   /* ---- fat lobules, sebaceous acini and tumour nodules: one instanced soft globule ---- */
@@ -438,7 +438,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
     mid:'instanceMatrix[3].xyz', attr:'attribute vec4 aS;', vary:'varying vec4 vG;varying vec3 vO;',
     shape:`vO=p; float s=1.; vec3 o=instanceMatrix[3].xyz,k=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
       float l=.09*sin(p.x*3.1+aS.z*40.)*sin(p.y*2.7+aS.z*17.)+.06*sin(p.z*4.+aS.z*9.+p.y*2.); p*=1.+l;
-      if(aS.x<.5)s=1.-.13*uAge; else if(aS.x<1.5){s=1.+(aS.y>.5?.22*uAcne:0.)+.08*uAge; if(aS.y>.5)o.x-=.2*uAcne;}
+      if(aS.x<.5)s=1.-.13*uAge; else if(aS.x<1.5){s=1.+(aS.y>.5?.22*uAcne:0.)+.08*uAge; if(aS.y>.5)o.x-=.2*uAcne; if(o.x<-1.&&o.z>1.)s*=1.-uGone; if(s<.01)o.y=-60.;}
       else {float d=.12+uDeep*.95; s=uTum*smoothstep(d+.06,d-.1,aS.y)*(.85+.4*uTum); }
       p=o+p*k*s; n=normalize(n/k); float m=aS.x<.5?.1:.07,L=aS.x<.5?.045:aS.x<1.5?.13:.035;
       float g=soft(p.x,${X}.+L,m); n.x/=max(g,.06); g=soft(p.z,${Z}+L,m); n.z/=max(g,.06); if(aS.x<.5){float h=p.y; g=soft(h,${-BOT}.,.08); if(p.y<0.){p.y=h; n.y/=max(g,.06);}} n=normalize(n);
@@ -579,27 +579,29 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   const tiny = (f, k, bs, at) => {const ax = t => folAxis(f)(t*k), pts = []; let L = 0, was = ax(0); for (let i = 1; i <= 60; i++) {const p = ax(i/60); L += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; pts.push([L, p]);} const c = d => (pts.find(p => p[0] >= d) || pts[59])[1], [a, y] = c(L - .18*bs), [e, g] = c(1.5), q = bs*f.r;
     return [['karvanysty', a, y - .056*q, .07*q], ['melanosyytit', a - .01, y + .115*q, .04*q], ['matriksi', a - .135*q, y - .02*q, .045*q], ['pullistuma', e - .105*f.r, g, .05*f.r]].map(([id, a, y, r]) => ({id:ID[id], c:wall(a, y, .05), r, f:at}));}; // middle of the painted structures
   const spots = FOL.flatMap((f, i) => tiny(f, 1, 1, i)); let S0 = null, dynSolid = [], dynSpots = [];
-  function strand(q0, q1, {r = .04, club = 0, sleeve = 0, side = 0, fall = 0} = {}) { // hair from q0 to q1, mm along the follicle from the skin, minus is down
+  function strand(q0, q1, {r = .04, club = 0, sleeve = 0, side = 0, fall = 0, tone = 0} = {}) { // hair from q0 to q1, mm along the follicle from the skin, minus is down
     const O = wall(F0.a, TOP, .045), cv = q => {if (q <= 0) {const [a, y, w] = deep(-q); return wall(a + side*sstep(0, .4, -q), y, mix(.045, w + .012, sstep(0, .3, -q)));} const s = q/1.6, v = Math.min(s, .9), e = s - v; return [O[0] - .24*v - .62*v*v - 1.36*e, O[1] + 1.65*(v - .22*v*v) + e, O[2] + .1*v + .09*v*v + .26*e];};
     const n = small ? 34 : 56, m = small ? 7 : 10, drop = [-.35*fall, -1.5*fall*fall, .9*fall], thin = 1 - sstep(.55, 1, fall); let u = null; if (q1 - q0 < .02) return;
     for (let i = 0; i <= n; i++) {
       const E = Math.min(.3, (q1 - q0)/2), q = i < 12 ? q0 + E*i/12 : mix(q0 + E, q1, (i - 12)/(n - 12)), l = q - q0, t = l/(q1 - q0), c = V.add(cv(q), drop), d = V.nor(V.sub(cv(q + .01), cv(q))); if (!u) u = V.nor(V.cross(d, [0, 0, 1])); u = V.nor(V.add(u, d, -V.dot(u, d))); const v = V.cross(d, u);
       const cap = Math.sqrt(1 - (1 - clamp(l/(club ? .07 : .02), .06))**2), tip = 1 - (1 - clamp((q1 - q)/.7))**2.2, sl = sleeve*sstep(1.15, .95, l), rr = thin*cap*Math.max(r*.06, r*Math.max(tip, .06)*(1 + club*Math.exp(-(((l - .07)/.07)**2)) + .75*sl)), code = Math.max(club*sstep(.24, .12, l), 2*sl), out = q > 0;
-      hairs.push({c, r:rr, id:ID.karva, o:out ? O : null}); for (let j = 0; j <= m; j++) {const f = j/m*6.2832, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = hb.add({position:V.add(c, e, rr), normal:e, aC:c, aB:[...O, out ? 2 : 0], aH:[.02, t, r + code], aId:[ID.karva]}); if (i && j) hb.tri(k - m - 2, k - m - 1, k - 1, k - m - 1, k, k - 1);}
+      hairs.push({c, r:rr, id:ID.karva, o:out ? O : null}); for (let j = 0; j <= m; j++) {const f = j/m*6.2832, e = V.add(u.map(k => k*Math.cos(f)), v, Math.sin(f)), k = hb.add({position:V.add(c, e, rr), normal:e, aC:c, aB:[...O, out ? 2 : 0], aH:[tone ? -tone : .02, t, r + code], aId:[ID.karva]}); if (i && j) hb.tri(k - m - 2, k - m - 1, k - 1, k - m - 1, k, k - 1);}
     }
   }
   function grow(S) {
     S0 = S; hairs.length = hairsAll; const [s, h] = first, on = !!S; gm[2].geometry.setDrawRange(on ? s : 0, Infinity); gm[3].geometry.setDrawRange(on ? h : 0, Infinity); for (const o of dyn) o.visible = on;
-    dynSolid = []; const E = S?.ext ?? 1, k = mix(REST, 1, E), bs = .5 + .5*E*E, u = Math.min(119, Math.floor(k*120)), len = mix(way[u][0], way[u+1][0], k*120 - u); uni.uExt.value = E; Object.assign(uni.uFol.value, {x:len - .18*bs, y:bs, z:S?.act ?? 1, w:S?.stem ?? 0});
+    dynSolid = []; const Z = S?.size ?? 1, gone = S?.gone || 0, scar = S?.scar || 0, E = (S?.ext ?? 1)*clamp((Z - .05)/.95), k = mix(REST, 1, E)*(1 - .96*gone), bs = (.5 + .5*E*E)*(1 - .6*gone)*mix(.75, 1, Z), slim = mix(.62, 1, Z)*(1 - .6*gone), u = Math.min(119, Math.floor(k*120)), len = mix(way[u][0], way[u+1][0], k*120 - u); uni.uExt.value = E; uni.uPig.value = S?.pig ?? 1; uni.uBurn.value = S?.burn || 0; uni.uGone.value = gone; uni.uDet.value = Math.max(scar, sstep(.6, .25, Z)); open[0].z = Math.max(.004, .13*mix(.6, 1, Z)*(1 - gone)); Object.assign(uni.uFol.value, {x:len - .18*bs, y:bs, z:S?.act ?? 1, w:S?.stem ?? 0});
     if (on) {
-      const ax = t => ax0(t*k), rf = (t, L) => {const e = len - L; let r = .098 + .02*sstep(.5, 1, t*k) + .27*Math.exp(-((L/.2)**1.5)) + .03*Math.exp(-(((L - 1.5)/.13)**2)); r = mix(r, .2*bs, sstep(.62*bs, .3*bs, e)); return Math.max(.004, e < .2*bs ? .2*bs*Math.sqrt(Math.max(0, 1 - (1 - e/(.2*bs))**2)) : r);};
+      const ax = t => ax0(t*k), rf = (t, L) => {const e = len - L; let r = (.098 + .02*sstep(.5, 1, t*k) + .03*Math.exp(-(((L - 1.5)/.13)**2)))*mix(1, slim, sstep(.1, .7, L)) + .27*Math.exp(-((L/.2)**1.5)); r = mix(r, .2*bs, sstep(.62*bs, .3*bs, e)); return (1 - .97*sstep(.6, 1, gone))*Math.max(.004, e < .2*bs ? .2*bs*Math.sqrt(Math.max(0, 1 - (1 - e/(.2*bs))**2)) : r);};
       sb = buf(T, spec); section(ax, rf, 84, .25, wall(...ax(.42)), 1 - .75*bs/len, ID.karvatuppi, len - .48*bs); hb = buf(T, specH); const bottom = -len + .34*bs;
-      if (E < .97) {const n = 26, r = .035*Math.sqrt(1 - E); for (let i = 0; i <= n; i++) {const q = mix(len - .04, FULL - .05, i/n), p = deep(q), c = wall(p[0] + .02*Math.sin(q*9), p[1], .015), w = r*(i && i < n ? 1 + .25*Math.sin(q*23) : .3); dynSolid.push({c, r:w, id:ID.karvatuppi}); for (let j = 0; j <= 7; j++) {const f = j/7*6.2832, e = [Math.cos(f), 0, -Math.sin(f)], m = hb.add({position:V.add(c, e, w), normal:e, aC:c, aB:[...c, 0], aH:[.02, i/n, 3], aId:[ID.karvatuppi]}); if (i && j) hb.tri(m - 9, m - 1, m - 8, m - 8, m - 1, m);}}} // strand left behind, the way back down
-      const o = S.old, w = S.neu, both = o && w ? 1 : 0; if (o) strand(mix(bottom, Math.max(bottom, -1.36), sstep(0, .8, o.club)) + o.up, o.tip + (o.up || 0), {...o, side:-.03*both}); if (w) strand(bottom, w.grown != null ? bottom*(1 - w.grown) + .001 : w.tip, {side:.03*both});
+      if (E < .97) for (let h = 0; h < (scar > .02 ? 5 : 1); h++) {const n = 26, r = scar ? .028 + .032*scar : .035*Math.sqrt(1 - E), sc = scar ? ID.arpi : ID.karvatuppi, up = Math.max(scar ? .4 : .16, len - .04), wd = scar*[0, -.075, .075, -.03, .04][h], ph = h*1.9; for (let i = 0; i <= n; i++) {const q = mix(up, FULL - .05 - (h ? .25*(h % 3) : 0), i/n), p = deep(q), taper = Math.sin(Math.PI*clamp(i/n, .08, .92))**.5, c = wall(p[0] + wd*taper + .02*Math.sin(q*9 + ph), p[1], .015 + .02*(h % 2)), w = r*(i && i < n ? 1 + .25*Math.sin(q*23 + ph) : .3)*(scar ? sstep(-.05, .22, i/n)*sstep(1.05, .85, i/n) : 1); dynSolid.push({c, r:w, id:sc}); for (let j = 0; j <= 7; j++) {const f = j/7*6.2832, e = [Math.cos(f), 0, -Math.sin(f)], m = hb.add({position:V.add(c, e, w), normal:e, aC:c, aB:[...c, 0], aH:[.02, i/n, 3], aId:[sc]}); if (i && j) hb.tri(m - 9, m - 1, m - 8, m - 8, m - 1, m);}}} // strand left behind, the way back down
+      const o = S.old, w = S.neu, both = o && w ? 1 : 0; if (o) strand(mix(bottom, Math.max(bottom, -1.36), sstep(0, .8, o.club)) + o.up, o.tip + (o.up || 0), {...o, side:-.03*both}); if (w) strand(bottom, w.grown != null ? bottom*(1 - w.grown) + .001 : w.tip, {...w, side:.03*both});
       [sb, hb].forEach((b, i) => {dyn[i].geometry.dispose(); dyn[i].geometry = b.make();}); shade.length = 0; let L = 0, was = null; for (let i = 0; i <= 60; i++) {const p = ax(i/60); if (was) L += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; dynSolid.push({c:wall(...p), r:rf(i/60, L), id:L > len - .48*bs ? ID.karvasipuli : ID.karvatuppi});}
     }
-    dynSpots = on ? tiny(F0, k, bs, 0) : []; const at = (id, c) => {const p = parts.find(p => p.id === id); p.rest.fromArray(c); p.anchor.fromArray(V.add(c, off(ID[id], c)));}, list = on ? dynSpots : spots.slice(0, 4); for (const s of list) {at(IDS[s.id][0], s.c); const p = parts.find(p => p.id === IDS[s.id][0]); p.gone = on && (S.act < .4 && /matriksi|melano/.test(p.id)); p.hidden = p.gone || !shows(s.id);}
-    {const [a, y] = deep(len - .32*bs); at('karvasipuli', wall(a + .13*bs, y, .08)); const t = deep(Math.min(1.95, len - .3)); at('karvatuppi', wall(t[0], t[1], .08)); const p = parts.find(p => p.id === 'karva'), h = on ? [...hairs.slice(hairsAll)].reverse().find(h => h.o && h.c[1] > TOP + .1 && h.c[1] < TOP + .8) : null; if (!on) at('karva', p.at0); else if (h) at('karva', h.c); p.gone = on && !h; p.hidden = p.gone || !shows(ID.karva);}
+    dynSpots = on ? tiny(F0, k, bs, 0) : []; const at = (id, c) => {const p = parts.find(p => p.id === id); p.rest.fromArray(c); p.anchor.fromArray(V.add(c, off(ID[id], c)));}, list = on ? dynSpots : spots.slice(0, 4); for (const s of list) {at(IDS[s.id][0], s.c); const p = parts.find(p => p.id === IDS[s.id][0]); p.gone = on && (S.act < .4 && /matriksi|melano/.test(p.id) || p.id === 'melanosyytit' && (S.pig ?? 1) < .1 || gone > .3); p.hidden = p.gone || !shows(s.id);}
+    for (const id of ['karvatuppi', 'karvasipuli', 'talirauhanen']) {const p = parts.find(p => p.id === id); p.gone = gone > .3; p.hidden = p.gone || !shows(ID[id]);}
+    {const i = parts.findIndex(p => p.id === 'arpi'); if (scar > .3 && i < 0) {const p = L('arpi', 'Arpikudos', wall(...deep(1.35).slice(0, 2), .08)); p.rest = p.anchor.clone(); p.hidden = !shows(ID.arpi); parts.push(p);} else if (!(scar > .3) && i >= 0) parts.splice(i, 1);}
+    {const [a, y] = deep(Math.max(.1, len - .32*bs)); at('karvasipuli', wall(a + .13*bs, y, .08)); const t = deep(Math.max(.1, Math.min(1.95, len - .3))); at('karvatuppi', wall(t[0], t[1], .08)); const p = parts.find(p => p.id === 'karva'), h = on ? [...hairs.slice(hairsAll)].reverse().find(h => h.o && h.c[1] > TOP + .1 && h.c[1] < TOP + .8) : null; if (!on) at('karva', p.at0); else if (h) at('karva', h.c); p.gone = on && !h; p.hidden = p.gone || !shows(ID.karva);}
   }
   const hairsAll = hairs.length;
 
@@ -618,8 +620,8 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   function pick(o, d, tol = 0) {
     let best = null, thin = null; const layer = deep => {for (let i = 4; i >= 0; i--) if (deep >= LAY[i]) return i + 1; return 1;};
     const test = (c, r, id) => {if (!shows(id)) return; const v = V.sub(c, o), t = V.dot(v, d); if (t < 0) return; const m2 = V.dot(v, v) - t*t, w = r + tol*t; if (m2 > w*w) return; if (m2 < r*r) {const h = t - Math.sqrt(r*r - m2); if (!best || h < best.t) best = {t:h, id};} else {const m = Math.sqrt(m2) - r; if (!thin || m < thin.m) thin = {t:t - r, id, m};}};
-    if (S0) for (const s of dynSolid) test(V.add(s.c, off(s.id, s.c)), s.r, s.id); for (const s of solid) if (!(S0 && s.tag === fT[0])) if (s.id !== ID.hiussuonet || s.c[1] > 0 || !shows(ID.hikirauhanen)) test(V.add(s.c, off(s.id, s.c)), s.r, s.id === ID.karvatuppi && flat(s.c)[1] < FOL.find(f => Math.abs(f.b - flat(s.c)[0]) < .4)?.y + .08 ? ID.karvasipuli : s.id); for (const [i, s] of hairs.entries()) if (!(S0 && i < first[2]) && (P.hair > .3 || !s.o)) test(V.add(s.c, off(s.id, s.o || s.c)), s.r, s.id); for (const s of fat) test(s.c, s.r, s.id);
-    for (const s of [...dynSpots, ...spots]) {if (S0 && (s.f === 0 && !dynSpots.includes(s) || s.f === 0 && S0.act < .4 && (s.id === ID.matriksi || s.id === ID.melanosyytit))) continue; const c = V.add(s.c, off(s.id, s.c)), v = V.sub(c, o), t = V.dot(v, d), w = s.r + tol*t*.5; if (t > 0 && shows(s.id) && V.dot(v, v) - t*t < w*w && (!best || t - .28 < best.t)) best = {t:t - .28, id:s.id};} // painted on the cut
+    if (S0) for (const s of dynSolid) test(V.add(s.c, off(s.id, s.c)), s.r, s.id); for (const s of solid) if (!(S0 && (s.tag === fT[0] || S0.gone > .9 && s.id === ID.talirauhanen && s.c[0] < -1 && s.c[2] > 1))) if (s.id !== ID.hiussuonet || s.c[1] > 0 || !shows(ID.hikirauhanen)) test(V.add(s.c, off(s.id, s.c)), s.r, s.id === ID.karvatuppi && flat(s.c)[1] < FOL.find(f => Math.abs(f.b - flat(s.c)[0]) < .4)?.y + .08 ? ID.karvasipuli : s.id); for (const [i, s] of hairs.entries()) if (!(S0 && i < first[2]) && (P.hair > .3 || !s.o)) test(V.add(s.c, off(s.id, s.o || s.c)), s.r, s.id); for (const s of fat) test(s.c, s.r, s.id);
+    for (const s of [...dynSpots, ...spots]) {if (S0 && (s.f === 0 && !dynSpots.includes(s) || s.f === 0 && S0.gone > .3 || s.f === 0 && (S0.pig ?? 1) < .1 && s.id === ID.melanosyytit || s.f === 0 && S0.act < .4 && (s.id === ID.matriksi || s.id === ID.melanosyytit))) continue; const c = V.add(s.c, off(s.id, s.c)), v = V.sub(c, o), t = V.dot(v, d), w = s.r + tol*t*.5; if (t > 0 && shows(s.id) && V.dot(v, v) - t*t < w*w && (!best || t - .28 < best.t)) best = {t:t - .28, id:s.id};} // painted on the cut
     // the block: the top of the first layer shown, and the sides
     let top = 1; while (top < 6 && !shows(top)) top++; if (top < 6) {const yT = TOP - LAY[top-1], hit = (t, id) => {if (t > 0 && shows(id) && (!best || t < best.t)) best = {t, id};}; if (d[1] < 0) {const t = (yT - o[1])/d[1], x = o[0] + d[0]*t, z = o[2] + d[2]*t; if (Math.abs(x) < X && Math.abs(z) < Z) hit(t, top);}
       for (const [k, h, q, g] of [[0, X, 2, Z], [2, Z, 0, X]]) for (const e of [-1, 1]) if (d[k]*e < 0) {const t = (e*h - o[k])/d[k], y = o[1] + d[1]*t; if (y < yT && y > BOT && Math.abs(o[q] + d[q]*t) < g) hit(t, layer(TOP - y));}}

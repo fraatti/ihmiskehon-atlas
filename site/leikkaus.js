@@ -47,7 +47,7 @@ const FOLIA = `vec3 folia(vec3 R,float dp,vec3 cc){float X=min(abs(R.x),46.),y=-
   float w=max(.22,px*.6),s=r/Rl,edge=1.-smoothstep(.2,1.2,dp-dw);cc=mix(cc,cc*vec3(1.16,1.13,1.10),smoothstep(1.2,.3,dw)*.5);
   float a=(1.-smoothstep(w*.5,w*1.6,df))*smoothstep(.42,.60,s);float n=fract(t*r/2.3+.12*r),e=abs(n-.5)*2.3;a=max(a,(1.-smoothstep(w*.4,w*1.4,e))*edge*(1.-smoothstep(1.3,2.2,dp))*smoothstep(.5,.62,s));
   return mix(cc,cc*vec3(.36,.24,.24),a*.85*min(1.,.5/w));}`;
-const PAINT = `uniform float uSev,uHeat,uDis[16];uniform vec4 uMk[${MARKS}],uMc[${MARKS}];uniform sampler2D tD;uniform highp sampler2D tM;uniform vec2 uHalf;
+const PAINT = `uniform vec4 uSat;uniform float uSev,uHeat,uDis[16];uniform vec4 uMk[${MARKS}],uMc[${MARKS}];uniform sampler2D tD;uniform highp sampler2D tM;uniform vec2 uHalf;
 ${N3}${CELLS}
 ${FOLIA}
 vec3 paint(float k,vec2 fl,vec3 R,float dp){ // fl: 1 a part or 2 fat, kind of the part; dp: mm to the edge of the part
@@ -85,7 +85,9 @@ void main(){vec2 t=((vec2(dot(vP,uU),dot(vP,uV))-uWin.xy)/uWin.zw*.5+.5)*uSize-.
     int near=0;vec4 cn=c[a];for(int i=0;i<8;i++){float w=float(i)*.7854;vec4 q=texelFetch(tI,clamp(ivec2(round(t+vec2(cos(w),sin(w))*1.6)),ivec2(0),M),0);float k=num(q),f1=floor(q.z*255.+.5);if(f1>.5&&!bare(k,f1,R)){near++;if(cn==c[a]||q==cn)cn=q;}}
     if(near<5)discard;c[a]=cn;n[a]=num(cn);fa=vec2(floor(cn.z*255.+.5),floor(cn.w*255.+.5));R=rest(max(n[a],1.),fa.x);e=-1;}
   float dis=uDis[int(PG(n[a],5).x+.5)];if(dis>0.&&fa.x<1.5&&R.y/1685.>1.25-dis*1.5+(vn(R*.055)-.5)*.3)discard;
-  vec2 D=texture2D(tD,(t+.5)/uSize*uHalf).rg*10.;vec3 o=paint(n[a],fa,R,fa.x>1.5?D.y:D.x);float hot=fa.x<1.5?PG(n[a],0).w:0.;
+  vec2 D=texture2D(tD,(t+.5)/uSize*uHalf).rg*10.;
+  if(uSat.z>0.&&fa.x>1.5&&D.y<2.4){vec2 mm=vec2(.024)/uWin.zw*.5*uHalf;bool ok=false;for(int i=0;i<12&&!ok;i++){float w=float(i)*.5236;ok=texture2D(tD,(t+.5)/uSize*uHalf+vec2(cos(w),sin(w))*mm).g*10.>=2.3;}if(!ok)discard;} // skin pressed against the saddle: threads thinner than 5 mm that belong to no fold are left out
+  vec3 o=paint(n[a],fa,R,fa.x>1.5?D.y:D.x);float hot=fa.x<1.5?PG(n[a],0).w:0.;
   if(e>=0){vec2 fe=vec2(floor(c[e].z*255.+.5),floor(c[e].w*255.+.5));vec3 Re=rest(max(n[e],1.),fe.x);if(!bare(n[e],fe.x,Re))o=mix(o,paint(n[e],fe,Re,fe.x>1.5?D.y:0.),g[e]/(g[a]+g[e]));}
   o*=.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1))));
   o=mix(o,o*1.18+vec3(1.,.78,.5)*.10,hot>1.?0.:hot);if(hot>1.)o=mix(o,dot(o,vec3(.3,.59,.11))*vec3(1.75,.8,.18),hot-1.);
@@ -172,7 +174,7 @@ export class Cutface {
     for (const [t, x, y] of [[this.sum, sw, sh], [this.ids, sw, sh], [this.dist, sw + 1 >> 1, sh + 1 >> 1]]) {if (t.width < x || t.height < y) t.setSize(Math.max(t.width, Math.ceil(x/256)*256), Math.max(t.height, Math.ceil(y/256)*256)); t.viewport.set(0, 0, x, y); t.scissor.set(0, 0, x, y); t.scissorTest = true;}
     un.uWin.value.set((a.x0 + a.x1)/2, (a.y0 + a.y1)/2, (a.x1 - a.x0)/2, (a.y1 - a.y0)/2); un.uSize.value.set(sw, sh); un.uHalf.value.set(sw/2/this.dist.width, sh/2/this.dist.height); un.uMm.value = .01/((a.x1 - a.x0)/sw);
     const R = this.rounds ||= Array.from({length:ROUNDS + 1}, () => []); for (const r of R) r.length = 0; this.dots._multiDrawCount = 0;
-    for (let i = 0; i < L.length; i += 8) {const p = L[i], s = L[i + 1], o = p.k*4, l = core.pd[(p.k*12 + 8)*4 + 1], skin = p.en === 'skin'; if (!s && !fat) continue; if (skin && !fat) continue;
+    for (let i = 0; i < L.length; i += 8) {const p = L[i], s = L[i + 1], o = p.k*4, l = core.pd[(p.k*12 + 8)*4 + 1], skin = p.en === 'skin'; if (!s && (!fat || p.s === 'fat')) continue; /* a hidden fat layer leaves no hole: the field fills its place */ if (skin && !fat) continue;
       if (p.vol === undefined) {const b = p.rbox;  p.vol = Math.log10(1 + (b.max.x - b.min.x)*(b.max.y - b.min.y)*(b.max.z - b.min.z)*1e3); p.lum = p.ont ? 0 : p.id === 'FMA67944' ? 6 : p.s === 'fat' || /ihonalainen rasva/i.test(p.n || '') || /subcutaneous (fat|adipose)/.test(p.en || '') ? 4 : p.s === 'resp' && /trachea|bronch/.test(p.en || '') ? 1 : /stomach|colon|duoden|jejun|ileum|rectum|esoph|appendix|caecum|cecum/.test(p.en || '') && p.s === 'digest' ? 2 : /urinary bladder|gallbladder/.test(p.en || '') ? 3 : 0;}
       q[o] = skin ? 0 : p.taso ?? clamp((p.s === 'resp' && /trachea|bronch/.test(p.en || '') ? 4 : RANK[p.s] ?? 1)*32 + 24*(1 - p.vol/7), 1, 255); q[o + 1] = (skin ? 2 : s === 2 && !p.glass && !(l > 15.5 && l < 19.5) ? 1 : 0) + p.kind*8; q[o + 2] = p.ont ? 0 : p.lum; q[o + 3] = p.dom; if (p.ont) {const z = o + this.half*4; const blood = p.s === 'artery' || p.s === 'vein'; q[z] = blood ? 114 : Math.max(1, q[o] - 1); /* the valves stay above the blood */ q[z + 1] = blood ? q[o + 1] : 0; q[z + 2] = blood ? 5 : 0; q[z + 3] = p.dom;} // the layers of the teeth are painted by their own surface
       R[skin ? 0 : clamp(p.lr, 1, ROUNDS)].push(p, Math.hypot(L[i+5] - L[i+2], L[i+6] - L[i+3], L[i+7] - L[i+4])*.5/a.t); if (s === 2 && p.kind === 1) this.dots.add(p, true);}

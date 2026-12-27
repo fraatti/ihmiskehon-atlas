@@ -2,6 +2,16 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.25.0, 27.12.2026
+
+**Uutta**
+- Ihonalainen rasva omana kerroksenaan. Sen saa näkyviin Kerrokset-valikosta sekä kehonkoostumuksesta ja ikääntymisestä.
+- Karvan kasvuun kaljuuntuminen, harmaantuminen ja arpeutunut karvatuppi, joka ei enää kasvata karvaa.
+
+**Korjattu**
+- Mahalaukun ja paksusuolen verisuonet kulkevat elinten ulkopinnalla.
+- Pyöräily: satula näkyy leikattuna umpinaisena, ja shortseista katosi reikä.
+
 ## 0.24.0, 27.12.2026
 
 **Uutta**

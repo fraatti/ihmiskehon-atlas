@@ -78,6 +78,7 @@ vec3 press(vec3 o,float th,float sd){ // soft tissue gives way to the saddle: wh
 float thighs(out float sd){vec4 w=bw/255.;float th=0.;sd=0.;for(int i=0;i<4;i++){float g=bi[i];if(g>29.5&&g<34.5||g>67.5){th+=w[i];sd-=w[i];}else if(g>55.5){th+=w[i];sd+=w[i];}}return th;} // share of the leg bones, and whether left or right
 void lie(inout vec3 p,inout vec3 n,vec3 q,float th){float s=(1.-smoothstep(26.,44.,abs(q.x)))*(1.-smoothstep(752.,800.,q.y))*smoothstep(100.,128.,q.z)*(1.-smoothstep(.3,.65,th))*uSat.w;if(s<=0.||q.y<600.)return;float c=cos(s),e=sin(s);vec2 a=p.yz-vec2(7.82,1.22);p.yz=vec2(7.82,1.22)+vec2(a.x*c+a.y*e,a.y*c-a.x*e);n.yz=vec2(n.y*c+n.z*e,n.z*c-n.y*e);} // the outer genitals of a seated body lie forwards
 ${YIELD}vec3 seated(vec3 o,vec3 q,float th,float sd){return press(o,th*(1.-(1.-smoothstep(8.,26.,abs(q.x)))*smoothstep(640.,690.,q.y)),abs(sd)<.02?(q.x<0.?-1.:1.):sign(sd));}
+vec3 soft(vec3 o,vec3 q,float th,float sd,float kind){if(kind>.5||abs(q.x)>40.||q.y<660.||q.y>750.||q.z<128.)return seated(o,q,th,sd);vec3 c=vec3(clamp(o.x,-.1,.1),o.yz);return o+seated(c,vec3(0.,q.yz),0.,sd)-c;} // the testes rest on the nose of the saddle whole, or their outer half would hang beside it
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uLev,uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
 
 #ifdef RAUHA
@@ -126,7 +127,7 @@ void body(out vec3 P,out vec3 N){
     if(w.z>0.){a+=w.z*texelFetch(tB,ivec2(g.z,0),0);b+=w.z*texelFetch(tB,ivec2(g.z+1,0),0);c+=w.z*texelFetch(tB,ivec2(g.z+2,0),0);}
     if(w.w>0.){a+=w.w*texelFetch(tB,ivec2(g.w,0),0);b+=w.w*texelFetch(tB,ivec2(g.w+1,0),0);c+=w.w*texelFetch(tB,ivec2(g.w+2,0),0);}
     vec4 h=vec4(p,1.);P=vec3(dot(a,h),dot(b,h),dot(c,h));N=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)P=seated(P,q,th,sd);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&PT(5).x!=3.)yield_(P,N);}P+=PT(0).xyz;vRest=q;vW=P;float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,0.);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;
+  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)P=soft(P,q,th,sd,t6.x);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&PT(5).x!=3.)yield_(P,N);}P+=PT(0).xyz;vRest=q;vW=P;float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,0.);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;
   vFib=t6.x>8.5&&t6.x<9.5?zup(sg(fb.xyz)):vec3(0.);
   #ifdef KIND
   #if KIND==4||KIND==3
@@ -180,6 +181,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   if(t6.x>9.5){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
     else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
+  else if(t6.x>5.5&&t6.x<6.5&&uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
   if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){
     if(uMc[i].w>999.&&uMc[i].w<1999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
@@ -198,13 +200,14 @@ void body(out vec3 P,out vec3 N){
   vec3 q=zup(pa.xyz*uSc/65535.+uLo),n=zup(sg(nt.xyz));vec4 t0=PT(0),t5=PT(5),t6=PT(6);float raw=fb.x+fb.y*256.,flow=t6.x>2.5&&t6.x<3.5?raw/65535.:raw*.1;
   bool sk=t6.x>9.5&&PT(8).y<13.5;
   if(sk&&uAn.y>0.&&uAge.x>0.){int i=gl_VertexID-int(uAn.x+.5);n=normalize(n+sg(texelFetch(tA,ivec2(i&511,i>>9),0).xyz*255.)*min(ageF(q).x,1.2));} // folds catch the light
-  float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));p+=d;
+  float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));bool fat=t6.x>5.5&&t6.x<6.5;if(fat)d=mix(d,keh(q,0.).xyz,fb.w/255.);p+=d; // fat under the skin: its outer side goes with the skin, the inner side with the muscles, fb.w tells which
+    if(fat&&uRel.x+uRel.y>0.)p+=n*relief(q,limb())*fb.w/255.;
     if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}
     if(uRel.x+uRel.y>0.&&sk)p+=n*relief(q,limb());} // the skin leans as the field stretches it; a lean one follows the veins and muscles
   deform(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t5,t6,mk);p*=.01; /* the inside of a hollow artery moves with its outside */
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);float th=0.,sd=0.;if(uSat.w>0.&&uRest<.5){th=thighs(sd);lie(p,n,q,th);}
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)o=seated(o,q,th,sd);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&t5.x!=3.)yield_(o,m);}P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);if(sk)vAF.w=limb();
+  if(uRest<.5){if(uSat.z>0.&&uSat.w>0.)o=soft(o,q,th,sd,t6.x);if((uTo.x>-90.||uTo.y+uTo.z>0.)&&t5.x!=3.)yield_(o,m);}P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);if(sk)vAF.w=limb();
   #ifdef KIND
   #if KIND==4||KIND==3
   vFib=n;
@@ -212,7 +215,7 @@ void body(out vec3 P,out vec3 N){
   #endif
 }
 #endif`;
-export const INSAT = `uniform vec4 uSat;bool insat(vec3 v){if(uSat.z<=0.)return false;float x=abs(v.x)*100.,f=(v.z-uSat.x)*100.,u=(v.y-uSat.y)*100.;if(f<-58.||f>205.||u>-2.||u<-230.)return false;float w=(15.5+(uSat.z-15.5)*(1.-smoothstep(4.,92.,f)))*sqrt(max(0.,1.-pow(max(0.,-12.-f)/52.,2.)));return x<18.+(max(w,17.)-17.)*smoothstep(-105.,-65.,u)&&(u<-6.||x<w-1.)&&u<-2.-7.*smoothstep(150.,205.,f);}
+export const INSAT = `uniform vec4 uSat;bool insat(vec3 v){if(uSat.z<=0.)return false;float x=abs(v.x)*100.,f=(v.z-uSat.x)*100.,u=(v.y-uSat.y)*100.;if(f<-58.||f>205.||u>-2.||u<-60.)return false;float w=(15.5+(uSat.z-15.5)*(1.-smoothstep(4.,92.,f)))*sqrt(max(0.,1.-pow(max(0.,-12.-f)/52.,2.)));return x<18.+(max(w,17.)-17.)*smoothstep(-55.,-38.,u)&&(u<-6.||x<w-1.)&&u<-2.-7.*smoothstep(150.,205.,f);}
 `; // nothing of the body is drawn inside the saddle or in the gap between the thighs under it, where press() leaves only stretched triangles
 const HAM = INSAT + `
 #ifdef RAUHA

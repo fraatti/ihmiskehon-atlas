@@ -269,6 +269,10 @@ await test('Karvan kasvu', async () => {
   const mid = (k, id) => {const V = CASES[k].vaiheet, i = V.findIndex(v => v[0] === id); return shape(k, ((i ? V[i-1][1] : 0) + V[i][1])/2);};
   for (const k of ['paa', 'reisi']) {const a = mid(k, 'kasvu'), b = mid(k, 'lepo'); ok(a.act === 1 && a.ext === 1 && !a.old.club, `${k}: kasvussa sipuli toimii`); ok(b.act === 0 && b.ext === 0 && b.old.club === 1, `${k}: levossa ei kasva`); ok(!shape(k, 1).old && shape(k, 1).neu, `${k}: lopussa uusi karva`);}
   near(day('paa', .4, J), 1461, .01, 'kasvu loppuu'); ok(/3,9 vuotta.*50 cm/.test(status('paa', .39, J)), 'pituus 0,35 mm päivässä: ' + status('paa', .39, J)); ok(day('nypitty', .5, J) === null, 'nypityllä ei ole mitattua aikaa'); ok(shape('nypitty', .5).stem > .9 && shape('nypitty', 1).neu, 'nypitty kasvaa kantasoluista uudelleen');
+  const ends = (k, f) => CASES[k].vaiheet.map((v, i, V) => f(shape(k, (i ? V[i-1][1] : 0) + (v[1] - (i ? V[i-1][1] : 0))*.6))); // the grown hair of each round
+  {const s = ends('kalju', s => s); for (const [n, f] of [['tuppi', s => -s.size], ['paksuus', s => -s.neu.r], ['pituus', s => -s.neu.tip]]) rises(s.map(f), `kalju: ${n} pienenee joka kierrolla`); ok(shape('kalju', 1).neu && shape('kalju', 1).size > 0 && shape('kalju', 1).neu.r < .015, 'kalju: tuppi ja untuvakarva jäävät');}
+  {const s = ends('harmaa', s => s); rises(s.map(s => -s.pig), 'harmaa: pigmentti vähenee'); ok(s.every(s => s.size === 1 && s.neu.r === .04), 'harmaa: tuppi ei kutistu'); ok(s[2].neu.tone === 1 && s[0].neu.tone === 0, 'harmaa: hius muuttuu valkoiseksi');}
+  for (let x = .7; x <= 1; x += .02) {const s = shape('arpi', x); ok(!s.old && !s.neu && !s.stem && s.act === 0 && s.gone === 1 && s.scar === 1, `arpi ${x.toFixed(2)}: karva ei kasva takaisin`);}
 });
 
 const V = path.join(import.meta.dirname, 'viat.json'), known = (fs.existsSync(V) && JSON.parse(fs.readFileSync(V)).yksikko) || [], used = new Set(), left = bad.filter(m => {const i = known.findIndex(f => new RegExp(f.kohde).test(m)); if (i < 0) return true; used.add(i); return false;});
