@@ -55,9 +55,10 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     float dome=smoothstep(940.,1110.,q.y)*(1.-smoothstep(1160.,1330.,q.y))*(1.-smoothstep(.5,.98,rr));p.y-=uBr*dome*17.;
     float bel=smoothstep(900.,1000.,q.y)*(1.-smoothstep(1080.,1160.,q.y))*tor;p.z+=uBr*bel*dz*9.;
   }
-  if(t6.w>.5&&t6.w<1.5){ // heart: ventricles shorten, narrow and twist, atria squeeze just before
-    vec3 C=vec3(22.,1238.,122.),ax=normalize(vec3(.62,-.62,.48)),r=q-C;float a=dot(r,ax);float wv=smoothstep(-22.,8.,a),wa=1.-wv;
-    float s=1.-.15*uHb.y*wv-.10*uHb.x*wa+.04*uHb.x*wv;float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 rr=r*cos(th)+cross(ax,r)*sin(th)+ax*a*(1.-cos(th));p+=rr*s-r;
+  if(t6.w>.5&&t6.w<1.5){ // heart: the apex stays, the plane of the valves is pulled towards it, ventricles narrow and twist, atria squeeze just before. The great vessels follow the same field and it dies out along them, so nothing comes apart
+    vec3 C=vec3(22.,1238.,122.),ax=normalize(vec3(.62,-.62,.48)),r=q-C;float R=length(r),a=dot(r,ax);float wv=smoothstep(-22.,8.,a),wa=1.-wv,F=mix(1.-smoothstep(42.,105.,R),1.-smoothstep(76.,130.,R),wv);
+    float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 o=r-ax*a,s=o*cos(th)+cross(ax,o)*sin(th);
+    p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
   else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow>.22&&flow<.64?1.2:3.6)-g.g*3.2)*uFx.y;}
