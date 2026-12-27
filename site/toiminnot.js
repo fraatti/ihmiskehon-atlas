@@ -11,7 +11,7 @@ const zup = v => [v[0], v[2], -v[1]]; // atlas millimetres -> viewer axes
 
 export async function start(A) {
   const {T, core, U, cam, ctl, canvas:_, html, button, small, calm} = A, $ = i => document.getElementById(i), P = A.P, byId = new Map(P.map(p => [p.id, p]));
-  const get = f => A.nainen && f !== 'sairaudet' ? null : fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).then(d => A.nainen && d ? A.nainen(d, P) : d).catch(() => null); // she has conditions of her own, nothing else
+  const get = f => A.nainen && f !== 'sairaudet' ? null : fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).then(d => A.nainen && d ? A.nainen(d, P) : A.keho.without(d)).catch(() => null); // she has conditions of her own, nothing else
   const [clips, dis, inj, phys, pain, mt, food, ageD, skinD, compD, emgD, faults] = await Promise.all(['liikkeet', 'sairaudet', 'vammat', 'fysiologia', 'kipu', 'lihastiedot', 'ruoansulatus', 'ika', 'iho', 'koostumus', 'emg', 'virheet'].map(get));
   const el = (t, c, x) => {const e = html(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e;};
   const outer = p => p.s === 'skin' || p.s === 'sense' && /^(Kovakalvo|Sarveiskalvo|Värikalvo|Mykiö)/.test(p.n); // skin, hair and the eyes between the lids

@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#123c3c">
 <script>
 // only the chosen body is fetched: #nainen… is the female one (see nainen.js)
-(function () {var h = location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
-  var f = /^#nainen(-|$)/.test(location.hash); try {f = f || !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
+(function () {var NAINEN = false; var h = NAINEN && location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
+  var f = NAINEN && /^#nainen(-|$)/.test(location.hash); try {f = f || NAINEN && !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
   (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n; document.head.appendChild(l);});})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
@@ -63,6 +63,7 @@
     <ul class="lic">
       <li>BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a></li>
       <li><a href="https://github.com/AnatomoOrg/anatomo-models">Anatomo</a> (BodyParts3D 4.0, Open3DModel, Z-Anatomy), CC BY-SA 4.0</li>
+      <li><a href="https://doi.org/10.1038/sdata.2018.297">OpenEar</a> (Sieber ym. 2019): korvakäytävä, välikorva, sisäkorva ja ohimoluun hermot, CC BY 4.0. Muodot on kevennetty, jaettu osiin ja sovitettu tähän kehoon. Oikea korva on peilikuva.</li>
       <li><a href="https://www.z-anatomy.com/">Z-Anatomy</a>: imusolmukkeiden, pakaran ja lantion valtimoiden, ulomman kaulalaskimon, luomien tukilevyjen ja hermorunkojen paikat, CC BY-SA 4.0. Muodot on sovitettu tähän kehoon.</li>
       <li><a href="https://github.com/MyoHub/myo_sim">MyoSim</a>, <a href="https://github.com/opensim-org/opensim-models">OpenSim</a> ja <a href="https://github.com/stanfordnmbl/opencap-processing">OpenCap</a>, lihasmalli ja mitattuja liikkeitä</li>
       <li><a href="https://zenodo.org/records/7672767">MM-Fit</a>, Strömbäck, Huang ja Radu 2020, kuntosaliliikkeet, CC BY 4.0</li>

@@ -1,13 +1,16 @@
 // The female body: an atlas of its own (data/nainen.json + nainen.bin), built only from imaging of women. It takes the place of the male body in the same viewer,
 // so search, exploded view, cuts, labels and links work alike. Only the chosen body is ever downloaded. The link tells which one: #nainen, #nainen-lantio, #nainen-osa-N-...
+export const SHOWN = false; // the female body is put aside for now: true here and in index.html brings back the switch, the links and her conditions
 const KEY = 'atlas-keho', tok = {get() {try {const v = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); return v;} catch {return null;}}, set(v) {try {sessionStorage.setItem(KEY, v);} catch {}}};
 const PRE = /^#?nainen(?:-|$)/, HERS_ONLY = /^(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/; // conditions shown only in the female body (the same list is in index.html)
 export const only = id => HERS_ONLY.test(id);
-{const m = location.hash.match(/^#vaivat-(.+)$/); if (m && only(m[1])) try {history.replaceState(null, '', '#nainen-vaivat-' + m[1]);} catch {}} // an old link goes straight to her
+{const m = SHOWN && location.hash.match(/^#vaivat-(.+)$/); if (m && only(m[1])) try {history.replaceState(null, '', '#nainen-vaivat-' + m[1]);} catch {}} // an old link goes straight to her
+if (!SHOWN && PRE.test(location.hash)) try {history.replaceState(null, '', location.pathname + location.search);} catch {}
 const want = tok.get();
-export const on = PRE.test(location.hash) || !location.hash && want === 'nainen';
+export const on = SHOWN && (PRE.test(location.hash) || !location.hash && want === 'nainen');
 export const plain = h => h.replace(PRE, ''); // the link without the body
-export const other = h => PRE.test(h) !== on;
+export const other = h => SHOWN && PRE.test(h) !== on;
+export const without = d => {if (!SHOWN && d?.sairaudet) {d.sairaudet = d.sairaudet.filter(c => !only(c.id)); for (const c of d.sairaudet) delete c.nainen;} return d;};
 export const full = h => on ? h ? 'nainen-' + h : 'nainen' : h;
 export function change(body, h = '') { // the other body: load the page anew, so that only one body is in memory
   const f = body === 'nainen'; tok.set(body); try {history.replaceState(null, '', '#' + (f ? h ? 'nainen-' + h : 'nainen' : h));} catch {location.hash = f ? 'nainen' : h;}
@@ -98,7 +101,7 @@ export function tabs(F, {button, html, names, select}) { // the other tabs need 
   for (const b of $('modes').children) {const k = b.dataset.k, f = b.onclick; b.onclick = OPEN.includes(k) ? () => {$('note').hidden = true; mark(k); f();} : () => ask(k);}
   F.finds = F.finds.filter(o => o.l === 'Sairaus'); F.tabs = ['vaivat']; $('t-vaivat').before(Object.assign(html('p'), {className:'k vain', textContent:'Nämä sairaudet voi näyttää naisen mallissa. Muut sairaudet ja vammat löytyvät miehen mallista.'})); return ask;
 }
-export function panel({button, html}) { // the switch on top of the layers panel
+export function panel({button, html}) {if (!SHOWN) return; // the switch on top of the layers panel
   const g = html('div'); g.id = 'keho'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Keho');
   for (const [k, n] of [['mies', 'Mies'], ['nainen', 'Nainen']]) {const me = (k === 'nainen') === on, b = button(n, () => me || change(k, same())); b.setAttribute('aria-pressed', me); g.append(b);}
   const q = matchMedia('(max-width:1000px)'), put = () => q.matches ? document.body.append(g) : document.getElementById('t-rakenne').prepend(g); put(); q.addEventListener('change', put); if (on) new MutationObserver(() => {const v = document.body.dataset.tab === 'vaivat'; g.classList.toggle('sisalla', v); if (v) document.getElementById('t-vaivat').before(g); else put();}).observe(document.body, {attributes:true, attributeFilter:['data-tab']}); // on phones the layers panel is closed, so the switch floats
