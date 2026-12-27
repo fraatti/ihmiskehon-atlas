@@ -12,7 +12,7 @@ Opetuskäyttöön, ei diagnoosiin.
 - **Liikkuvuus:** vapaassa asennossa nivelet pysähtyvät miehiltä mitattuihin rajoihin. Säädin vie jäykästä notkeaan, ja yliliikkuvuutta voi kokeilla Beightonin testin liikkeillä.
 - **Liike:** 32 liikettä, joista osa on kuntosaliliikkeitä. Lihasten kuormitus lasketaan liikkeen aikana, ja vääriä suoritustekniikoita voi verrata oikeaan. Raajoja voi myös liikuttaa itse.
 - **Elintoiminnot:** muun muassa sydän, hengitys, ruoansulatus ja virtsan kulku säädettävällä nopeudella.
-- **Vammat ja sairaudet:** 40 vammaa, jotka voi rajata lajin mukaan, ja yli sata sairautta, lähteineen. Mukana ovat myös hammassairaudet: reikä etenee kiilteestä ytimeen vaihe vaiheelta.
+- **Vammat ja sairaudet:** 41 vammaa, jotka voi rajata lajin mukaan, ja yli sata sairautta, lähteineen. Mukana ovat myös hammassairaudet: reikä etenee kiilteestä ytimeen vaihe vaiheelta.
 - **Tietoa mallista:** sivu, jolla kerrotaan, miten malli on tehty, miten liikkeet, kuormitus ja röntgenkuvat lasketaan, mitä puuttuu ja mistä tiedot ovat peräisin.
 - **Kipu, ikääntyminen ja kehonkoostumus:** kipukartta, vanheneminen, ylipaino, sisäelinrasva, lihaksikkuus ja kiellettyjen aineiden vaikutukset.
 - **Visa** osien tunnistamiseen.
