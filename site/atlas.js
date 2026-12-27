@@ -68,7 +68,7 @@ const small = Math.min(innerWidth, innerHeight) < 600;
 /* If the page dies while it loads (the phone runs out of memory and the browser opens it again), the next try is lighter: 1 = light meshes, no strands of hair, less sharp; 2 = no shadows either; 3 = stop and say so.
    The mark is written when loading starts and taken away when the page has run for a while or is closed in the ordinary way. */
 const fall = (() => {
-  const K = 'atlas-kevyt2', H = 36e5*24*3; let v = {}; const get = () => {try {const s = localStorage.getItem(K); if (s) return s;} catch {} return /^atlas\{/.test(window.name) ? window.name.slice(5) : null;}, put = () => {const s = JSON.stringify(v); try {localStorage.setItem(K, s);} catch {} try {window.name = 'atlas' + s;} catch {}};
+  const K = 'atlas-kevyt3', H = 36e5*24*3; let v = {}; const get = () => {try {const s = localStorage.getItem(K); if (s) return s;} catch {} return /^atlas\{/.test(window.name) ? window.name.slice(5) : null;}, put = () => {const s = JSON.stringify(v); try {localStorage.setItem(K, s);} catch {} try {window.name = 'atlas' + s;} catch {}};
   try {v = JSON.parse(get()) || {};} catch {} if (Date.now() - (v.t || 0) > H) v = {}; let n = v.n | 0; if (v.open) n = Math.min(3, n + 1); if (!n && /grafiikka (katkesi|poikki)|virhe: .*(null|webgl)/i.test(vaihe.old)) {n = 1; v.why = 'grafiikka katkesi aiemmin';}
   const o = {n, why:v.why || (v.open ? 'sivu sulkeutui kesken' : ''), up(why) {v = {n:Math.min(3, n + 1), t:Date.now(), why}; put();}, ok() {v = {n, t:n ? v.t || Date.now() : 0, why:o.why}; put();}, clear() {v = {}; put();}, least(k, why) {if (n >= k) return; o.n = n = k; o.why = why; v = {...v, n, t:Date.now(), why}; put();}};
   if (n < 3) {v = {n, t:Date.now(), open:1, why:o.why}; put();} addEventListener('pagehide', () => {if (v.open) o.ok();}); return o;
@@ -84,6 +84,8 @@ const [canvas, context] = await (async () => {
       if (!ask(g.VERTEX_SHADER, g.HIGH_FLOAT)) {vaihe('suojaus rajoittaa grafiikkatietoja'); g.getShaderPrecisionFormat = (a, b) => ask(a, b) || {rangeMin:127, rangeMax:127, precision:23};}
       if (!par(g.VERSION)) g.getParameter = k => par(k) ?? (k === g.VERSION ? 'WebGL 2.0' : k === g.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00' : null);
       if (!ext()) g.getSupportedExtensions = () => ext() || [];
+      try {g.getExtension('WEBGL_provoking_vertex')?.provokingVertexWEBGL(0x8E4D);} catch {} // the order Metal uses itself
+      if (fall.n > 1) {const x = g.getExtension.bind(g); g.getExtension = n => n === 'WEBGL_multi_draw' ? null : x(n);} // last try: one part at a time
       return [c, g];
     }
     vaihe(`grafiikka poikki, yritys ${i + 1}`); fall.least(1, 'grafiikka oli poikki'); await new Promise(r => setTimeout(r, 300 + 250*i));
@@ -550,7 +552,7 @@ function tick(now) {
   core.whole = ready && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : st, fading);
   if (shadowDirty && (!F?.playing || slow < 20 || (odd = !odd))) {lights(live()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
   const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
-  sky.visible = false; scene.environmentIntensity = ENV; drawLines(); const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3) {gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
+  sky.visible = false; scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
   if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > 42 || ms > 24; if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); timer.ms = 0; size();}}
 }
 
@@ -601,7 +603,7 @@ function still() {
       await stream(c.f, c.n, async (buf, have, n) => {
         done += n; $('loadb').style.transform = `scaleX(${Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); $('loadt').textContent = `Ladataan kehoa, ${(done/1e6).toLocaleString('fi', {maximumFractionDigits:1})} / ${(total/1e6).toLocaleString('fi', {maximumFractionDigits:1})} Mt`;
         while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (core.qn > 24e6) core.flush(); if (performance.now() - t > 14) {await new Promise(r => setTimeout(r)); t = performance.now();}}
-      }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); dirty = Math.max(dirty, 1); shadowDirty = true;
+      }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); gl.getContext().finish(); vaihe('siirretty'); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
     await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);

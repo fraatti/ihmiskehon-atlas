@@ -111,8 +111,8 @@
 <script>
 // The steps of loading, kept over a crash, so that a picture of the screen tells where it stopped.
 var vaihe = (function () {
-  var K = 'atlas-loki', t0 = Date.now(), now = [], old = '', done = 0, last = t0; try {old = localStorage.getItem(K) || '';} catch (e) {}
-  function draw(all) {var e = document.getElementById('vaihe'); if (e) e.textContent = (all && old ? 'Edellinen: ' + old.split(' | ').slice(-4).join(' | ') + '\n' : '') + (all ? now.slice(-7).join(' | ') : now[now.length - 1] || '');}
+  var K = 'atlas-loki2', t0 = Date.now(), now = [], old = '', done = 0, last = t0; try {old = localStorage.getItem(K) || '';} catch (e) {}
+  function draw(all) {var e = document.getElementById('vaihe'); if (e) e.textContent = (all && old ? 'Edellinen: ' + old.split(' | ').slice(-6).join(' | ') + '\n' : '') + (all ? now.slice(-7).join(' | ') : now[now.length - 1] || '');}
   function f(s) {last = Date.now(); now.push(((last - t0)/1000).toFixed(1) + ' ' + s); try {localStorage.setItem(K, now.join(' | '));} catch (e) {} draw(old && !/valmis/.test(old));}
   f.ok = function () {done = 1; f('valmis');}; f.all = function () {draw(1);}; f.old = old;
   addEventListener('error', function (e) {if (!done) {f('virhe: ' + (e.message || (e.target && (e.target.src || e.target.href)) || '?') + (e.lineno ? ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno : '')); draw(1);}}, true);

@@ -74,7 +74,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     float s=a.x;if(b.z>0.){p+=b.z*w*vec3(sin(flow*.115)+.5*sin(flow*.31),.0,sin(flow*.083+1.3)*.8+.4*sin(flow*.27));s*=.55+.45*sin(flow*.19)+.35*sin(flow*.071+2.);}
     if(a.y>0.)s+=a.y*(knob(q/a.z).x-.4);p+=n*s*w;}}
 }
-centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;
+centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;
 void body(out vec3 P,out vec3 N){
   vec3 q=zup(pa.xyz*uSc/65535.+uLo),n=zup(sg(nt.xyz));vec4 t0=PT(0),t5=PT(5),t6=PT(6);float raw=fb.x+fb.y*256.,flow=t6.x>2.5&&t6.x<3.5?raw/65535.:raw*.1;
   bool sk=t6.x>9.5&&PT(8).y<13.5;
@@ -89,7 +89,7 @@ void body(out vec3 P,out vec3 N){
   #endif
   #endif
 }`;
-const FHEAD = `uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
+const FHEAD = `uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
 ${KNOB}
 ${NOR}
 float kalju(){return uKal.x<0.?-uKal.x:uKal.x*(.2+.8*uSev);}
@@ -394,7 +394,7 @@ function depthMaterial() {
 function pickMaterial() {
   return new T.ShaderMaterial({uniforms:{...U, uWhat:{value:0}}, side:T.DoubleSide, defines:{CUTS:1}, blending:T.NoBlending, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader:FHEAD + `\nuniform int uWhat;vec2 pk(float v){v=clamp(v,0.,1.)*65535.;float h=floor(v/256.);return vec2(h,floor(v-h*256.+.5))/255.;}
-      void main(){${DISC}\n vec3 r=(vRest+vec3(1000.,200.,1000.))/2200.;gl_FragColor=uWhat==0?vec4(pk((vPid+1.)/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`});
+      void main(){${DISC}\n vec3 r=(vRest+vec3(1000.,200.,1000.))/2200.;gl_FragColor=uWhat==0?vec4(pk((floor(vPid+.5)+1.)/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`});
 }
 class Batch extends T.Mesh { // draws any subset of the shared index buffer in one call
   constructor(g, m, n) {super(g, m); this.isBatchedMesh = true; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this._multiDrawInstances = null; this._colorsTexture = null; this.colorTexture = null; this.frustumCulled = false; this.matrixAutoUpdate = false; this.sh = {s:new Int32Array(n), c:new Int32Array(n), n:0};}
@@ -410,9 +410,9 @@ export class Core {
     this.lo = man.lo; this.sc = man.sc; U.uLo.value.set(...man.lo); U.uSc.value = man.sc;
     // The mesh goes straight into GPU buffers, part by part, in the layout of the files: no second copy in memory and no single huge upload.
     const c = this.c = gl.getContext(), was = c.getParameter(c.VERTEX_ARRAY_BINDING), buf = (n, t = c.ARRAY_BUFFER) => {const b = c.createBuffer(); c.bindBuffer(t, b); c.bufferData(t, n, c.STATIC_DRAW); return b;};
-    c.bindVertexArray(null); this.b = {v:buf(V*16), s:buf(V*8), id:buf(V*2), ix:buf(I*4, c.ELEMENT_ARRAY_BUFFER)}; c.bindVertexArray(was); // the first binding fixes what a buffer is for
+    c.bindVertexArray(null); this.b = {v:buf(V*16), s:buf(V*8), id:buf(V*4), ix:buf(I*4, c.ELEMENT_ARRAY_BUFFER)}; c.bindVertexArray(was); // the first binding fixes what a buffer is for
     const g = this.geo = new T.BufferGeometry(), view = (b, type, elementSize, stride) => ({isGLBufferAttribute:true, buffer:b, type, elementSize, stride, count:V, version:1}), h = view(this.b.v, c.UNSIGNED_SHORT, 2, 8), q = view(this.b.v, c.UNSIGNED_BYTE, 1, 16), w = view(this.b.s, c.UNSIGNED_BYTE, 1, 8);
-    for (const [n, d, k, o] of [['pa', h, 4, 0], ['nt', q, 4, 8], ['fb', q, 4, 12], ['bi', w, 4, 0], ['bw', w, 4, 4], ['pid', view(this.b.id, c.UNSIGNED_SHORT, 2, 1), 1, 0]]) g.setAttribute(n, new T.InterleavedBufferAttribute(d, k, o));
+    for (const [n, d, k, o] of [['pa', h, 4, 0], ['nt', q, 4, 8], ['fb', q, 4, 12], ['bi', w, 4, 0], ['bw', w, 4, 4], ['pid', view(this.b.id, c.UNSIGNED_SHORT, 2, 2), 1, 0]]) g.setAttribute(n, new T.InterleavedBufferAttribute(d, k, o));
     g.index = new T.GLBufferAttribute(this.b.ix, c.UNSIGNED_INT, 1, 4, I); g.boundingSphere = new T.Sphere(new T.Vector3(0,8,0), 50);
     this.pd = new Float32Array(P.length*COLS*4); this.tp = new T.DataTexture(this.pd, COLS, P.length, T.RGBAFormat, T.FloatType); this.tp.needsUpdate = true; U.tP.value = this.tp;
     this.bd = new Float32Array(groups*12); for (let g = 0; g < groups; g++) for (let r = 0; r < 3; r++) this.bd[g*12 + r*5] = 1;
@@ -427,7 +427,7 @@ export class Core {
   send(b, at, data) {const c = this.c; c.bindBuffer(c.COPY_WRITE_BUFFER, b); c.bufferSubData(c.COPY_WRITE_BUFFER, at, data);}
   fill(p, D, buf) { // decode one part, hand it to the GPU and measure it
     const {v, v0} = p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o;
-    D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*2, new Uint16Array(v).fill(p.k));
+    D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); /* four bytes each: Metal has to rewrite anything narrower; and no "flat" in the shaders, for which it rewrites the triangles of every part in every picture */
     const lite = p.f !== p.fine || p.i0 === p.i1; for (const [n, at, b, first] of [[p.fine, p.i0, p.b[2], 1], [p.f1, p.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
     const q = new Uint16Array(raw.buffer), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01, bx = [], W = new Float64Array(256), st = Math.max(1, v/900|0), m = [0,0,0], S = []; let n = 0;
     for (let i = 0; i < v; i++) {
