@@ -153,3 +153,8 @@ body.vaaka #kam{left:calc(8px + env(safe-area-inset-left));right:auto}.pysty #ka
 body.puh.kierros:not(.sheet,.vain,[data-tab=kipu],[data-tab=visa]) :is(#jaa,#kam,#vainm){display:none!important}
 #kamp .avaa{display:none}@media(max-width:1000px){#kamp[data-osa=kamera] :is(h3,.lista),#kamp[data-osa=esittelyt] .suunnat{display:none}#kamp[data-osa=kamera] .avaa{display:block;width:100%;margin-top:4px;min-height:44px;color:var(--hot)}}
 @media(max-width:1000px){body:not(.puh) #kam{left:16px;right:auto;top:210px}body:not(.puh):not([data-tab=rakenne]) #kam{top:164px}body:not(.puh) #kamp{left:16px;right:auto;top:260px;max-height:calc(100% - 290px)}}
+
+/* movement tab: the colour key on a row of its own, the layers over the lower half so that the body stays in sight */
+.puh #ala #lampo:not([hidden]){grid-column:1/-1!important;grid-row:auto;margin:0;font-size:13px;white-space:nowrap}.puh #ala #lampo.ei{white-space:normal}.puh #ala #lampo i{width:min(120px,24vw)}
+.puh #ala #kerrok{position:absolute;left:8px;right:8px;max-height:min(40vh,340px)}.puh #kerrok #sys{grid-template-columns:1fr}.puh #kerrok #kerrokp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.puh #kerrok #kerrokp button{flex:none}
+.vaaka #ala #lampo{display:none!important}

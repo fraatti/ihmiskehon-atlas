@@ -214,7 +214,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
           float te;if(ff>.2)te=smoothstep(.22,.82,vAF.z+.10*(fbr-.5));else te=t4.w*smoothstep(.70+.16*(vn(pr*.16)-.5)+.10*(fbr-.5),1.0,abs(al)/t3.w)*1.5;
           te=clamp(te,0.,1.);cA=mix(cA,vec3(.80,.74,.63)*(.80+.28*fbr),te*.92);rgh=-.08*te+(1.-fbr)*.12+(big-.5)*.16;
           float sep=smoothstep(.80,.42,AO.y+(big-.5)*.35)*uGrp*(1.-te);cA=mix(cA,vec3(.74,.55,.34),sep*.24); // loose connective tissue and fat between muscles
-          if(uHeat>0.){vec3 hc=t5.y<0.?vec3(.17,.19,.24):mix(vec3(.20,.24,.36),mix(vec3(.95,.42,.10),vec3(1.,.88,.35),smoothstep(.45,1.,t5.y)),smoothstep(.02,.45,t5.y));cA=mix(cA,hc*(.62+.5*fbr),uHeat*.86*(1.-te*.7));}
+          if(uHeat>0.){float hq=smoothstep(.06,.5,t5.y);vec3 hc=mix(vec3(1.,.40,.03),vec3(1.,.86,.28),smoothstep(.35,.95,t5.y));cA=mix(cA,hc*(.66+.5*fbr),uHeat*.9*hq*(1.-te*.7));}
         #elif KIND==2
           vec3 q=vRest*.33;vec4 g1=vd(q);float n1=g1.x,kf=fade(q);vec3 qq=RO*(vRest*1.2);vec4 g2=vd(qq);g2.yzw=g2.yzw*RO;float k2=fade(qq);gh+=(g1.yzw*.33*.42*kf+g2.yzw*1.2*.09*k2)*t8.x;rgh=(big-.5)*.16+(g2.x-.5)*.10*k2;
           cA=mix(cA,uB,clamp((1.-big)*.55+(1.-n1)*.4*kf,0.,1.));

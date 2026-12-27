@@ -72,8 +72,10 @@ var LEIMAT = {"luut.muoto.json": "2009fc90", "lihakset.muoto.json": "1d9cd5a3", 
 <div id="korva" role="group" aria-label="Korvalehti" hidden><span>Korvalehti</span></div>
 
 <div id="run" hidden>
-  <div class="r1"><button id="play" aria-pressed="false">Toista</button><b id="runn"></b><span id="now"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Kohta"><button id="ihona" aria-pressed="false" title="Näytä iho lihasten päällä" hidden>Iho</button><button id="more" hidden>Tiedot</button><button id="stop" aria-label="Lopeta">×</button></div>
+  <div class="r1"><button id="play" aria-pressed="false">Toista</button><b id="runn"></b><span id="now"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Kohta"><button id="ihona" type="button" aria-expanded="false" aria-controls="kerrok" title="Valitse, mitkä kerrokset näkyvät" hidden>Kerrokset</button><button id="more" hidden>Tiedot</button><button id="stop" aria-label="Lopeta">×</button></div>
   <button id="topm" type="button" hidden></button>
+  <div id="kerrok" role="group" aria-label="Kerrokset" hidden><div class="chips" id="kerrokp"></div></div>
+  <p id="lampo" hidden></p>
   <div class="r2">
     <label id="spdl"><span>Nopeus</span><input id="spd" type="range" min="-4" max="2" step="0.1" value="0"><output id="spdv">1×</output></label>
     <label id="ratel"><span id="raten">Syke</span><input id="rate" type="range" min="40" max="190" step="1" value="66"><output id="ratev"></output></label>
