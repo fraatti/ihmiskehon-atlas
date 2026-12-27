@@ -270,7 +270,8 @@ function layout() {
 }
 // what the picture is fitted to: around an opened joint on a phone the long neighbours may run out of the picture, otherwise the part itself would be tiny
 function focus() {
-  const L = live(); if (!joint || !sel || innerWidth > 640) return L; const len = p => p.rbox.getSize(new T.Vector3()).length(), m = Math.max(1.6, len(sel)*2.2), S = L.filter(p => p === sel || len(p) < m); return S.length > 3 ? S : L;
+  const L = live(), c = F?.tab === 'vaivat' && F.pins?.[0]?.at; if (c) {const N = L.filter(p => p.rbox.distanceToPoint(c) < 1.1 && p.rbox.getSize(new T.Vector3()).length() < 2); return N.length > 3 ? N : L;} // an injury stays in the middle
+  if (!joint || !sel || innerWidth > 640) return L; const len = p => p.rbox.getSize(new T.Vector3()).length(), m = Math.max(1.6, len(sel)*2.2), S = L.filter(p => p === sel || len(p) < m); return S.length > 3 ? S : L;
 }
 
 /* ---------- framing ---------- */
@@ -279,6 +280,7 @@ const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
   const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
+  if (w <= 640 && h > 500 && !near.box.hidden) t = Math.max(t, near.box.getBoundingClientRect().bottom + 8);
   if (w > 1000) {r = 40; t = Math.max(t, (box('flip')?.bottom || 0) + 6, (box('korva')?.bottom || 0) + 6);}
   const sw = w <= 640 && !lay && !note && box('keho'); if (sw) b = Math.max(b, h - sw.top + 4); // the feet stay clear of the Mies/Nainen switch
   if (h <= 500 && run && !lay) {b = 12; l = Math.min(run.right + 12, w*.62);} // phone on its side: the strip stands beside the body, not under it
@@ -457,6 +459,7 @@ let before = null, solo = false;
 /* the slider that brings back the surroundings of a part or an injury */
 let spreadFrom = null; const near = around({parts:() => P, set(S, skin, n) {if (!spreadFrom) spreadFrom = {ghosts:F ? [...F.ghosts] : [], ex}; scope = S; if (F) F.ghosts = new Set([...spreadFrom.ghosts, ...skin]); setEx(n ? 0 : spreadFrom.ex); apply();},
   moved(n, L, o) {if (o.moved) o.moved(n); else frame(n ? L.filter(p => p.s === 'bone' || p.k === sel?.k) : focus(), null, 1);}});
+const phone = matchMedia('(max-width:640px) and (min-height:501px)'), nearSeat = () => {near.box.hidden = !nearShown(); near.place(!near.box.hidden && phone.matches && F?.tab === 'vaivat');}; phone.addEventListener('change', nearSeat);
 const nearShown = () => near.on && !!scope && (F?.tab === 'rakenne' ? !view : F?.tab === 'vaivat');
 const apart = () => !view && !!scope && !!before && F?.tab === 'rakenne';
 function keepBefore() {if (F?.tab === 'rakenne' && (view || !scope)) before = {view:view || 'koko', hidden:new Set(hidden), faint:new Set(faint), mode:{...mode}, ex, plane:fixed ? null : plane, cut:$('cutpos').value, p:cam.position.clone(), t:ctl.target.clone()};}
@@ -466,7 +469,7 @@ function goBack(p) {
 }
 function isolate(p, withN, card) {
   solo = !card || !view && !!scope && !joint; keepBefore();
-  $('korva').hidden = true; joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); spreadFrom = null; if (F && F.tab === 'rakenne') F.ghosts.clear(); near.start(P.filter(q => scope.has(q.k))); near.box.hidden = p.s === 'skin'; link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
+  $('korva').hidden = true; joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); spreadFrom = null; if (F && F.tab === 'rakenne') F.ghosts.clear(); near.start(P.filter(q => scope.has(q.k))); nearSeat(); if (p.s === 'skin') near.box.hidden = true; frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
 }
 function setMode(k, v) {
   if (scope) { // inside a view such as the knee the switches act on that view only
@@ -505,10 +508,10 @@ SYS.forEach(y => {
 });
 Object.entries(VIEWS).forEach(([k, v]) => {const b = button(v[0], () => setView(k)); b.dataset.k = k; $('views').append(b);});
 [[2, 'Näkyy'], [1, 'Ääriviiva'], [0, 'Piilossa']].forEach(([v, n]) => {const b = button(n, () => {earMode = v; [...$('korva').querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); setView('korva');}); b.setAttribute('aria-pressed', v === earMode); $('korva').append(b);});
-[['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k) frame(k === 'poikki' && view === 'rasva' ? P.filter(p => p.m && p.s === 'fatv') : live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
+[['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k && F?.tab === 'vaivat') {if (F.pins?.[0]?.at) through(F.pins[0].at);} else if (k) frame(k === 'poikki' && view === 'rasva' ? P.filter(p => p.m && p.s === 'fatv') : live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
 let chip = null; // the view whose button was last brought into sight
 function ui() {
-  near.box.hidden = !nearShown();
+  nearSeat();
   [...$('views').children].forEach(b => {const on = b.dataset.k === view; b.setAttribute('aria-pressed', on); if (on && chip !== view && $('views').clientWidth) {chip = view; $('views').scrollLeft = b.offsetLeft - ($('views').clientWidth - b.offsetWidth)/2;}});
   SYS.forEach(y => {const L = scope && P.filter(p => p.m && y.s.includes(p.s) && scope.has(p.k)), v = scope ? Math.max(0, ...L.map(st)) : mode[y.k]; y.b.forEach((b, i) => {b.setAttribute('aria-pressed', v === 2 - i); b.disabled = scope && !L.length;});});
   $('unhide').hidden = !hidden.size; $('unhide').textContent = `Näytä piilotetut (${hidden.size})`; putAway();
@@ -725,7 +728,7 @@ function still() {
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    const ctx = {T, around:(L, o) => {spreadFrom = null; if (L) near.start(L, o); else near.clear(); near.box.hidden = !nearShown();}, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000});
+    const ctx = {T, around:(L, o) => {spreadFrom = null; if (L) near.start(L, o); else near.clear(); nearSeat();}, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays

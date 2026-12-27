@@ -6,6 +6,11 @@ const ARM = new Set(['kasi', 'kasivarsi']), LEG = new Set(['jalka', 'jalkatera']
 export function around({parts:all, set, moved}) {
   const box = document.createElement('div'), t = document.createElement('span'), r = document.createElement('input'), o = document.createElement('output');
   box.id = 'ymp'; box.hidden = true; t.textContent = 'Lisää ympäriltä'; Object.assign(r, {type:'range', min:0, max:5, step:1, value:0}); r.setAttribute('aria-label', 'Lisää osia ympäriltä'); box.append(t, r, o); document.body.append(box);
+  // on a phone the strip at the bottom is hidden during an injury: its explode and cut controls move in here, one at a time
+  const pick = document.createElement('div'), tabs = [['osat', 'Lisää osia'], ['auki', 'Räjäytä'], ['halki', 'Leikkaa']].map(([k, n]) => {const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.k = k; b.onclick = () => choose(k); pick.append(b); return b;});
+  const bar = document.getElementById('bar'), big = bar.querySelector('.big'), cut = bar.querySelector('.cut'), lab = document.getElementById('lab'); pick.className = 'tapa'; box.prepend(pick);
+  const choose = k => {box.dataset.tapa = k; for (const b of tabs) b.setAttribute('aria-pressed', b.dataset.k === k);}; choose('osat');
+  function place(inside) {if (inside === (big.parentNode === box)) return; if (inside) box.append(big, cut); else {bar.insertBefore(big, lab); bar.insertBefore(cut, lab);} box.classList.toggle('kaikki', inside);}
   let base = null, opt = {}, lists = [], was = 0, order = ORDER.luu;
   function near() { // the parts around the first ones, sorted by layer
     const L = (opt.core || base).filter(p => p.s !== 'skin'), b = new T.Box3(); for (const p of L) b.union(p.rbox);
@@ -26,5 +31,5 @@ export function around({parts:all, set, moved}) {
     set(S, skin, n); if (!was !== !n) moved(n, n ? [...base, ...lists[1].filter(p => base.some(q => q.r === p.r))] : opt.core || base, opt); was = n;
   }
   r.oninput = () => go(+r.value);
-  return {box, start(parts, options = {}) {base = parts; opt = options; order = ORDER[parts.some(p => /^(bone|tooth|lig|cart|muscle)$/.test(p.s)) ? 'luu' : 'elin']; lists = []; const n = was = opt.at || 0; r.value = n; label(n);}, clear() {base = null;}, get on() {return !!base;}, go};
+  return {box, place, start(parts, options = {}) {base = parts; opt = options; order = ORDER[parts.some(p => /^(bone|tooth|lig|cart|muscle)$/.test(p.s)) ? 'luu' : 'elin']; lists = []; const n = was = opt.at || 0; r.value = n; label(n); tabs[0].hidden = !!opt.bare; box.classList.toggle('paljas', !!opt.bare); choose(opt.bare ? 'auki' : 'osat');}, clear() {base = null;}, get on() {return !!base;}, go};
 }
