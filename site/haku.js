@@ -24,6 +24,13 @@ export const PLACES = [[/alaselk|ristisel|lanne/, 'Alaselkäkipu', [32,-9,990]],
 // everyday names of places and muscle groups -> the parts meant by them (starts of the names, in this order). They come first in the list.
 const SORMISITEET = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].flatMap(s => [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']);
 const RANNESITEET = ['veneluun ja', 'puolikuuluun ja', 'ranteen kolmiorusto', 'ranteen varttinaluun puoleinen sivuside', 'ranteen kyynarluun puoleinen sivuside', 'ranteen nivelkapseli', 'ranteen sateittainen', 'alemman varttina-kyynarluunivelen', 'varttinaluun ja', 'varttinaluun, veneluun', 'kyynarluun ja', 'kolmioluun ja', 'ranneluiden valiset', 'herneluun ja', 'ison ranneluun ja', 'ison ja pienen', 'pienen monikulmaluun ja', 'ranne- ja kammenluiden', 'kammenluiden', 'kammenen pinnallinen'];
+const NILKKASITEET = ['etummainen tela-pohje', 'kanta-pohje', 'takimmainen tela-pohje', 'nilkan kolmioside', 'etummainen saari-pohje', 'takimmainen saari-pohje', 'poikittainen saari-pohje', 'nilkan nivelkapseli'];
+const JALKASITEET = ['jousiside', 'pitka jalkapohjaside', 'lyhyt jalkapohjaside', 'haarautuva side', 'telaluun ja', 'kantaluun ja', 'kuutioluun ja', 'vaajaluun ja', 'vaajaluiden', 'nilkka- ja jalkapoydan', 'vaaja- ja jalkapoydan', 'jalkapoydanluiden', 'jalkapohjan pinnallinen'];
+const VARPAAT = ['isovarpaan', '2. varpaan', '3. varpaan', '4. varpaan', 'pikkuvarpaan'], VARVASSITEET = VARPAAT.flatMap(s => [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']);
+const KYYNARSITEET = ['kyynarnivelen varttinaluun puoleinen', 'kyynarnivelen kyynarluun puoleinen', 'varttinaluun rengasside', 'kyynarnivelen nelikulmainen', 'kyynarvarren vino side'];
+const OLKASITEET = ['olkanivelen ylempi kapseliside', 'olkanivelen keskimmainen kapseliside', 'olkanivelen alempi kapseliside', 'korppilisakkeen ja', 'olkaluun poikittainen side'], ACSITEET = ['olkalisakkeen ja solisluun', 'olkalisake-solisluunivelen', 'korppilisakkeen ja solisluun'];
+const SCSITEET = ['rintalasta-solisluunivelen', 'rintalastan ja solisluun', 'kylkiluun ja solisluun', 'solisluiden valinen'], LONKKASITEET = ['suoliluu-reisiluuside', 'istuinluu-reisiluuside', 'hapyluu-reisiluuside'];
+const LANTIOSITEET = ['risti-suoliluunivelen', 'lannenikaman ja suoliluun', 'risti-istuinkyhmyside', 'risti-istuinkarkiside', 'ristiluun ja hantaluun'], POLVISITEET = ['eturistiside', 'takaristiside', 'polven sisempi sivuside', 'polven ulompi sivuside', 'polven vino', 'polven kaareva', 'polven poikittainen', 'polvilumpion janne', 'polvilumpion sisempi', 'polvilumpion ulompi', 'ylemman saari-pohje'];
 export const LAY = [
   [/^munuai(set|nen|sten|sen)$/, ['munuainen']],
   [/^keuhko(t|jen|n)?$/, ['keuhkon ylalohko', 'oikean keuhkon keskilohko', 'keuhkon alalohko', 'keuhkoputket']],
@@ -38,6 +45,22 @@ export const LAY = [
   [/^(sl|scapholunaari\w*|skafolunaari\w*)[ -]*(side|ligamentti)?$/, ['veneluun ja puolikuuluun']],
   [/^(kammenlevy|volaarilevy|volar plate)/, ['peukalon tyvinivelen kammenlevy', 'peukalon karkinivelen kammenlevy', ...['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].flatMap(s => ['tyvinivelen', 'keskinivelen', 'karkinivelen'].map(n => s + ' ' + n + ' kammenlevy'))]],
   ...['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].map(s => [new RegExp('^' + s + ' *(nivel|sivu)?(siteet|side|siteen)$'), [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']]),
+  [/^nilkan? *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, NILKKASITEET],
+  [/^(nilkan (ulko|ulkosivun )(siteet|side)|ulkosivun siteet)$/, NILKKASITEET.slice(0, 3)],
+  [/^(fta|atfl)$/, ['etummainen tela-pohje']], [/^(fc|cfl)$/, ['kanta-pohje']], [/^(ftp|ptfl)$/, ['takimmainen tela-pohje']],
+  [/^(syndesmoosi|saari-pohjeluusi(de|teet))$/, ['etummainen saari-pohje', 'takimmainen saari-pohje', 'poikittainen saari-pohje']],
+  [/^(deltaside|deltasiteet|deltoideus|kolmioside)$/, ['nilkan kolmioside']],
+  [/^(jalkateran?|jalan|jalkapohjan) *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, JALKASITEET],
+  [/^(lisfranc)/, ['vaaja- ja jalkapoydan', 'nilkka- ja jalkapoydan']], [/^(spring ligament|jousiligamentti)$/, ['jousiside']],
+  [/^(varpaan|varpaiden) *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, VARVASSITEET],
+  ...VARPAAT.map(s => [new RegExp('^' + s.replace('.', '\\.') + ' *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$'), [s + ' tyvinivelen', s + ' keskinivelen', s + ' karkinivelen']]),
+  [/^kyynar(paan|nivelen)? *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, KYYNARSITEET], [/^(ucl)$/, ['kyynarnivelen kyynarluun puoleinen']], [/^(rengasside)$/, ['varttinaluun rengasside']],
+  [/^(olkapaan|olkanivelen|olan) *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, [...OLKASITEET, ...ACSITEET]],
+  [/^(ac|ac-nivelen|ac-nivel|olkalisakkeen|olkalisake-solisluunivelen) *(siteet|side)?$/, ACSITEET], [/^(sc|sc-nivelen|sc-nivel|rintalastan|solisluun) *(siteet|side)?$/, SCSITEET],
+  [/^(korppi-solisluuside|korppi-solisluusiteet)$/, ['korppilisakkeen ja solisluun']], [/^(korppi-olkalisakeside)$/, ['korppilisakkeen ja olkalisakkeen']],
+  [/^(lonkan|lonkkanivelen|lonkka) *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, LONKKASITEET],
+  [/^(lantion|ristiluun|si-nivelen|si|risti-suoliluunivelen) *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$|^risti-suoliluusiteet$/, LANTIOSITEET],
+  [/^polven? *(nivel|sivu|tuki)?(siteet|side|siteen|sidetta)$/, POLVISITEET], [/^(patellan?|polvilumpion) (tukikalvot?|siteet|retinakulum)$/, ['polvilumpion sisempi', 'polvilumpion ulompi']],
   [/^kives/, ['kives', 'lisakives']],
   [/^(pohje(et|lihas|lihakset)?|pohkeet|pohkeen)$/, ['kaksoiskantalihas', 'levea kantalihas', 'hoikka kantalihas']],
   [/^(etureisi|etureide|etureidet|nelipainen reisi)/, ['suora reisilihas', 'ulompi reisilihas', 'sisempi reisilihas', 'keskimmainen reisilihas']],

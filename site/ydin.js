@@ -13,10 +13,12 @@ export const U = { // shared uniforms
   tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
+  uKeh:{value:new T.Vector4(0,0,0,0)}, uKel:{value:new T.Vector4(0,0,0,10)}, uKen:{value:new T.Vector3(1,1,1)}, tK:{value:(t => {t.needsUpdate = true; return t;})(new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))},
   uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
 };
 /* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
+/* uKeh: body composition (koostumuskuva.js): 1 when the fields of tK move the parts; uKel: corner of the grid and its step in mm; uKen: its size. tK: millimetres, the skin in the first half, all under it in the second */
 /* uAge: shape change of the skin, wrinkles, share of grey hair, hair loss front (Norwood order); uAge2: muscle thinning, mm per step of the skin displacement, age spots, sag of brightness
    uHb: atrial contraction, ventricular contraction (0..1); uTau: seconds since the last and the previous heartbeat, pulse wave speed mm/s, pulse strength
    tA: change of the skin normals from young to old, one texel per vertex of the skin; uAn: its first vertex, 1 when loaded
@@ -39,6 +41,11 @@ attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
 ${KNOB}
 vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
+#ifndef KSLAB
+#define KSLAB (t6.x>9.5?0.:1.)
+#endif
+uniform highp sampler3D tK;uniform vec4 uKeh,uKel;uniform vec3 uKen;
+vec4 keh(vec3 q,float s){vec3 g=clamp((vec3(q.x,-q.z,q.y)-uKel.xyz)/uKel.w,vec3(0.),uKen-1.)+.5;g.z+=s*uKen.z;return textureLod(tK,g/vec3(uKen.xy,uKen.z*2.),0.);}
 vec3 sg(vec3 b){return (b-step(127.5,b)*256.)/127.;}
 vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
 vec4 fetchB(float g,int r){return texelFetch(tB,ivec2(int(g+.5)*3+r,0),0);}
@@ -85,7 +92,9 @@ void body(out vec3 P,out vec3 N){
   vec3 q=zup(pa.xyz*uSc/65535.+uLo),n=zup(sg(nt.xyz));vec4 t0=PT(0),t5=PT(5),t6=PT(6);float raw=fb.x+fb.y*256.,flow=t6.x>2.5&&t6.x<3.5?raw/65535.:raw*.1;
   bool sk=t6.x>9.5&&PT(8).y<13.5;
   if(sk&&uAn.y>0.&&uAge.x>0.){int i=gl_VertexID-int(uAn.x+.5);n=normalize(n+sg(texelFetch(tA,ivec2(i&511,i>>9),0).xyz*255.)*min(ageF(q).x,1.2));} // folds catch the light
-  float mk;vec3 p=q;deform(p,n,q,flow,t5,t6,mk);p*=.01;
+  float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));p+=d;
+    if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}} // the skin leans as the field stretches it
+  deform(p,n,q,flow,t5,t6,mk);p*=.01;
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
   P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);
@@ -507,28 +516,28 @@ export class Core {
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
     U.uRest.value = this.posed ? 0 : 1; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.food.visible = U.uFx.value.y > 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     const kv = this.strands; if (kv) {kv.un.uKv.value.set(0, 0, 0); this.kp = [];}
     for (const p of this.P) {
-      if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); const solid = s === 2 && !p.glass; if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}
+      if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); if (this.bulge) b.expandByScalar(this.bulge); const solid = s === 2 && !p.glass; if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}
       let to = solid ? this.solid[p.kind] : this.ghost; if (cut) {const w = this.side(p, b); if (w === 2) continue; if (solid && !w) {const l = this.pd[(p.k*COLS + 8)*4 + 1]; to = cut[l > 15.5 && l < 19.5 ? 5 : p.kind];}}
       if (solid) {const h = to.sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1;}
       if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5, d = Math.max(.05, c.distanceTo(cam.position) - r*.6);
       L.push([d, p, to, r*k/d]);
     }
-    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5); to.add(p, light); tri += (light ? p.f1 : p.f)/3;}
+    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5); to.add(p, light); if (cut && this.fatCut) this.fatCut.add(p, light, cut.includes(to)); tri += (light ? p.f1 : p.f)/3;}
     if (kv) tri += this.comb(cam, f, b);
     this.triangles = tri; this.shown = L.length;
   }
   comb(cam, f, b) { // hair: how many strands are worth drawing from here
     const {mesh, un} = this.strands, S = this.P.find(p => p.en === 'skin'), px = un.uPxm.value = 200*Math.tan(cam.fov*Math.PI/360)/(innerHeight*this.gl.getPixelRatio()); let tri = 0;
     this.kp.forEach((p, i) => {const o = un.uKo.value[i]; o.set(p.off.x - S.off.x, p.off.y - S.off.y, p.off.z - S.off.z, 0); un.uKh.value.x = this.pd[p.k*COLS*4 + 3];});
-    mesh.forEach((m, i) => {const on = i ? un.uKv.value.z : un.uKv.value.x + un.uKv.value.y, h = this.kp[0] || this.kp[1], q = i ? S : h; if (q) {b.copy(q.box); if (i && U.uRest.value) b.max.y = 13.6; /* below the neck */ b.expandByScalar(.4).translate(q.off);} m.visible = !!on && !!q && f.intersectsBox(b); if (!m.visible) return; const d = Math.max(.2, b.distanceToPoint(cam.position)), hq = un.uHq.value = this.calmHair || 1, k = Math.min(hq, m.wide*1.6/(d*px*(i ? .38 : .45))); m.geometry.instanceCount = Math.ceil(m.N*k); tri += m.N*k*m.geometry.index.count/3;});
+    mesh.forEach((m, i) => {const on = i ? un.uKv.value.z : un.uKv.value.x + un.uKv.value.y, h = this.kp[0] || this.kp[1], q = i ? S : h; if (q) {b.copy(q.box); if (i && U.uRest.value) b.max.y = 13.6; /* below the neck */ b.expandByScalar(.4 + (this.bulge || 0)).translate(q.off);} m.visible = !!on && !!q && f.intersectsBox(b); if (!m.visible) return; const d = Math.max(.2, b.distanceToPoint(cam.position)), hq = un.uHq.value = this.calmHair || 1, k = Math.min(hq, m.wide*1.6/(d*px*(i ? .38 : .45))); m.geometry.instanceCount = Math.ceil(m.N*k); tri += m.N*k*m.geometry.index.count/3;});
     return tri;
   }
   pick(cam, x, y, ok, rest) { // what is under the pointer: exact also for bent, cut or exploded bodies
     const ray = this.ray ||= new T.Raycaster(), b = new T.Box3(), B = this.pickB; ray.setFromCamera({x:x/innerWidth*2-1, y:1-y/innerHeight*2}, cam); B._multiDrawCount = 0;
-    for (const p of this.P) if (p.m && ok(p) && ray.ray.intersectsBox(b.copy(p.box).translate(p.off).expandByScalar(.06))) B.add(p, false); if (!B._multiDrawCount) return null;
+    for (const p of this.P) if (p.m && ok(p) && ray.ray.intersectsBox(b.copy(p.box).translate(p.off).expandByScalar(.06 + (this.bulge || 0)))) B.add(p, false); if (!B._multiDrawCount) return null;
     const c = this.pc ||= new T.PerspectiveCamera(); c.copy(cam); const v = cam.view, ox = v?.enabled ? v.offsetX : 0, oy = v?.enabled ? v.offsetY : 0; c.setViewOffset(innerWidth, innerHeight, ox + x, oy + y, 1, 1);
     const g = this.gl, au = g.shadowMap.autoUpdate, rd = w => {B.material.uniforms.uWhat.value = w; g.setRenderTarget(this.rt); g.setClearColor(0, 0); g.clear(); g.render(this.pickS, c); g.readRenderTargetPixels(this.rt, 0, 0, 1, 1, this.px); g.setRenderTarget(null); return [...this.px];};
     const id = rd(0), k = id[0]*256 + id[1] - 1; g.shadowMap.autoUpdate = au; if (k < 0) return null; const o = {p:this.P[k], ray:ray.ray.clone()};
