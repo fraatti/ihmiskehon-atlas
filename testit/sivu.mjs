@@ -1,0 +1,11 @@
+// Opens the site in a real browser on a phone-sized screen: it must load, list its content and raise no errors.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module';
+const {chromium} = createRequire(import.meta.url)('playwright'), S = path.join(import.meta.dirname, '..', 'site'), T = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json'};
+const srv = http.createServer((q, r) => {const f = path.join(S, path.normalize(decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/, '/index.html'))); if (!f.startsWith(S) || !fs.existsSync(f)) {r.writeHead(404); return r.end();} r.writeHead(200, {'content-type':T[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r);}); await new Promise(r => srv.listen(0, r));
+const b = await chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), bad = [];
+const p = await b.newPage({viewport:{width:402, height:780}, hasTouch:true}); p.on('pageerror', e => bad.push('virhe: ' + e.message)); p.on('response', r => {if (r.status() >= 400 && r.url().includes('localhost') && !/favicon/.test(r.url())) bad.push('puuttuu: ' + r.url());});
+if (process.env.KIRJASTOT) await p.route('https://cdn.jsdelivr.net/npm/**', r => r.fulfill({path:path.join(process.env.KIRJASTOT, r.request().url().replace('https://cdn.jsdelivr.net/npm/', '').replace(/@[\d.]+\//, '/')), contentType:'text/javascript', headers:{'access-control-allow-origin':'*'}})); // without a network: the libraries from this folder
+await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.atlas && !atlas.busy && atlas.F, null, {timeout:150000});
+const n = await p.evaluate(() => ({osia:atlas.P.length, luettelo:atlas.F.finds.length})); if (n.osia < 1300) bad.push('osia vain ' + n.osia); if (n.luettelo < 150) bad.push('vammat, sairaudet ja liikkeet puuttuvat, luettelossa ' + n.luettelo);
+for (const t of ['liike', 'keho', 'vaivat', 'kipu', 'visa', 'rakenne']) {await p.evaluate(t => atlas.F.go(t), t); await p.waitForTimeout(700);}
+await b.close(); srv.close(); if (bad.length) {console.error(bad.join('\n')); process.exit(1);} console.log('Kunnossa', n); process.exit(0);

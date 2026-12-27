@@ -25,7 +25,7 @@ npx serve site
 
 ## Julkaisu
 
-`.github/workflows/pages.yml` vie kansion `site/` GitHub Pagesiin aina, kun se muuttuu haarassa `main`. Repon asetuksissa pitää olla **Settings → Pages → Source: GitHub Actions**.
+`.github/workflows/pages.yml` vie kansion `site/` GitHub Pagesiin aina, kun se muuttuu haarassa `main`. Ennen vientiä `testit/` tarkistaa koodin ja datatiedostot ja avaa sivun oikeassa selaimessa. Jos jokin on rikki, vanha versio jää näkyviin. Repon asetuksissa pitää olla **Settings → Pages → Source: GitHub Actions**.
 
 ## Rakenne
 

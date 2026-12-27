@@ -500,7 +500,7 @@ addEventListener('pointerdown', e => {if (!e.target.closest('.find')) $('hits').
 $('menu').onclick = () => {select(null); sheet(true);}; $('sheetx').onclick = () => sheet(false); $('unhide').onclick = () => {show(); apply();};
 $('reset').onclick = () => {setPlane(null); setEx(0); setView('koko');};
 $('lab').onclick = e => {names = !names; e.currentTarget.setAttribute('aria-pressed', names); wake();};
-let exT = 0; $('ex').oninput = e => {setEx(e.target.value); const t = performance.now(); if (!touched && t - exT > 140) {exT = t; frame(focus(), null, 1);}}; // the picture backs off as the parts spread $('ex').onchange = () => frame(focus(), null, 1);
+let exT = 0; /* the picture backs off as the parts spread */ $('ex').oninput = e => {setEx(e.target.value); const t = performance.now(); if (!touched && t - exT > 140) {exT = t; frame(focus(), null, 1);}}; $('ex').onchange = () => frame(focus(), null, 1);
 $('cutpos').oninput = cutAt;
 addEventListener('keydown', e => { // Esc closes the topmost thing, one step at a time
   if (e.key !== 'Escape' || e.target.closest?.('.find')) return;

@@ -233,3 +233,4 @@ body.nainen #views button:not([aria-pressed=true]){background:rgba(6,25,27,.62)}
 
 @media(min-width:1251px){#run #runn{flex:0 1 auto;max-width:44%;line-height:1.15}#run #scrub{min-width:170px}}
 @media(max-width:1000px) and (min-height:501px){body[data-tab=rakenne] #hint{bottom:calc(var(--bar,96px) + 74px + env(safe-area-inset-bottom))}}
+body #run #agel output{min-width:96px;font-size:20px;font-weight:600;color:var(--ink);text-align:right;white-space:nowrap}

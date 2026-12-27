@@ -2,7 +2,7 @@ name: Sivu GitHub Pagesiin
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'testit/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,21 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  tarkista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node testit/data.mjs
+      - run: npm install --no-save playwright@1.63 && npx playwright install --with-deps chromium
+      - run: node testit/sivu.mjs
   julkaise:
+    needs: tarkista
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
