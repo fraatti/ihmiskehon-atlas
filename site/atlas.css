@@ -3,7 +3,7 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:radial-gradient(75% 65% at 52% 38%,var(--g0),var(--g1) 55%,var(--g2)) fixed;color:var(--ink);font:16px/1.5 var(--ui)}
 [hidden]{display:none!important}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+html,body,body *{touch-action:pan-x pan-y}#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}body #c{touch-action:none}
 #c.on{cursor:pointer}#c:active{cursor:grabbing}
 button,input,summary{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:20px}

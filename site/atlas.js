@@ -104,7 +104,19 @@ let steady = 0, away = false; // steady: when the page had loaded and run for a 
 canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); vaihe('grafiikka katkesi'); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
 canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(27, 1, .05, 200);
+// A phone does not always tell that a finger was lifted (a screenshot, a call or a system gesture takes it). The controls would go on counting that finger, and pinching would never work again.
+// So the fingers are counted here too, and at every new touch the controls are put right. Listens before the controls do.
+const fingers = new Map(), recount = () => {ctl._pointers.length = 0; for (const k in ctl._pointerPositions) delete ctl._pointerPositions[k]; ctl.state = -1; for (const [id, q] of fingers) {ctl._pointers.push(id); ctl._pointerPositions[id] = new T.Vector2(q[0], q[1]);}};
+canvas.addEventListener('pointerdown', e => {if (e.pointerType !== 'touch') return; if (e.isPrimary && (fingers.size || ctl._pointers.length)) {fingers.clear(); recount();} fingers.set(e.pointerId, [e.pageX, e.pageY]);}, true);
+addEventListener('pointermove', e => {if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.pageX, e.pageY]);}, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {fingers.delete(e.pointerId); if (e.target !== canvas && ctl._pointers.includes(e.pointerId)) ctl._onPointerUp(e);}, true);
 const ctl = new OrbitControls(cam, canvas);
+canvas.addEventListener('touchstart', e => {
+  const n = e.targetTouches.length; if (ctl.enabled && fingers.size > n) {for (const id of [...fingers.keys()].slice(0, fingers.size - n)) fingers.delete(id); recount(); const [id, q] = [...fingers].pop(); ctl._onTouchStart({pointerId:id, pageX:q[0], pageY:q[1]});}
+}, {passive:true});
+for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => {if (!e.touches.length && (fingers.size || ctl._pointers.length)) setTimeout(() => {if (fingers.size || ctl._pointers.length) {fingers.clear(); recount();}});}, {passive:true});
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), {passive:false}); // pinching over a panel would enlarge the whole page on an iPhone
+document.addEventListener('visibilitychange', () => {if (document.hidden) {fingers.clear(); recount();}});
 Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoomSpeed:.9, minDistance:.35, maxDistance:150, zoomToCursor:true});
 
 { // softbox studio used only for reflections and ambient light
