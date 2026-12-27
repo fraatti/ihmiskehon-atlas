@@ -53,7 +53,7 @@ vec3 press(vec3 o,float th,float sd){ // soft tissue gives way to the saddle: wh
   float x=o.x*100.,f=(o.z-uSat.x)*100.,u=(o.y-uSat.y)*100.;if(f<-90.||f>300.||u>14.||u<-330.||abs(x)>140.)return o;
   float w=(15.5+(uSat.z-15.5)*(1.-smoothstep(4.,92.,f)))*sqrt(max(0.,1.-pow(max(0.,-12.-f)/52.,2.))),near=smoothstep(-90.,-64.,f),t=smoothstep(.35,.85,th),ta=min(1.,2.*t),tb=max(0.,2.*t-1.),a=x*sd,we=17.+(max(w,17.)-17.)*smoothstep(-105.,-65.,u),d=a-we-7.;
   float b=near*(1.-smoothstep(3.,14.,u))*smoothstep(-330.,-230.,u)*(1.-smoothstep(230.,300.,f)),X=mix(x,sd*(a+(we+7.+.5*(d+sqrt(d*d+256.))-a)*b),ta),e=abs(X);
-  float c=near*(1.-smoothstep(212.,240.,f))*max((1.-smoothstep(w+3.,w+18.,e))*(1.-tb),1.-smoothstep(w+1.,w+7.,e));
+  float c=near*(1.-smoothstep(212.,240.,f))*max((1.-smoothstep(w+3.,w+18.,e))*(1.-tb),(1.-smoothstep(w+1.,w+7.,e))*smoothstep(-110.,-40.,u));
   return vec3(X*.01,uSat.y+(u+(1.5+12.5/(1.+(14.-u)/12.5)-u)*c)*.01,o.z);}
 float thighs(out float sd){vec4 w=bw/255.;float th=0.;sd=0.;for(int i=0;i<4;i++){float g=bi[i];if(g>29.5&&g<34.5||g>67.5){th+=w[i];sd-=w[i];}else if(g>55.5){th+=w[i];sd+=w[i];}}return th;} // share of the leg bones, and whether left or right
 void lie(inout vec3 p,inout vec3 n,vec3 q,float th){float s=(1.-smoothstep(26.,44.,abs(q.x)))*(1.-smoothstep(752.,800.,q.y))*smoothstep(100.,128.,q.z)*(1.-smoothstep(.3,.65,th))*uSat.w;if(s<=0.||q.y<600.)return;float c=cos(s),e=sin(s);vec2 a=p.yz-vec2(7.82,1.22);p.yz=vec2(7.82,1.22)+vec2(a.x*c+a.y*e,a.y*c-a.x*e);n.yz=vec2(n.y*c+n.z*e,n.z*c-n.y*e);} // the outer genitals of a seated body lie forwards

@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.16.2, 27.12.2026
+
+**Korjattu**
+- Pyöräilyssä polvi ei koukistu enää liikaa: kammen pituus ja satulan korkeus sovitetaan jalan mittaan. Polven koukistus ylhäällä on 116–117° (ennen 122°).
+
 ## 0.16.1, 27.12.2026
 
 **Uutta**
