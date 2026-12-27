@@ -20,6 +20,7 @@ Päivitetty 27.12.2026.
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat ja pakarat valmiit (irrallisia ryhmiä 77 → 0), kädet, kaula, vartalo ja pää kesken |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
+| Peräaukkokanava ja sulkijalihakset | 🔧 | kanava ja sisempi sulkijalihas puuttuvat, peräsuoli päättyy umpinaisena sulkijalihaksen alapuolelle |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
