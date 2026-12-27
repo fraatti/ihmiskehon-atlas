@@ -397,7 +397,23 @@
       1
      ],
      "o": "Läpät",
-     "t": "Läpät päästävät veren vain yhteen suuntaan. Nystylihakset jänteineen estävät eteis-kammioläppiä kääntymästä ympäri. Läppiä on neljä, mutta aorttaläppä puuttuu tästä mallista."
+     "t": "Läpät päästävät veren vain yhteen suuntaan. Nystylihakset jänteineen estävät eteis-kammioläppiä kääntymästä ympäri. Läppiä on neljä: kolmiliuskaläppä, hiippaläppä, keuhkovaltimoläppä ja aorttaläppä."
+    },
+    {
+     "fit": "^(Aorttaläppä|Keuhkovaltimoläppä)\\|",
+     "nimet": "^(Aorttaläppä|Keuhkovaltimoläppä)\\|",
+     "f": [
+      "keho",
+      "lapat"
+     ],
+     "d": [
+      -0.35,
+      1,
+      0.75
+     ],
+     "s": 12,
+     "o": "Aorttaläppä",
+     "t": "Aorttaläppä on vasemman kammion ja aortan välissä. Kun kammiot supistuvat, sen kolme purjetta painuvat sivuille. Kammioiden levätessä ne sulkeutuvat. Kuva on hidastettu."
     },
     {
      "fit": "wall of heart|^(Aortan kaari|Yläonttolaskimo)",

@@ -12,17 +12,17 @@ Päivitetty 27.12.2026.
 
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
-| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 100 osaa, selaintesti ja kuvat |
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 101 osaa, selaintesti ja kuvat |
 | Suomenkieliset nimet | 🔧 | siteiden nimiä tarkistetaan sanastoista |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🔧 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
-| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | |
+| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat ja pakarat valmiit (irrallisia ryhmiä 77 → 0), kädet, kaula, vartalo ja pää kesken |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
-| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🔧 | |
+| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🔧 | aineistoa etsitään |
 | Jalkapohjan kalvojänne, lannerangan ja suoliluun side, olkapään raot | 🔧 | |
 

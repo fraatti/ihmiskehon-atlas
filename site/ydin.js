@@ -51,6 +51,7 @@ vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
 vec4 fetchB(float g,int r){return texelFetch(tB,ivec2(int(g+.5)*3+r,0),0);}
 float pressure(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 float pulseAt(float mm){float d=mm/max(uTau.z,1.);float a=uTau.x-.09-d;return a>=0.?pressure(a):pressure(uTau.y-.09-d);}
+float valveAt(){float a=uTau.x-.09;return uTau.w<=0.?0.:smoothstep(0.,.0275,a)*(1.-.25*clamp((a-.0275)/.237,0.,1.))*(1.-smoothstep(.2645,.3085,a));} // semilunar valves: they open in 27.5 ms, sink slowly for 237 ms and shut in 44 ms (Zhong 2021, MRI); how far they sink in the slow phase is an estimate
 bool hairy(vec4 t6){return t6.x>9.5&&t6.y>30.&&PT(8).y>13.5;}
 vec3 ageF(vec3 q){float hd=smoothstep(1400.,1450.,q.y),ws=smoothstep(770.,1000.,q.y)*(1.-smoothstep(1080.,1290.,q.y))*(1.-smoothstep(150.,175.,abs(q.x)));float f=mix(mix(uAgeW.x,uAgeW.y*mix(1.,mix(.55,1.,smoothstep(890.,990.,q.y)),step(q.y,990.))*(1.+.9*exp(-(q.y-1072.)*(q.y-1072.)/2800.)*smoothstep(90.,150.,q.z)),ws),uAge.x,hd);return vec3(f,mix(mix(uAgeW.x,min(uAgeW.y,uAge.x),smoothstep(770.,1290.,q.y)),uAge.x,hd),f);} // limbs, waist and head follow their own measured curves; the waist widens but does not slide down in proportion, which would fold the belly into a shelf
 void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
@@ -66,6 +67,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   if(uLev.z>0.&&t6.x>9.5&&q.z>158.&&q.y>1524.&&q.y<1543.){ // blink: the upper lid slides down to the lower one, the skin above it stretches
     float x=(abs(q.x)-(q.x>0.?28.8:31.))/10.;float gap=x*x<1.?6.5*pow(1.-x*x,.6):0.;p.y-=uLev.z*gap*smoothstep(1527.6,1529.,q.y)*(1.-smoothstep(1532.,1542.5,q.y))*smoothstep(158.,166.,q.z);
   }
+  if(t6.x>6.5&&t6.x<7.5)p+=zup(sg(fb.xyz))*16.*valveAt(); // the free bytes of a semilunar valve hold the way of each point from shut to open
   if(t6.w>.5&&t6.w<1.5){ // heart: the apex stays, the plane of the valves is pulled towards it, ventricles narrow and twist, atria squeeze just before. The great vessels follow the same field and it dies out along them, so nothing comes apart
     vec3 C=vec3(22.,1238.,122.),ax=normalize(vec3(.62,-.62,.48)),r=q-C;float R=length(r),a=dot(r,ax);float wv=smoothstep(-22.,8.,a),wa=1.-wv,F=mix(1.-smoothstep(42.,105.,R),1.-smoothstep(76.,130.,R),wv);
     float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 o=r-ax*a,s=o*cos(th)+cross(ax,o)*sin(th);
@@ -97,7 +99,7 @@ void body(out vec3 P,out vec3 N){
   if(sk&&uAn.y>0.&&uAge.x>0.){int i=gl_VertexID-int(uAn.x+.5);n=normalize(n+sg(texelFetch(tA,ivec2(i&511,i>>9),0).xyz*255.)*min(ageF(q).x,1.2));} // folds catch the light
   float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));p+=d;
     if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}} // the skin leans as the field stretches it
-  deform(p,n,q,flow,t5,t6,mk);p*=.01;
+  deform(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t5,t6,mk);p*=.01; /* the inside of a hollow artery moves with its outside */
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
   P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);

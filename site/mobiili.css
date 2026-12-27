@@ -158,3 +158,5 @@ body.puh.kierros:not(.sheet,.vain,[data-tab=kipu],[data-tab=visa]) :is(#jaa,#kam
 .puh #ala #lampo:not([hidden]){grid-column:1/-1!important;grid-row:auto;margin:0;font-size:13px;white-space:nowrap}.puh #ala #lampo.ei{white-space:normal}.puh #ala #lampo i{width:min(120px,24vw)}
 .puh #ala #kerrok{position:absolute;left:8px;right:8px;max-height:min(40vh,340px)}.puh #kerrok #sys{grid-template-columns:1fr}.puh #kerrok #kerrokp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.puh #kerrok #kerrokp button{flex:none}
 .vaaka #ala #lampo{display:none!important}
+/* narrow windows: tabs closer together so that the buttons on the right keep their own room */
+@media(min-width:1001px) and (max-width:1200px){#modes{gap:0;right:190px}#modes button{padding:0 7px;font-size:16.5px}body #jaa{right:60px}body #kam{right:112px}}
