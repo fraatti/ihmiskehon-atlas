@@ -8,6 +8,8 @@ S=rng.normal(size=(4000,3));S/=np.linalg.norm(S,axis=1,keepdims=True)
 import scipy.sparse as sp
 sys.path.insert(0,R+'/osat_viimeistely/skriptit');import sovitus
 LUMPY={o['id'] for o in json.load(open(R+'/osat_ylalihakset/osat.json'))} if os.path.exists(R+'/osat_ylalihakset/osat.json') else set()
+LUMPY|={i+'_rajattu' for i in LUMPY}
+JUURI=lambda i:re.sub(r'_(tt|rajattu)$','',i) # a part made anew under a new id
 REMADE={o['id'] for o in json.load(open(R+'/osat_mallinnetut/osat.json'))} if os.path.exists(R+'/osat_mallinnetut/osat.json') else set()
 def fn(v,f):return np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
 def vn(v,f):
@@ -26,7 +28,7 @@ def ao(mi,v,n,N,far):
 def clean(v,f):
     u,inv=np.unique(np.round(v,3),axis=0,return_inverse=True);f=inv.reshape(-1)[f];f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]
     ix,inv=np.unique(f,return_inverse=True);return u[ix].astype(float),inv.reshape(-1,3).astype(np.int64)
-sys.path.insert(0,R+'/skriptit');import puutteet
+sys.path.insert(0,R+'/skriptit');import puutteet,tekstit
 POIS={'N_lonkkaluu_L','N_lonkkaluu_R','N_ristiluu','N_hantaluu','N_lonkkavaltimo_L','N_lonkkavaltimo_R','N_lonkkalaskimo_L','N_lonkkalaskimo_R'} # bones come from the Denver set, the iliac vessels from the pelvic set
 KUVAUS=[(r'N_C7$','Kaularangan alin nikama. Sen pitkä okahaarake tuntuu niskan tyvessä.'),(r'N_C\d$','Kaularangan nikama. Poikkihaarakkeiden aukoista kulkee nikamavaltimo kohti aivoja (C6–C1).'),
 (r'N_T\d+$','Rintarangan nikama. Kylkiluut niveltyvät siihen.'),(r'N_L\d$','Lannerangan nikama. Kookas nikaman runko kantaa ylävartalon painoa.'),
@@ -111,19 +113,27 @@ def tulos(m,r,span): # the rule of kat/viitteet/yhteenveto.md: inside 2 standard
         ok=[abs(m-r)<=.2*abs(r)+1e-9]
     return 'vastaa' if any(ok) else 'poikkeaa'
 LUKU=lambda x:isinstance(x,(int,float)) and not isinstance(x,bool)
-def rivit(i,L,oma): # checked rows of one part; if the part has been made anew since the check, its own number is the current one and the result is worked out again
-    out=[];M={};NIMI=lambda t:re.sub(r'\W+',' ',re.sub(r'\(.*?\)|levytilan',' ',str(t or '').lower())).split()
+def rivit(i,L,oma,vanha=False): # checked rows of one part; if the part has been made anew since the check, its own number is the current one and the result is worked out again
+    out=[];M={};NIMI=lambda t:re.sub(r'\W+',' ',re.sub(r'\(.*?\)|levytilan',' ',re.sub(r'(_|, *)(ml|mm²?|cm³)$','',re.sub('^vaakasuora poikkipinta ','poikkipinta-ala ',str(t or '').lower().strip())))).split()
     own=[o for o in ([oma] if isinstance(oma,dict) else list(oma or [])) if not (isinstance(o,dict) and str(o.get('suure')).startswith('valokuvaraja'))];same=len(own)==len(L) # the checked rows are in the order of the part's own rows, with better wording
     for o in own:
         if isinstance(o,dict) and LUKU(o.get('malli_arvo')):M[' '.join(NIMI(o.get('suure')))]=o['malli_arvo']
     for k,o in enumerate(L):
+        if not o.get('src'):continue # no source, not shown
         if o.get('viite_arvo') is None and not o.get('viite_vaihtelu') or 'kesken' in str(o.get('viite_tila')):continue
+        if tekstit.SISAINEN.search(str(o.get('suure'))):continue
         if i in LUMPY and 'osuus TT-kuvassa' in str(o.get('suure')):continue # her own CT also set the edge of these muscles: not an independent comparison
         o=dict(o);n=own[k].get('malli_arvo') if same and isinstance(own[k],dict) and LUKU(own[k].get('malli_arvo')) else M.get(' '.join(NIMI(o.get('suure'))))
+        if vanha and n is None:print('rivi jätetty pois, uudella osalla ei ole omaa mittaa:',i,o['suure']);continue
         if n is None and M and not same and i in LUMPY|REMADE and o.get('malli_arvo') not in M.values():print('rivi jätetty pois, osa on tehty uudelleen eikä mittaa ole:',i,o['suure']);continue
         if n is not None and LUKU(o.get('malli_arvo')) and abs(n-o['malli_arvo'])>1e-6:
             t=tulos(n,o['viite_arvo'] if LUKU(o.get('viite_arvo')) else None,o.get('viite_vaihtelu'));print('mitta muuttunut tarkistuksen jälkeen',i,o['suure'],o['malli_arvo'],'→',n,o.get('tulos'),'→',t);o['malli_arvo']=n;o['tulos']=t;o.pop('huom',None) if re.search(r'[Mm]allin|todelli',str(o.get('huom'))) else 0
         out.append({k:(siisti(v) if isinstance(v,str) and k!='src' else v) for k,v in o.items() if k in('suure','malli_arvo','viite_arvo','viite_vaihtelu','ryhma','src','tulos','huom') and v not in(None,'','—','-','–')})
+    for o in out:
+        o['suure']=tekstit.suure(str(o.get('suure') or 'Mitta'))
+        if o.get('huom'):
+            o['huom']=tekstit.huom(o['huom'])
+            if not o['huom']:o.pop('huom')
     for o in out: # only the measure and its reference are told, never a guess at why they differ
         if o.get('huom'):
             h=' '.join(t for t in re.split(r'(?<=\.) ',re.sub(r': verenpaine puuttuu[^.]*','',o['huom'])) if not SYY.search(t))
@@ -167,9 +177,9 @@ def load():
             if not os.path.exists(q):varo('ei verkkoa',d,o['id']);continue
             z=lue(q)
             if z is None:continue
-            o['s']=RASVA.get(o['id'],o['s']);o['en']=englanti(o['id'],o.get('en'))
-            o['d']=siisti(o.get('d')) or MIES.get(LA(o.get('l') or '')) or kuvaus(o['id']);o['d']=re.sub(r'(?<=\d)-(?=\d+ mm)','–',o['d'] or '');o['src']=lahde(o.get('src'))
-            o['vertailu']=rivit(o['id'],V.get(o['id'],[]),o.get('vertailu'))
+            o['n']=o['n'].replace('Telaluun rusto','Telaluun nivelrusto').replace('telaluun rusto','telaluun nivelrusto');o['s']=RASVA.get(o['id'],o['s']);o['en']=englanti(o['id'],o.get('en'))
+            o['d']=tekstit.puhdas(dict(o,d=siisti(o.get('d'))));o['d']=(o['d'] if re.search(r'\w',o['d']) and not o['d'].startswith(('Arvioitu','Levyn reuna')) else ' '.join(x for x in (MIES.get(LA(o.get('l') or '')) or kuvaus(re.sub('_tt$','',o['id'])),o['d']) if x));o['d']=re.sub(r'(?<=\d)-(?=\d+ mm)','–',o['d'] or '');o['src']=lahde(o.get('src'))
+            o['vertailu']=rivit(o['id'],V.get(o['id']) or V.get(JUURI(o['id'])) or V.get({'N_Ruokatorvi_tt':'N_ruokatorvi'}.get(o['id']),[]),o.get('vertailu'),o['id'] not in V)+jlue(R+'/data/omat_rivit.json').get(o['id'],[])
             v,f=clean(*z);RAW[o['id']]=z;P=[p for p in P if p[0]['id']!=o['id']];P.append((o,v,f));n+=1 # the same id again replaces the earlier one
             pois|={os.path.basename(i) for i in ([o['korvaa']] if isinstance(o.get('korvaa'),str) else o.get('korvaa') or [])}-{o['id']}
         print(' ',d,n,'osaa');q=f'{R}/{d}/puuttuu.json'
@@ -179,7 +189,7 @@ def load():
                 if g:gone.append(siisti(g))
     for i in [i for i in V if not any(p[0]['id']==i for p in P)]:print('viite osalle, jota ei ole:',i)
     if pois:print('korvattu toisilla osilla',sorted(pois));P=[p for p in P if p[0]['id'] not in pois]
-    siirrot(P);sovitus.jalat(P,LUMPY);sovitus.ihon_alle(P);oikaise(P);return P,gone
+    siirrot(P);sovitus.jalat(P,LUMPY);sovitus.ihon_alle(P);oikaise(P);tekstit.valit(P);return P,gone
 def testi():
     D=pickle.load(open(R+'/data/hra.pkl','rb'));T=lambda v:np.stack([1000*v[:,0],-1000*v[:,2]-60,1000*v[:,1]+795],1);P=[]
     for k,s in(('3d-vh-f-skin','skin'),('VH_F_Pelvis','bone'),('VH_F_Uterus','uro'),('3d-vh-f-mammary-gland-l','uro'),('3d-vh-f-mammary-gland-r','uro'),('VH_F_Knee_L','bone'),('VH_F_Knee_R','bone'),('VH_F_Liver','digest')):

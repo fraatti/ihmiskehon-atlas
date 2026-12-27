@@ -100,7 +100,7 @@ function dress(p) {
   let seed = 0; for (const ch of p.id) seed = (seed*31 + ch.charCodeAt(0)) % 997;
   const j = (seed/997 - .5), amt = {muscle:.12, nerve:.16, bone:.05, digest:.05}[p.s] || .03;
   for (const c of [a, b]) c.offsetHSL(j*amt*.16, j*amt*.4, (((seed*7)%997)/997 - .5)*amt*.55);
-  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n);
+  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
   const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
   core.put(p, 0, 0, 0, 0, 0); core.put(p, 1, a.r, a.g, a.b, rough); core.put(p, 2, b.r, b.g, b.b, cc); core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0);
   const heart = p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en), lung = /lung|bronchus/.test(p.en);
@@ -313,7 +313,7 @@ function put(n, text, x, y, used, q, must, side) {
   const w = innerWidth, tw = text.length*6.7 + 6, R = w - q.r - x - 10, L = x - 10 - Math.max(8, q.l - 6); let left = !!(tw > R && L > R || side && tw <= L), room = left ? L : R, k = Math.ceil(tw*(tw > room ? 1.15 : 1)/room); if (room < 90 || k > (must ? 4 : 2)) return null;
   const at = l => {const m = Math.min(tw, l ? L : R); return [l ? x - 10 - m : x - 4, y - 9, l ? x + 4 : x + 10 + m, y - 9 + 17*k];}, hit = r => used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]); let r = at(left);
   if (hit(r)) {if (k > 1 || tw > (left ? R : L)) return null; left = !left; r = at(left); if (hit(r)) return null;} used.push(r);
-  const e = pool[n] || (pool[n] = $('labels').appendChild(html('span'))); if (e.textContent !== text) e.textContent = text; e.classList.toggle('v', left); e.classList.toggle('w', k > 1); e.classList.toggle('b', !!F?.block); e.style.maxWidth = k > 1 ? (left ? L : R) + 'px' : '';
+  const e = pool[n] || (pool[n] = $('labels').appendChild(html('span'))); if (e.textContent !== text) e.textContent = text; e.classList.toggle('v', left); e.classList.toggle('w', k > 1); e.classList.toggle('b', !!F?.block || nainen.on); e.style.maxWidth = k > 1 ? (left ? L : R) + 'px' : '';
   e.style.transform = left ? `translate(calc(${x - 10 | 0}px - 100%),${y - 9 | 0}px)` : `translate(${x + 10 | 0}px,${y - 9 | 0}px)`; e.style.color = ''; e.hidden = false; return e;
 }
 const LAYERS = ['sarveiskerros', 'orvaskesi', 'verinahka', 'ihonalaiskudos', 'karvatuppi', 'talirauhanen', 'hikirauhanen', 'karvankohottajalihas', 'hiussuonet', 'hermopaate', 'karva', 'hikitiehyt', 'pintapunos', 'nystykerros', 'pacini', 'meissner', 'valtimo', 'laskimo', 'hermo']; // names on the cross-section of the skin, the ones explained in the text first
@@ -336,7 +336,7 @@ function labels(rest) {
   if (names && ready && !fly && F?.block?.group.visible) n = layers(used); else if (names && ready) {
     const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .12) && !F?.quiet && !(F?.few && F.tab === 'vaivat' && exNow < .12);
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
-    const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : 22;
+    const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : nainen.on && !scope && exNow > .5 ? 12 : 22;
     const c = L.filter(p => !masked.has(p.k)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
       .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05*(THIN[o.p.s] || 1))(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
@@ -362,7 +362,7 @@ function select(p, quiet) {
 }
 function setEx(v) {ex = +v; if (ex && stale) layout(); $('ex').value = ex; $('ex').style.setProperty('--p', ex*100 + '%'); wake(1);}
 function isolate(p, withN) {
-  joint = !!withN; scope = new Set([p.k, ...(withN ? p.c3.map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
+  joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
 }
 function setMode(k, v) {
   if (scope) { // inside a view such as the knee the switches act on that view only
@@ -406,7 +406,7 @@ function info() {
   const h = html('h2'), la = html('p'), k = html('p'), x = button('×', () => select(null), 'x'); x.setAttribute('aria-label', 'Sulje');
   h.textContent = p.n; h.className = /[^\s-]{21}/.test(p.n) ? 'pit2' : /[^\s-]{16}/.test(p.n) ? 'pit' : ''; la.className = 'la'; la.textContent = p.l; k.className = 'k';
   const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
-  k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
+  k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : nainen.on && /Pituus keskiviivaa/.test(p.d) ? '' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
   const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
   if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {F.go('rakenne'); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
@@ -414,7 +414,7 @@ function info() {
   a.append(button('Tarkenna', () => frame([p], null, 1)), button('Eristä', () => isolate(p)), button('Piilota', () => {hidden.add(p.k); select(null, 1); apply();}), button('Koko keho', () => setView('koko'))); e.append(a);
   if (p.c3.length) {
     const t = html('h3'); t.textContent = `Koskettaa näitä (${p.c3.filter(([q]) => P[q].m).length})`; const n = html('div'); n.className = 'nb'; if (joint) a.firstChild.after(t, n); else e.append(t, n);
-    for (const [q] of p.c3) {const o = P[q]; if (!o.m) continue; const b = button('', () => {if (st(o) !== 2) isolate(o); else {select(o); if (joint) isolate(o, 1);}}); b.style.setProperty('--c', sysOf(o.s).c); const s = html('span'), i = html('i'), g = html('u'); g.textContent = o.lab; i.textContent = o.l; s.append(g, i); b.append(s); n.append(b);}
+    for (const [q] of nainen.order(p, P)) {const o = P[q]; if (!o.m) continue; const b = button('', () => {if (st(o) !== 2) isolate(o); else {select(o); if (joint) isolate(o, 1);}}); b.style.setProperty('--c', sysOf(o.s).c); const s = html('span'), i = html('i'), g = html('u'); g.textContent = o.lab; i.textContent = o.l; s.append(g, i); b.append(s); n.append(b);}
   }
 }
 /* on a phone the card is low, so that the body shows; the arrow, or opening more text in it, makes it taller */
@@ -434,10 +434,11 @@ function search(all) {
   const find = w => P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length);
   const add = (p, c) => {const l = html('li'), b = button('', () => pick(p), c), i = html('i'); b.textContent = p.lab; i.textContent = p.l || ''; b.append(i); l.append(b); u.append(l);}, say = t => {const l = html('li'); l.textContent = t; l.className = 'say'; u.append(l);};
   let parts = []; for (let n = 0; !parts.length && n < 4; n++) parts = find(w.map(x => cut(x, n)));
+  const gap = nainen.on && !find(w).length && nainen.lacking(typed); if (gap) {parts = []; say(`Puuttuu mallista vielä: ${gap}.`);}
   let more = others(w); if (!parts.length && !more.length && w.length > 1) {const s = new Set(); for (const x of w.filter(x => x.length > 3 && !PAIN.test(x))) for (const o of others([x])) if (!s.has(o.n)) {s.add(o.n); more.push(o);}} // no page has all the words
   const same = o => fold(o.n) === typed ? 0 : 1, ache = !PAIN.test(typed) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, 4), ...more.slice(0, 6), ...parts.slice(4), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first
   hits = nainen.on ? [...hits, ...ache] : [...ache, ...hits]; const near = hits.length ? null : NEAR.find(n => w.some(x => n[0].test(x))), lim = all ? 200 : 12;
-  if (!hits.length) {say(near ? `Atlaksessa ei ole sivua haulle ”${$('q').value.trim()}”. Lähimmät aiheet:` : `Ei osumia haulla ”${$('q').value.trim()}”. Kokeile toista sanaa tai jatka tästä:`);
+  if (!hits.length) {if (!gap) say(near ? `Atlaksessa ei ole sivua haulle ”${$('q').value.trim()}”. Lähimmät aiheet:` : `Ei osumia haulla ”${$('q').value.trim()}”. Kokeile toista sanaa tai jatka tästä:`);
     const L = [...(near ? near[1].map(i => F?.finds.find(o => o.id === i)).filter(Boolean).map(o => ({...o, lab:o.n})) : []), ...(nainen.on ? [] : [KIPU]), {lab:'Selaa sairauksia', l:'Vammat ja sairaudet', go:() => F.browse('sairaudet')}, ...(nainen.on ? [] : [{lab:'Selaa vammoja', l:'Vammat ja sairaudet', go:() => F.browse('vammat')}]), ...(near || nainen.on ? [] : [{lab:'Selaa liikkeitä', l:'Liike', go:() => F.browse('liike')}])]; for (const o of L) add(o); return;}
   for (const p of hits.slice(0, lim)) add(p);
   if (hits.length > lim) {const l = html('li'); l.append(button(`Näytä kaikki ${hits.length}`, () => {search(1); u.querySelectorAll('button')[lim]?.focus();}, 'all')); u.append(l);}

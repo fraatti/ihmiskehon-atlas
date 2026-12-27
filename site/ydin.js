@@ -310,12 +310,20 @@ export function tissue(kind, cuts) {
         {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx),qx=dFdx(vRest),qy=dFdy(vRest);float dt=dot(dx,r1);
          vec3 gr=sign(dt)*(dot(gh,qx)*.01*r1+dot(gh,qy)*.01*r2);float mg=length(gr)/max(abs(dt),1e-12);gr*=1./(1.+mg*.9);vec3 nn=abs(dt)*normal-gr;float nl=dot(nn,nn);if(nl>1e-30)normal=nn/sqrt(nl);}`)
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(mix(clearcoatNormal,normal,.6));')
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=occ;reflectedLight.indirectSpecular*=occ*occ;reflectedLight.directDiffuse*=mix(.45,1.,occ);reflectedLight.directSpecular*=occ;
+      .replace('#include <aomap_fragment>', `
+        #if defined(NAIS) && KIND==3
+          reflectedLight.indirectDiffuse*=vec3(1.30,1.,.80); // the sky light alone makes skin in the shade grey: her skin is warmed there
+        #endif
+        reflectedLight.indirectDiffuse*=occ;reflectedLight.indirectSpecular*=occ*occ;reflectedLight.directDiffuse*=mix(.45,1.,occ);reflectedLight.directSpecular*=occ;
         #ifdef USE_CLEARCOAT
         clearcoatSpecularIndirect*=occ;clearcoatSpecularDirect*=occ;
         #endif
         #if NUM_DIR_LIGHTS>0
-        {float nl=dot(geometryNormal,directionalLights[0].direction);vec3 w=vec3(KIND==3?.17:.24,.10,.07)*t8.z; // light that has travelled under the surface reddens the edge of the shade
+        {float nl=dot(geometryNormal,directionalLights[0].direction);vec3 w=vec3(KIND==3?.17:.24,.10,.07)*t8.z;
+         #if defined(NAIS) && KIND==3
+           w=vec3(.14,.11,.09)*t8.z; // on the uneven surface of a scan a strong red edge breaks into patches like bruises
+         #endif
+         // light that has travelled under the surface reddens the edge of the shade
          reflectedLight.directDiffuse+=max((nl+w)/(1.+w)-max(nl,0.),0.)*directionalLights[0].color*diffuseColor.rgb*RECIPROCAL_PI*occ*occ;}
         #if KIND==4
         {vec3 T4=normalize(mat3(viewMatrix)*hT+normal*(st-.5)*.35),V=normalize(vViewPosition),hs=vec3(0.);for(int i=0;i<NUM_DIR_LIGHTS;i++){vec3 L=directionalLights[i].direction;float th=dot(T4,normalize(L+V)),s=sqrt(max(0.,1.-th*th)),d=smoothstep(-.1,.6,dot(geometryNormal,L));hs+=directionalLights[i].color*d*(pow(s,90.)*.035+pow(s,18.)*.10*(cA*3.));}
