@@ -2,6 +2,24 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.14.0, 27.12.2026
+
+**Uutta**
+- Liikkeet pyörivät tasaisesti 60 kuvaa sekunnissa (mitattu MacBook Air M1:llä, aiemmin 43–50). Lähikuvat piirretään kevyemmin.
+- Hiippaläppä ja kolmiliuskaläppä avautuvat ja sulkeutuvat sydämen tahdissa. Lisätty aivosirppi, pehmeä suulaki ja kitakieleke.
+
+- Leikkauspinnat on tehty uudelleen: umpinainen kudos näkyy umpinaisena, rasva näkyy ihon ja lihasten välissä, ja aivot näyttävät leikkeeltä. Koko kehon leikkauksessa piirretään noin 40 % vähemmän.
+- Haku ymmärtää taivutusmuodot ja yhden kirjaimen kirjoitusvirheet.
+- Yksikkötestit laskennalle, haulle ja linkeille.
+
+**Korjattu**
+- Leikkaus ei enää poista ihoa väärästä paikasta liikkeissä.
+- Sydänkohtauksen varoitus tulee kipukartalla molemmilta puolilta.
+- Keskivartalon, lantion ja nivusten hermot liittyvät toisiinsa ja selkäytimeen. Irrallisia hermoja ei enää ole näillä alueilla.
+- Pyöräily: satula ja istuma-asento, housut pysyvät päällä myös leikattaessa.
+- Lay-upin ja potkun tukijalka ei enää liu'u. Kädet pysyvät laatikossa pyöreäselkäisessä nostossa. Askelkyykyssä varpaat pysyvät lattian päällä eikä jalka liu'u.
+- Aivokuoren ja valkean aineen väliset raot, alaonttolaskimon sauma ja mykiön leikkauspinta.
+
 ## 0.13.2, 27.12.2026
 
 **Korjattu**

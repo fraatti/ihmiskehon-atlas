@@ -2,7 +2,7 @@
 // and the skin and the hairs under it are not drawn (uHou in ydin.js), so nothing can come through.
 import {whole} from './muoto.js';
 import * as T from 'three';
-import {HEAD, U, vert} from './ydin.js';
+import {HEAD, INSAT, U, vert} from './ydin.js';
 
 let made = null;
 export const wear = core => made ||= sew(core).catch(e => {made = null; throw e;}); // fetched once, the first time the shorts are needed; a failed fetch can be tried again
@@ -14,10 +14,10 @@ async function sew(core) {
   const g = new T.BufferGeometry(), v16 = new T.InterleavedBuffer(new Uint16Array(b, 8, n*8), 8), v8 = new T.InterleavedBuffer(new Uint8Array(b, 8, n*16), 16), w = new T.InterleavedBuffer(new Uint8Array(b, 8 + n*16, n*8), 8);
   for (const [k, d, o] of [['pa', v16, 0], ['nt', v8, 8], ['fb', v8, 12], ['bi', w, 0], ['bw', w, 4]]) g.setAttribute(k, new T.InterleavedBufferAttribute(d, 4, o));
   g.setAttribute('pid', new T.BufferAttribute(new Uint16Array(n).fill(skin.k), 1)); g.setIndex(new T.BufferAttribute(new Uint16Array(b, 8 + n*24, m), 1));
-  const own = s => s.replace('if(sk&&uAn.y>0.', 'if(false&&uAn.y>0.').replace('127.*uAge2.y*ageF(q);', '127.*uAge2.y*ageF(q)+n*3.*max(uAgeW.x,min(uAgeW.y,1.));'), /* an aged belly needs 3 mm more room */ gone = 'if(uCut>.5&&dot(vW,uPl.xyz)>uPl.w||uDis[0]>0.&&vRest.y/1685.>1.25-uDis[0]*1.5)discard;'; // cut and faded in with the skin
-  const VARY = 'centroid varying vec3 vRest,vW;centroid varying vec4 vAF;uniform float uCut,uDis[16];uniform vec4 uPl;uniform highp sampler3D tN;\n';
+  const own = s => s.replace('if(sk&&uAn.y>0.', 'if(false&&uAn.y>0.').replace('127.*uAge2.y*ageF(q);', '127.*uAge2.y*ageF(q)+n*3.*max(uAgeW.x,min(uAgeW.y,1.));'), /* an aged belly needs 3 mm more room */ gone = 'if(insat(vW)||uCut>.5&&dot(vW,uPl.xyz)>uPl.w||uDis[0]>0.&&vRest.y/1685.>1.25-uDis[0]*1.5)discard;'; // cut and faded in with the skin
+  const VARY = 'centroid varying vec3 vRest,vW;centroid varying vec4 vAF;uniform float uCut,uDis[16];uniform vec4 uPl;uniform highp sampler3D tN;\n' + INSAT;
   const mat = new T.MeshStandardMaterial({roughness:.92, metalness:0, side:T.DoubleSide}); mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = own(vert(s.vertexShader));
+    Object.assign(s.uniforms, U); s.vertexShader = '#define VAATE\n' + own(vert(s.vertexShader)); // VAATE: in a cut the cloth is drawn a little nearer, so that a bent muscle does not show through it
     s.fragmentShader = (VARY + `float vn(vec3 x){vec3 i=floor(x),f=x-i;return texture(tN,(i+f*f*(3.-2.*f)+.5)/64.).r;}
 float fold(vec3 p,float e){ // height of the cloth in mm: long soft folds that run out from the groin and down the legs, gathers under the waistband
   float s=p.x<0.?-1.:1.;vec2 d=vec2(abs(p.x)-20.,p.y-745.);float r=length(d),a=atan(d.y,d.x),leg=smoothstep(790.,700.,p.y);

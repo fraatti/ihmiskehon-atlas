@@ -3,18 +3,28 @@
 import * as T from 'three';
 
 export const KINDS = 5, MARKS = 12, COLS = 12; // column 8: bump strength, surface type, subsurface softness, slenderness (see SURF in atlas.js); 9-11: how a disease changes the whole part (paint in toiminnot.js): tint and its strength | swelling mm, height and width of nodules mm, opacity when see-through | from-to along the vessel or gut, winding mm, softness of the ends
-function noiseTable() { // 64^3 random lattice. Each texel also holds its y and z neighbours, so two fetches give all eight corners of a cell.
+export function noiseTable() { // 64^3 random lattice. Each texel also holds its y and z neighbours, so two fetches give all eight corners of a cell.
   const n = 64, h = new Uint8Array(n*n*n), d = new Uint8Array(n*n*n*4), f = v => {v = v*.3183099; return v - Math.floor(v);}; let i = 0;
   for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {const a = f(x + 2.2305)*17, b = f(y + .355)*17, c = f(z + 1.3163)*17, v = a*b*c*(a+b+c); h[i++] = (v - Math.floor(v))*255.99;}
   const at = (x, y, z) => h[(z%n)*n*n + (y%n)*n + x]; i = 0; for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {d[i++] = at(x, y, z); d[i++] = at(x, y+1, z); d[i++] = at(x, y, z+1); d[i++] = at(x, y+1, z+1);}
-  const t = new T.Data3DTexture(d, n, n, n); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
+  const t = new T.Data3DTexture(d, n, n, n); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return [t, slopes(h, n)];
+}
+function slopes(h, n) { // 128^3: the same lattice with a texel at every corner and half way between; r = value, gba = slope. One filtered read gives both, where the shader used to read and mix eight corners.
+  const m = n*2, d = new Uint8Array(m*m*m*4), a = n - 1; let i = 0;
+  for (let z = 0; z < m; z++) {const z0 = (z >> 1)*n*n, z1 = (((z >> 1) + 1) & a)*n*n, oz = z & 1;
+    for (let y = 0; y < m; y++) {const y0 = (y >> 1)*n, y1 = (((y >> 1) + 1) & a)*n, oy = y & 1, A = z0 + y0, B = oy ? z0 + y1 : A, C = oz ? z1 + y0 : A, E = oz ? z1 + (oy ? y1 : y0) : B;
+      for (let x = 0; x < n; x++) {const u = (x + 1) & a, p0 = h[A+x], p1 = h[B+x], p2 = h[C+x], p3 = h[E+x], q0 = h[A+u], q1 = h[B+u], q2 = h[C+u], q3 = h[E+u], p = p0+p1+p2+p3, q = q0+q1+q2+q3, k = .124; // .124 = 127/256/4: the steepest slope fits in a byte
+        const gy = oy ? (p1+p3-p0-p2)*2 : 0, gz = oz ? (p2+p3-p0-p1)*2 : 0, hy = oy ? (q1+q3-q0-q2)*2 : 0, hz = oz ? (q2+q3-q0-q1)*2 : 0;
+        d[i++] = p >> 2; d[i++] = 128; d[i++] = 128.5 + gy*k; d[i++] = 128.5 + gz*k;
+        d[i++] = (p + q) >> 3; d[i++] = 128.5 + (q - p)*k; d[i++] = 128.5 + (gy + hy)*.5*k; d[i++] = 128.5 + (gz + hz)*.5*k;}}}
+  const t = new T.Data3DTexture(d, m, m, m); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; t.onUpdate = () => {t.image.data = null;}; /* 8 MB that is not needed twice */ return t;
 }
 export const U = { // shared uniforms
-  tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
+  tP:{value:null}, tB:{value:null}, uElo:{value:1}, tG:{value:null}, tN:{value:null}, tD:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uLev:{value:new T.Vector4(1,1,0,0)}, /* uLev: share of the full swing of the ribs and of the belly, closing of the eyelids */ uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
   uKeh:{value:new T.Vector4(0,0,0,0)}, uKel:{value:new T.Vector4(0,0,0,10)}, uKen:{value:new T.Vector3(1,1,1)}, tK:{value:(t => {t.needsUpdate = true; return t;})(new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))},
-  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
+  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uSat:{value:new T.Vector4()}, uHou:{value:0}, uHam:{value:new T.Vector4()}, uHe:{value:new T.Vector4()}, uHa:{value:new T.Vector3()}, uHd:{value:new T.Vector3(0,-1,0)},
 };
 /* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
@@ -38,7 +48,73 @@ export const HEAD = `
 uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
 uniform float uHou;${HOU}bool arm(float g){return g>8.5&&g<29.5||g>34.5&&g<55.5;}
 attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
+uniform float uCut;uniform vec4 uSat; // bike (pyora.js): place of the saddle in z and y, its half width behind in mm, and the angle by which the outer genitals turn forwards on a seated body (0: neither)
+vec3 press(vec3 o,float th,float sd){ // soft tissue gives way to the saddle: what belongs to the pelvis goes up on it, what belongs to the thigh beside it and the post, and between them the way goes round the edge. Bones lie outside this on their own
+  float x=o.x*100.,f=(o.z-uSat.x)*100.,u=(o.y-uSat.y)*100.;if(f<-90.||f>300.||u>14.||u<-330.||abs(x)>140.)return o;
+  float w=(15.5+(uSat.z-15.5)*(1.-smoothstep(4.,92.,f)))*sqrt(max(0.,1.-pow(max(0.,-12.-f)/52.,2.))),near=smoothstep(-90.,-64.,f),t=smoothstep(.35,.85,th),ta=min(1.,2.*t),tb=max(0.,2.*t-1.),a=x*sd,we=17.+(max(w,17.)-17.)*smoothstep(-105.,-65.,u),d=a-we-7.;
+  float b=near*(1.-smoothstep(3.,14.,u))*smoothstep(-330.,-230.,u)*(1.-smoothstep(230.,300.,f)),X=mix(x,sd*(a+(we+7.+.5*(d+sqrt(d*d+256.))-a)*b),ta),e=abs(X);
+  float c=near*(1.-smoothstep(212.,240.,f))*max((1.-smoothstep(w+3.,w+18.,e))*(1.-tb),1.-smoothstep(w+1.,w+7.,e));
+  return vec3(X*.01,uSat.y+(u+(1.5+12.5/(1.+(14.-u)/12.5)-u)*c)*.01,o.z);}
+float thighs(out float sd){vec4 w=bw/255.;float th=0.;sd=0.;for(int i=0;i<4;i++){float g=bi[i];if(g>29.5&&g<34.5||g>67.5){th+=w[i];sd-=w[i];}else if(g>55.5){th+=w[i];sd+=w[i];}}return th;} // share of the leg bones, and whether left or right
+void lie(inout vec3 p,inout vec3 n,vec3 q,float th){float s=(1.-smoothstep(26.,44.,abs(q.x)))*(1.-smoothstep(752.,800.,q.y))*smoothstep(100.,128.,q.z)*(1.-smoothstep(.3,.65,th))*uSat.w;if(s<=0.||q.y<600.)return;float c=cos(s),e=sin(s);vec2 a=p.yz-vec2(7.82,1.22);p.yz=vec2(7.82,1.22)+vec2(a.x*c+a.y*e,a.y*c-a.x*e);n.yz=vec2(n.y*c+n.z*e,n.z*c-n.y*e);} // the outer genitals of a seated body lie forwards
+vec3 seated(vec3 o,vec3 q,float th,float sd){return press(o,th*(1.-(1.-smoothstep(8.,26.,abs(q.x)))*smoothstep(640.,690.,q.y)),abs(sd)<.02?(q.x<0.?-1.:1.):sign(sd));}
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uLev,uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
+
+#ifdef RAUHA
+/* A healthy part: nothing of diseases, age or body composition. uElo: 0 when the body stands still in its scanned pose, so that nothing moves */
+vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
+uniform float uElo;
+vec3 sg(vec3 b){return (b-step(127.5,b)*256.)/127.;}
+vec3 zup(vec3 v){return vec3(v.x,v.z,-v.y);}
+vec4 fetchB(float g,int r){return texelFetch(tB,ivec2(int(g+.5)*3+r,0),0);}
+float pressure(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
+float pulseAt(float mm){float d=mm/max(uTau.z,1.);float a=uTau.x-.09-d;return a>=0.?pressure(a):pressure(uTau.y-.09-d);}
+float valveAt(){float a=uTau.x-.09;return uTau.w<=0.?0.:smoothstep(0.,.0275,a)*(1.-.25*clamp((a-.0275)/.237,0.,1.))*(1.-smoothstep(.2645,.3085,a));} // semilunar valves: they open in 27.5 ms, sink slowly for 237 ms and shut in 44 ms (Zhong 2021, MRI); how far they sink in the slow phase is an estimate
+float avOpen(float x,float rr){float o=min(.481,rr-.12);return smoothstep(o,o+.07,x)*(1.-.5*smoothstep(o+.14,o+.3,x));} // atrioventricular valves open 82 ms after the semilunar ones have shut (Yilmaz Coskun 2014, 23 healthy); the speed and the half shut rest are estimates
+float avAt(){if(uTau.w<=0.)return 0.;float x=uTau.x,rr=max(uTau.y-x,.2);if(x<.1)return avOpen(rr,rr)*(1.-smoothstep(0.,.035,x));float o=avOpen(x,rr);return o+(1.-o)*uHb.x*smoothstep(.0,.2,o);} // shut 55 ms before the semilunar ones open; the atria push them wide again
+void elo(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t6){
+  if(uBr!=0.){ // breathing: ribs swing up and out, the dome of the diaphragm sinks, the belly gives way
+    float tor=1.-smoothstep(150.,190.,abs(q.x));float dz=clamp((q.z-45.)/150.,0.,1.2);
+    float rib=smoothstep(1090.,1190.,q.y)*(1.-smoothstep(1330.,1430.,q.y))*tor;
+    p+=uBr*uLev.x*rib*vec3(q.x*.045,dz*7.,dz*9.);
+    float rr=length(vec2(q.x/128.,(q.z-112.)/92.));
+    float dome=smoothstep(940.,1110.,q.y)*(1.-smoothstep(1160.,1330.,q.y))*(1.-smoothstep(.5,.98,rr));p.y-=uBr*dome*17.;
+    float bel=smoothstep(900.,1000.,q.y)*(1.-smoothstep(1080.,1160.,q.y))*tor;p.z+=uBr*uLev.y*bel*dz*9.;
+  }
+  if(uLev.z>0.&&t6.x>9.5&&q.z>158.&&q.y>1524.&&q.y<1543.){ // blink: the upper lid slides down to the lower one, the skin above it stretches
+    float x=(abs(q.x)-(q.x>0.?28.8:31.))/10.;float gap=x*x<1.?6.5*pow(1.-x*x,.6):0.;p.y-=uLev.z*gap*smoothstep(1527.6,1529.,q.y)*(1.-smoothstep(1532.,1542.5,q.y))*smoothstep(158.,166.,q.z);
+  }
+  if(t6.x>6.5&&t6.x<7.5)p+=zup(sg(fb.xyz))*16.*valveAt(); // the free bytes of a semilunar valve hold the way of each point from shut to open
+  else if(t6.x>7.5&&t6.x<8.5)p+=zup(sg(fb.xyz))*24.*avAt(); // mitral and tricuspid valve, chordae included
+  if(t6.w>.5&&t6.w<1.5){ // heart: the apex stays, the plane of the valves is pulled towards it, ventricles narrow and twist, atria squeeze just before. The great vessels follow the same field and it dies out along them, so nothing comes apart
+    vec3 C=vec3(22.,1238.,122.),ax=normalize(vec3(.62,-.62,.48)),r=q-C;float R=length(r),a=dot(r,ax);float wv=smoothstep(-22.,8.,a),wa=1.-wv,F=mix(1.-smoothstep(42.,105.,R),1.-smoothstep(76.,130.,R),wv);
+    float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 o=r-ax*a,s=o*cos(th)+cross(ax,o)*sin(th);
+    p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
+  }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
+  if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow>.22&&flow<.64?1.2:3.6)-g.g*3.2)*uFx.y;}
+  else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
+  float sw=PT(5).z;if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
+}
+centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;
+void body(out vec3 P,out vec3 N){
+  vec3 q=zup(pa.xyz*uSc/65535.+uLo),n=zup(sg(nt.xyz));vec4 t6=PT(6);float raw=fb.x+fb.y*256.,flow=t6.x>2.5&&t6.x<3.5?raw/65535.:raw*.1;bool sk=t6.x>9.5&&PT(8).y<13.5;
+  vec3 p=q;if(uElo>.5)elo(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t6);p*=.01;float th=0.,sd=0.;if(uSat.w>0.&&uRest<.5){th=thighs(sd);lie(p,n,q,th);}P=p;N=n;
+  if(uRest<.5){vec4 w=bw/255.;ivec4 g=ivec4(bi+.5)*3;vec4 a=vec4(0.),b=a,c=a; /* the matrices are mixed first, then used once */
+    if(w.x>0.){a=w.x*texelFetch(tB,ivec2(g.x,0),0);b=w.x*texelFetch(tB,ivec2(g.x+1,0),0);c=w.x*texelFetch(tB,ivec2(g.x+2,0),0);}
+    if(w.y>0.){a+=w.y*texelFetch(tB,ivec2(g.y,0),0);b+=w.y*texelFetch(tB,ivec2(g.y+1,0),0);c+=w.y*texelFetch(tB,ivec2(g.y+2,0),0);}
+    if(w.z>0.){a+=w.z*texelFetch(tB,ivec2(g.z,0),0);b+=w.z*texelFetch(tB,ivec2(g.z+1,0),0);c+=w.z*texelFetch(tB,ivec2(g.z+2,0),0);}
+    if(w.w>0.){a+=w.w*texelFetch(tB,ivec2(g.w,0),0);b+=w.w*texelFetch(tB,ivec2(g.w+1,0),0);c+=w.w*texelFetch(tB,ivec2(g.w+2,0),0);}
+    vec4 h=vec4(p,1.);P=vec3(dot(a,h),dot(b,h),dot(c,h));N=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
+  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)P=seated(P,q,th,sd);P+=PT(0).xyz;vRest=q;vW=P;float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,0.);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;
+  vFib=t6.x>8.5&&t6.x<9.5?zup(sg(fb.xyz)):vec3(0.);
+  #ifdef KIND
+  #if KIND==4||KIND==3
+  vFib=n;
+  #endif
+  #endif
+}
+#else
 ${KNOB}
 vec4 PT(int k){return texelFetch(tP,ivec2(k,int(pid+.5)),0);}
 #ifndef KSLAB
@@ -52,6 +128,8 @@ vec4 fetchB(float g,int r){return texelFetch(tB,ivec2(int(g+.5)*3+r,0),0);}
 float pressure(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 float pulseAt(float mm){float d=mm/max(uTau.z,1.);float a=uTau.x-.09-d;return a>=0.?pressure(a):pressure(uTau.y-.09-d);}
 float valveAt(){float a=uTau.x-.09;return uTau.w<=0.?0.:smoothstep(0.,.0275,a)*(1.-.25*clamp((a-.0275)/.237,0.,1.))*(1.-smoothstep(.2645,.3085,a));} // semilunar valves: they open in 27.5 ms, sink slowly for 237 ms and shut in 44 ms (Zhong 2021, MRI); how far they sink in the slow phase is an estimate
+float avOpen(float x,float rr){float o=min(.481,rr-.12);return smoothstep(o,o+.07,x)*(1.-.5*smoothstep(o+.14,o+.3,x));} // atrioventricular valves open 82 ms after the semilunar ones have shut (Yilmaz Coskun 2014, 23 healthy); the speed and the half shut rest are estimates
+float avAt(){if(uTau.w<=0.)return 0.;float x=uTau.x,rr=max(uTau.y-x,.2);if(x<.1)return avOpen(rr,rr)*(1.-smoothstep(0.,.035,x));float o=avOpen(x,rr);return o+(1.-o)*uHb.x*smoothstep(.0,.2,o);} // shut 55 ms before the semilunar ones open; the atria push them wide again
 bool hairy(vec4 t6){return t6.x>9.5&&t6.y>30.&&PT(8).y>13.5;}
 vec3 ageF(vec3 q){float hd=smoothstep(1400.,1450.,q.y),ws=smoothstep(770.,1000.,q.y)*(1.-smoothstep(1080.,1290.,q.y))*(1.-smoothstep(150.,175.,abs(q.x)));float f=mix(mix(uAgeW.x,uAgeW.y*mix(1.,mix(.55,1.,smoothstep(890.,990.,q.y)),step(q.y,990.))*(1.+.9*exp(-(q.y-1072.)*(q.y-1072.)/2800.)*smoothstep(90.,150.,q.z)),ws),uAge.x,hd);return vec3(f,mix(mix(uAgeW.x,min(uAgeW.y,uAge.x),smoothstep(770.,1290.,q.y)),uAge.x,hd),f);} // limbs, waist and head follow their own measured curves; the waist widens but does not slide down in proportion, which would fold the belly into a shelf
 void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
@@ -68,6 +146,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     float x=(abs(q.x)-(q.x>0.?28.8:31.))/10.;float gap=x*x<1.?6.5*pow(1.-x*x,.6):0.;p.y-=uLev.z*gap*smoothstep(1527.6,1529.,q.y)*(1.-smoothstep(1532.,1542.5,q.y))*smoothstep(158.,166.,q.z);
   }
   if(t6.x>6.5&&t6.x<7.5)p+=zup(sg(fb.xyz))*16.*valveAt(); // the free bytes of a semilunar valve hold the way of each point from shut to open
+  else if(t6.x>7.5&&t6.x<8.5)p+=zup(sg(fb.xyz))*24.*avAt(); // mitral and tricuspid valve, chordae included
   if(t6.w>.5&&t6.w<1.5){ // heart: the apex stays, the plane of the valves is pulled towards it, ventricles narrow and twist, atria squeeze just before. The great vessels follow the same field and it dies out along them, so nothing comes apart
     vec3 C=vec3(22.,1238.,122.),ax=normalize(vec3(.62,-.62,.48)),r=q-C;float R=length(r),a=dot(r,ax);float wv=smoothstep(-22.,8.,a),wa=1.-wv,F=mix(1.-smoothstep(42.,105.,R),1.-smoothstep(76.,130.,R),wv);
     float th=.16*uHb.y*wv*smoothstep(0.,60.,a);vec3 o=r-ax*a,s=o*cos(th)+cross(ax,o)*sin(th);
@@ -100,36 +179,55 @@ void body(out vec3 P,out vec3 N){
   float mk;vec3 p=q;if(uKeh.x>.5&&t6.z>-.5){float s=KSLAB;vec4 e=keh(t6.z>.5?PT(4).xyz:q,s);vec3 d=e.xyz;if(t6.z>.1&&t6.z<.5&&e.w>.01)d=mix(d,keh(q,0.).xyz,min(e.w,1.));p+=d;
     if(s<.5){vec3 a=vec3(1.,0.,0.)+(keh(q+vec3(6.,0.,0.),s).xyz-d)/6.,b=vec3(0.,1.,0.)+(keh(q+vec3(0.,6.,0.),s).xyz-d)/6.,c=vec3(0.,0.,1.)+(keh(q+vec3(0.,0.,6.),s).xyz-d)/6.;n=normalize(n.x*cross(b,c)+n.y*cross(c,a)+n.z*cross(a,b));}} // the skin leans as the field stretches it
   deform(p,t6.x>.5&&t6.x<1.5&&nt.w>.5?-n:n,q,flow,t5,t6,mk);p*=.01; /* the inside of a hollow artery moves with its outside */
-  vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);
+  vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);float th=0.,sd=0.;if(uSat.w>0.&&uRest<.5){th=thighs(sd);lie(p,n,q,th);}
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);
+  if(uSat.z>0.&&uSat.w>0.&&uRest<.5)o=seated(o,q,th,sd);P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);
   #ifdef KIND
   #if KIND==4||KIND==3
   vFib=n;
   #endif
   #endif
-}`;
-const HAM = `uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
+}
+#endif`;
+export const INSAT = `uniform vec4 uSat;bool insat(vec3 v){if(uSat.z<=0.)return false;float x=abs(v.x)*100.,f=(v.z-uSat.x)*100.,u=(v.y-uSat.y)*100.;if(f<-58.||f>205.||u>-2.||u<-230.)return false;float w=(15.5+(uSat.z-15.5)*(1.-smoothstep(4.,92.,f)))*sqrt(max(0.,1.-pow(max(0.,-12.-f)/52.,2.)));return x<18.+(max(w,17.)-17.)*smoothstep(-105.,-65.,u)&&(u<-6.||x<w-1.)&&u<-2.-7.*smoothstep(150.,205.,f);}
+`; // nothing of the body is drawn inside the saddle or in the gap between the thighs under it, where press() leaves only stretched triangles
+const HAM = INSAT + `
+#ifdef RAUHA
+/* what never happens to a healthy part is not even compiled */
+const float uSev=0.;const vec4 uHam=vec4(0.),uAge=vec4(0.),uAge2=vec4(0.);
+#else
+uniform float uSev;uniform vec4 uAge,uAge2,uMk[${MARKS}],uMc[${MARKS}];uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
 float hamS(float v){return mix(uHam.y,uHam.z,v);} // how far the tooth disease has gone, 0..1
 float decay(vec3 q,float s,float nz){ // tooth decay: a narrow cone in the enamel that widens inwards, then a second one in the dentine that points at the pulp
  vec3 e=q-uHa;float h=dot(e,uHd),r=length(e-h*uHd)+(nz-.5)*.55,f=s<.2?s*5.:s<.4?1.+(s-.2)*3.5:min(8.6,1.7+(s-.4)*24.),he=1.4;if(h>f+.25||h<-2.5)return 0.;
  float R=h<he?(.30+.55*max(h,0.)/he)*smoothstep(0.,.8,f)+1.3*smoothstep(0.,.08,s)*(1.-smoothstep(.2,.4,s))*step(h,.3)+smoothstep(1.2,3.4,f)*(.55+max(h,0.)/he*.75):max(f-h,0.)/max(f-he,.05)*(.8+.42*min(f-he,3.4));return (1.-smoothstep(R*.55,R+.12,r))*(1.-smoothstep(f-.15,f+.2,h));}
+#endif
 `;
 const FHEAD = HAM + `
 #ifdef CUTS
 uniform mat4 projectionMatrix;
 #endif
-uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
+uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN,tD;uniform float uCut,uGrp,uDis[16],uHeat;uniform vec4 uKal,uPl,uTau,uFx,uFlow;
+#ifdef RAUHA
+#define t5 PF(5)
+#define t6 PF(6)
+#else
 ${KNOB}
 ${NOR}
 float kalju(){return uKal.x<0.?-uKal.x:uKal.x*(.2+.8*uSev);}
+#endif
 vec4 PF(int k){return texelFetch(tP,ivec2(k,int(vPid+.5)),0);}
 float h3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float vn(vec3 x){vec3 i=floor(x),f=x-i;return texture(tN,(i+f*f*(3.-2.*f)+.5)/64.).r;}
-vec4 vd(vec3 x){vec3 i=floor(x),f=x-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);ivec3 I=ivec3(i);vec4 A=texelFetch(tN,I&63,0),B=texelFetch(tN,(I+ivec3(1,0,0))&63,0),D=B-A;
- vec2 y=vec2(1.-u.y,u.y),z=vec2(1.-u.z,u.z);vec4 w=vec4(y*z.x,y*z.y),M=A+D*u.x;
- return vec4(dot(M,w),d*vec3(dot(D,w),(M.y-M.x)*z.x+(M.w-M.z)*z.y,(M.z-M.x)*y.x+(M.w-M.y)*y.y));}
+float vn(vec3 x){vec3 i=floor(x),f=x-i;return textureLod(tN,(i+f*f*(3.-2.*f)+.5)/64.,0.).r;}
+// Noise with its slope. The numbers bring the spread of the value and of the slope to what the eight-corner sum has (measured over 10^6 points).
+vec4 vr(vec3 x){return textureLod(tD,x/64.+.00390625,0.);}
+vec4 vs(vec4 t){return vec4(t.x*1.177-.0873,(t.yzw-.50196)*4.26);}
+vec4 vd(vec3 x){return vs(vr(x));}
+vec4 vk(vec4 t){return vec4(t.x*1.12-.0589,(t.yzw-.50196)*4.21);}
+vec4 kuitu7(vec3 b,vec3 f){vec3 d=f*2.,e=f*3.;return vk((vr(b)+(vr(b+f)+vr(b-f))*.945+(vr(b+d)+vr(b-d))*.78+(vr(b+e)+vr(b-e))*.505)/5.46);} // mean along a fibre
+vec4 kuitu5(vec3 b,vec3 f){vec3 d=f*2.;return vk((vr(b)+(vr(b+f)+vr(b-f))*.89+(vr(b+d)+vr(b-d))*.56)/3.9);}
 float tri(float x){return abs(fract(x)-.5)-.25;}
+#ifndef RAUHA
 float torn(vec3 e,vec3 N,float r,float b){ // mm to the frayed edge of a tear across the fibres N, negative inside the gap; e = offset from the mark
  vec3 A=normalize(cross(N,vec3(.31,.22,1.))),B=cross(N,A);vec2 u=vec2(dot(e,A),dot(e,B));float s=dot(e,N),z=s<0.?3.:21.,h=b*.5*uSev*(1.-smoothstep(.55,1.,length(e)/r));
  return abs(s)-h+min(1.,h/3.)*((vn(vec3(u*1.7,z))-.5)*b*.55+(vn(vec3(u*.5,z+7.))-.5)*b*.45)+(h<.05?.3:0.);}
@@ -137,6 +235,7 @@ float crack(vec3 e,vec3 N,float r,float px,float thin,out float halo){ // jagged
  float g=clamp(r/30.,.25,1.),R=length(e)/r;vec3 A=normalize(cross(N,vec3(.31,.22,1.))),B=cross(N,A);vec2 u=vec2(dot(e,A),dot(e,B))/g;
  float s=abs(dot(e,N)+g*(tri(u.x*.071+u.y*.018)*11.+tri(u.x*.043-u.y*.088+.3)*9.+tri(u.x*.23+u.y*.19)*3.4)),w=max((.18+.62*uSev)*(.35+.65*g)*thin,px*.75),f=(1.-smoothstep(.86,1.,R))*min(1.,uSev*3.);
  halo=(1.-smoothstep(w,w+4.*g,s))*f;return (1.-smoothstep(w,w+max(px,.12),s))*f;}
+#endif
 const mat3 RO=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // turns the noise lattice away from the body axes
 float brow(vec3 p,float far){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(max(fwidth(v),far*.045)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
 float line(float n,float w){float a=max(fwidth(n),1e-4);return (1.-smoothstep(w,w+a*1.5,abs(n-.5)))*min(1.,w*2.2/a);} // thin vessel-like line that fades instead of flickering
@@ -148,12 +247,17 @@ vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
  if(uFx.z>0.&&ty>3.5&&ty<4.5&&hotm>0.){float s=(fract((f-uFlow.z)/520.)-.5)*520.;o+=vec3(1.,.93,.55)*exp(-s*s/900.)*2.2*uFx.z;}
  return o;}`;
 const DISC = `
- if(uHou>0.&&vEx<-1.&&hou(vRest)>16.)discard; // 16 mm of skin goes in under the edges of the shorts
+ if(insat(vW))discard;
+#if !defined(RAUHA)||KIND==3
+ if(uHou>0.&&vEx<-1.&&hou(vRest)>16.&&(uCut<.5||uCut>1.5||gl_FrontFacing||dot(cameraPosition,uPl.xyz)<uPl.w))discard; /* in a cut the far side stays: the cut face is painted on it */ // 16 mm of skin goes in under the edges of the shorts
+#endif
+#ifndef RAUHA
  if(uSev>0.&&PF(5).w>0.)for(int i=0;i<${MARKS};i++)if(uMc[i].w>999.&&uMc[i].w<1099.&&torn(vRest-uMk[i].xyz,uMc[i].xyz,uMk[i].w,uMc[i].w-1000.)<0.)discard;
 #ifndef KIND
  if(PF(8).y>13.5&&PF(6).y<30.)discard; // the thin sheet of eyebrow hairs throws no speckled shadow on the skin under it
 #endif
-#if !defined(KIND)||KIND==4
+#endif
+#if !defined(RAUHA)&&(!defined(KIND)||KIND==4)
  if(uAge.w>0.&&vEx>0.&&vEx+(vn(vec3(vRest.x*2.1,vRest.y*.07,vRest.z*2.1)+3.)-.5)*.16<uAge.w)discard; // hair that has gone casts no shadow either
 #endif
 #ifdef CUTS
@@ -164,7 +268,7 @@ const DISC = `
 const share = s => Object.assign(s.uniforms, U);
 export const vert = src => (HEAD + '\n' + src).replace('#include <batching_pars_vertex>', '').replace('#include <batching_vertex>', 'vec3 gP,gN;body(gP,gN);')
   .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=gN;').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*gN;')
-  .replace('#include <begin_vertex>', 'vec3 transformed=gP;').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(gP,1.);gl_Position=projectionMatrix*mvPosition;\n#ifdef CUTS\ngl_Position.z+=mod(vPid*7.,16.)*4e-7*gl_Position.w;\n#endif\n')
+  .replace('#include <begin_vertex>', 'vec3 transformed=gP;').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(gP,1.);gl_Position=projectionMatrix*mvPosition;\n#ifdef CUTS\ngl_Position.z+=(PT(6).x>9.5?0.:mod(vPid*7.,16.)+1.)*min(4e-7*gl_Position.w,3e-4*abs(projectionMatrix[3][2])/gl_Position.w);\n#endif\n#if defined(KIND)||defined(VAATE)\nif(uCut>.5&&uCut<1.5&&uRest<.5&&PT(6).x>9.5){vec3 vV=normalize(cameraPosition-gP);vec4 vQ=projectionMatrix*viewMatrix*vec4(gP+vV*.12*smoothstep(0.,.3,dot(normalize(gN),vV))*(uSat.z>0.&&gP.y<uSat.y+.8?smoothstep(.35,.6,abs(gP.x)):1.),1.);gl_Position.z=vQ.z/vQ.w*gl_Position.w;}\n#endif\n')
   .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(gP,1.);');
 
 export const LOOKS = {}; // extra shader defines; NAIS: the female body, whose face and hands are not where the painted details of the male skin are
@@ -187,6 +291,7 @@ void anatomy(vec3 a,float sx,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 
   cA=mix(cA,cA*vec3(.72,.50,.44),smoothstep(1.5,.2,abs(sd-.4))*.5);cA=mix(cA,bed,in1);rgh=mix(rgh+.10*smoothstep(2.4,.4,sd),-.10,in1);
   vec3 g=normalize(S*U/hs.x+NA[i]*V/hs.y*.6+1e-4)*smoothstep(1.6,.2,abs(sd-.5))*.55;gh=mix(gh+vec3(g.x*sx,g.yz),vec3(S.x*sx,S.yz)*(sin(U*5.2)*.20*(.15+old)+U/hs.x*.12),in1);}
 }
+#ifndef RAUHA
 // What years leave on the skin: cherry spots and seborrhoeic warts on the trunk, bruises on thin forearm skin, veins showing on the back of the hand
 void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,inout float rgh){
  float tr=smoothstep(960.,1010.,a.y)*smoothstep(1400.,1370.,a.y)*smoothstep(185.,165.,a.x),fa=smoothstep(185.,205.,a.x)*smoothstep(1000.,960.,a.y);
@@ -194,23 +299,61 @@ void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,i
   c=p/37.+5.;i=floor(c);h=h3(i+57.);if(h>1.-.17*am*(p.z<80.?1.6:.7)){vec3 o=(i-5.+.3+.4*vec3(fract(h*97.),fract(h*331.),fract(h*719.)))*37.;float R=2.2+3.6*fract(h*53.),d=length(p-o)+(n1-.5)*1.6,w=1.-smoothstep(R*.85,R*1.05,d);cA=mix(cA,mix(vec3(.22,.115,.060),vec3(.36,.22,.13),n2),w*.75*tr);rgh+=.18*w;gh+=((n2-.5)*1.2-(1.-smoothstep(0.,R,d))*.2)*(p-o)/R*w-(p-o)/R*w*smoothstep(R*.5,R,d)*.8;}}
  if(fa>0.){float o=smoothstep(.62,1.,uAge.x),b=vn(p*.043+31.)+.06*(n1-.5);cA=mix(cA,vec3(.19,.045,.060),smoothstep(.70,.80,b)*o*.55*fa*smoothstep(.6,-.1,nr.z)*smoothstep(730.,760.,a.y));
   float bk=smoothstep(.1,-.4,nr.z)*smoothstep(690.,715.,a.y)*smoothstep(880.,800.,a.y);if(bk>0.){vec4 v=vd(vec3(p.x*.105,p.y*.036,p.z*.06)+3.);float l=exp(-pow((v.x-.5)/.055,2.)),st=bk*(.22+.78*smoothstep(.2,.9,uAge.x));cA=mix(cA,cA*vec3(.74,.84,.90),l*st*.55);gh-=v.yzw*vec3(.105,.036,.06)*(v.x-.5)/.055*l*st*2.6;}}
-}`;
-export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself (layered teeth), which costs a lot: then nothing hidden can be left unshaded
-  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1; if (deep) m.defines.DEEP = 1;
+}
+#endif`;
+// The cut face of a healthy part is painted first: the lights are never worked out for it
+const CUTFACE = `
+        #if defined(CUTS)&&defined(RAUHA)
+        #ifdef DEEP
+        gl_FragDepth=gl_FragCoord.z;
+        #endif
+        if(uCut>.5&&!gl_FrontFacing&&(uCut<1.5||t8.y>15.5&&t8.y<19.5)){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
+          vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
+          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;
+            #ifdef DEEP
+            if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*1.6e-5,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
+            #endif
+            vec3 uB=t2.rgb,q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(t1.rgb,uB,.5); /* the colour comes from the plane alone: what the far wall looks like must not show through */
+            #if KIND==1
+              float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
+            #elif KIND==3
+              cc=mix(vec3(.80,.60,.30),vec3(.90,.74,.46),c2)*(.86+.28*c1);cc=mix(t1.rgb,cc,smoothstep(1.,2.6,dp));
+            #elif KIND==0
+              if(t8.y>5.5&&t8.y<6.5){float g=mix(.5,c1*.6+vn(R*2.4)*.4,ks);vec4 t3=PF(3),t4=PF(4);vec3 rl=R-t4.xyz;float rr=length(rl-t3.xyz*dot(rl,t3.xyz))/max(t6.y,1.),al=abs(dot(rl,t3.xyz))/t3.w;
+                vec3 mar=mix(vec3(.52,.24,.17),vec3(.80,.58,.30),t8.w);cc=mix(mar,vec3(.86,.76,.58),.25+.65*smoothstep(.36,.58,g));cc=mix(cc,mar*(.9+.2*c1),t8.w*(1.-smoothstep(.45,.65,rr))*(1.-smoothstep(.55,.75,al)));cc=mix(vec3(.86,.78,.62),cc,smoothstep(1.2,3.5,dp));}
+              else if(t8.y>8.5&&t8.y<9.5)cc=mix(vec3(.80,.62,.52),uB*uB*.7,smoothstep(.6,1.8,dp));
+              else cc*=.9+.2*c1;
+            #elif KIND==2
+              cc=mix(cc*.92,t1.rgb*1.08,c2)*(.88+.24*mix(.5,c1,ks));if(t8.y>19.5&&t8.y<20.5){if(vAF.z<50.)cc=vec3(.84,.74,.65)*(.93+.14*c1);else{vec3 Q=RO*R;float a=fade(Q*1.5),b=fade(Q*3.4),m=(vn(Q*1.5)-.5)*1.2,k=(vn(Q*3.4)-.5)*1.1,w=max(1.-smoothstep(.05,.21,abs(m+k*.35)),.8*(1.-smoothstep(.04,.2,abs(k))));cc=mix(vec3(.27,.065,.06),vec3(.70,.40,.33),mix(.47,w,a*(.45+.55*b)))*(.9+.2*c2);}} /* erectile tissue: beams and blood spaces inside a light fibrous coat */
+              else cc*=1.+.10*(vn(R*2.6)-.5)*ks; // even, finely grained
+            #endif
+            gl_FragColor=vec4(cc*(.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1))))),1.);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            return;
+          }}
+        #endif`;
+export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets the depth itself (layered teeth), which costs a lot: then nothing hidden can be left unshaded
+  const m = new T.MeshPhysicalMaterial({clearcoat:kind === 4 ? 0 : 1, /* hair has no wet film */ clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1; if (deep) m.defines.DEEP = 1; if (calm) m.defines.RAUHA = 1;
   m.onBeforeCompile = s => {
     share(s); s.vertexShader = vert(s.vertexShader);
     s.fragmentShader = FHEAD + '\n' + (kind === 3 && !LOOKS.NAIS && !LOOKS.PLAIN ? DETAIL + '\n' : '') + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
       .replace('#include <color_fragment>', `
-        vec4 t0=PF(0),t1=PF(1),t2=PF(2),t5=PF(5),t6=PF(6),t8=PF(8);vec2 AO=clamp(vAF.xy,0.,1.);float lost=0.;
-        #if KIND==3
+        vec4 t0=PF(0),t1=PF(1),t2=PF(2),t8=PF(8);
+        #ifndef RAUHA
+        vec4 t5=PF(5),t6=PF(6);
+        #endif
+        vec2 AO=clamp(vAF.xy,0.,1.);float lost=0.;
+        ${CUTFACE}
+        #if KIND==3&&!defined(RAUHA)
         if(vEx<-.004&&vRest.y>1400.){float g=max(uAge.w,kalju());if(g>0.)lost=smoothstep(-.16,.17,g-norw(vRest)+(vn(vRest*.11)-.5)*.10)*smoothstep(0.,.06,g);}
         #endif
         AO.y=mix(AO.y,1.,lost); /* a bald scalp is no longer in the shade of hair */ float occ=AO.x*mix(1.,AO.y,uGrp*.75);float mkw=0.,matt=0.;vec3 uB=t2.rgb;vec3 gh=vec3(0.);float rgh=0.;vec3 cA=t1.rgb;float big=vn(vRest*.045);
         #if KIND==1
           vec4 t3=PF(3),t4=PF(4);vec3 rel=vRest-t4.xyz;float al=dot(rel,t3.xyz);float ff=dot(vFib,vFib);float fb1,kk1,f2,k2;
           vec3 pr=rel-t3.xyz*al;pr+=(vn(vRest*.03)-.5)*5.;vec3 q2=pr*1.35+t3.xyz*al*.03;f2=.5;k2=0.;
-          if(ff>.2){vec3 fd=normalize(vFib+vec3(1e-4,2e-4,1e-4));vec3 ax=t3.xyz*.62,rs=rel-ax*dot(rel,t3.xyz),fs=fd-ax*dot(fd,t3.xyz);fs*=.76/max(length(fs),.45);vec3 b=RO*(rs*.72),fr=RO*fs;kk1=fade(b);fb1=.5;if(kk1>.01){vec4 a=vec4(0.);for(int i=-3;i<=3;i++){float t=float(i);a+=vd(b+fr*t)*(1.-t*t*.055);}a/=5.46;fb1=clamp((a.x-.5)*2.7+.5,0.,1.);vec3 gg=(a.yzw*RO)*2.7*.72*.40*kk1;gh+=gg-ax*dot(gg,t3.xyz);}
-            vec3 c=RO*(rs*2.1)+5.3;float kc=fade(c);if(kc>.02){vec4 a=vec4(0.);for(int i=-2;i<=2;i++){float t=float(i);a+=vd(c+fr*t)*(1.-t*t*.11);}a/=3.9;f2=clamp((a.x-.5)*2.3+.5,0.,1.);k2=kc;vec3 gg=(a.yzw*RO)*2.3*2.1*.10*kc;gh+=gg-ax*dot(gg,t3.xyz);}}
+          if(ff>.2){vec3 fd=normalize(vFib+vec3(1e-4,2e-4,1e-4));vec3 ax=t3.xyz*.62,rs=rel-ax*dot(rel,t3.xyz),fs=fd-ax*dot(fd,t3.xyz);fs*=.76/max(length(fs),.45);vec3 b=RO*(rs*.72),fr=RO*fs;kk1=fade(b);fb1=.5;if(kk1>.01){vec4 a=kuitu7(b,fr);fb1=clamp((a.x-.5)*2.7+.5,0.,1.);vec3 gg=(a.yzw*RO)*2.7*.72*.40*kk1;gh+=gg-ax*dot(gg,t3.xyz);}
+            vec3 c=RO*(rs*2.1)+5.3;float kc=fade(c);if(kc>.02){vec4 a=kuitu5(c,fr);f2=clamp((a.x-.5)*2.3+.5,0.,1.);k2=kc;vec3 gg=(a.yzw*RO)*2.3*2.1*.10*kc;gh+=gg-ax*dot(gg,t3.xyz);}}
           else{vec3 q1=pr*.42+t3.xyz*al*.012;vec4 a=vd(q1);fb1=a.x;kk1=fade(q1);gh+=a.yzw*.42*.6*kk1;}
           float fbr=.5+(fb1-.5)*kk1*1.1+(f2-.5)*k2*.8;cA=mix(cA,uB,clamp(.12+(1.-fbr)*.85+(big-.5)*.7,0.,1.));cA=mix(cA,vec3(.56,.40,.36),smoothstep(.5,.95,vn(vRest*.021+3.))*.22+(fbr>.62?(fbr-.62)*.35:0.));
           float te;if(ff>.2)te=smoothstep(.22,.82,vAF.z+.10*(fbr-.5));else te=t4.w*smoothstep(.70+.16*(vn(pr*.16)-.5)+.10*(fbr-.5),1.0,abs(al)/t3.w)*1.5;
@@ -226,7 +369,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
           else if(ty>1.5&&ty<2.5){float w=vn(vRest*.31+3.),v1=vn(vRest*.075+w*.55),v2=vn(vRest*.13+w*.35+11.);float su=.10+.75*smoothstep(1.,.62,occ);cA=mix(cA,vec3(.36,.10,.14),line(v1,.020*smoothstep(.35,.7,big)+.002)*su*smoothstep(.30,.55,n1));cA=mix(cA,vec3(.50,.08,.07),line(v2,.012*smoothstep(.7,.3,big)+.001)*su*.8);cA=mix(cA,vec3(.60,.33,.30),smoothstep(.75,.35,occ)*.45);} // pial veins and arteries
           else if(ty>2.5&&ty<3.5){float s=line(n1,.022);cA=mix(cA,cA*vec3(.62,.48,.50),s*.55*kf);cA=mix(cA,vec3(.20,.16,.18),smoothstep(.70,.86,g2.x)*smoothstep(.42,.75,big)*.42*k2);} // lobules and carbon specks of the lung
           else if(ty>4.5&&ty<5.5){float f=smoothstep(.98,1.62,(1.-AO.y)*1.5+(1.-AO.x)*.75+(big-.5)*.6+(n1-.5)*.22*kf);cA=mix(cA,mix(vec3(.84,.61,.31),vec3(.91,.74,.46),n1),f*.88);gh+=g1.yzw*.33*.5*kf*f;rgh+=.08*f;} // epicardial fat in the grooves and around the coronary vessels
-          if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(vAF.z,.5));cA=mix(cA,mix(vec3(.42,.66,.92),foodCol(g.b),g.a),g.r*.55*uFx.y);}
+          if(uFx.y>0.&&t6.x>2.5&&t6.x<3.5){vec4 g=texture2D(tG,vec2(vAF.z,.5));cA=mix(cA,mix(vec3(.42,.66,.92),foodCol(g.b),g.a),g.r*.55*uFx.y);}
         #elif KIND==3
           vec3 q=RO*(vRest*.9);vec4 g1=vd(q);float n1=g1.x,kf=fade(q);vec3 qq=RO*(vRest*2.7)+4.;float k2=fade(qq);vec4 g2=vec4(.5,0.,0.,0.);if(k2>.01)g2=vd(qq);
           gh+=((g1.yzw*RO)*.9*.05*kf+(g2.yzw*RO)*2.7*.048*k2)*t8.x*smoothstep(.12,.55,abs(dot(normalize(vNormal),normalize(vViewPosition))));
@@ -248,11 +391,18 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
           rgh+=(n1-.5)*.10*kf+(big-.5)*.10;
           if(vEx<-.004&&vRest.y>1400.){ // roots of the hair on the scalp, a thin down where it has gone
             float rt=-vEx,ed=smoothstep(.0,.34,rt+(blo-.5)*.12),ha=1.-lost,gy=clamp(uAge.z,0.,1.);
+            #ifndef RAUHA
             if(uKal.y>0.&&uSev>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w>0.)ha*=smoothstep(.86,1.02,distance(vRest,k.xyz)/(k.w*(.5+.5*uSev)));}
+            #endif
             cA=mix(cA,mix(vec3(.050,.030,.021),vec3(.26,.235,.205),gy)*(.8+.4*g2.x),ed*(uKal.w>0.?.92*ha*ha:.16+.62*ha)*(.80+.4*(n1-.5)*kf));rgh+=.12*ha*ed-.13*(1.-ha);cA=mix(cA,cA*vec3(1.05,.95,.92),lost*.5);}
           #ifndef NAIS
-          {vec3 nr=vFib*vec3(sign(vRest.x),1.,1.);anatomy(a,sign(vRest.x),nr,n1,g2.x,cA,gh,rgh);if(a.x>205.&&a.y<740.)occ=mix(occ,1.,.7);if(uAge.x>.02)years(a,vRest,nr,n1,g2.x,cA,gh,rgh);}
+          {vec3 nr=vFib*vec3(sign(vRest.x),1.,1.);anatomy(a,sign(vRest.x),nr,n1,g2.x,cA,gh,rgh);if(a.x>205.&&a.y<740.)occ=mix(occ,1.,.7);
+          #ifndef RAUHA
+          if(uAge.x>.02)years(a,vRest,nr,n1,g2.x,cA,gh,rgh);
           #endif
+          }
+          #endif
+          #ifndef RAUHA
           if(t6.x>9.5&&uAge.y>0.){ // wrinkles where the face folds: across the forehead, between the brows and fanning out from the eyes; fine crepe elsewhere
             float ax=abs(vRest.x),sx=sign(vRest.x),hd=smoothstep(1420.,1450.,vRest.y),near=smoothstep(.35,.12,length(fwidth(vRest)));
             vec3 q=vRest*vec3(.036,.02,.036);float ph=vRest.y*.40+2.2*vn(q)+.9*vn(vRest*vec3(.09,.05,.09)),s=sin(ph),e=exp(-s*s*7.),w=smoothstep(1547.,1557.,vRest.y)*(1.-smoothstep(1590.,1608.,vRest.y))*(1.-smoothstep(40.,62.,ax))*step(90.,vRest.z)*(.45+.8*vn(vRest*.045+5.));
@@ -262,16 +412,19 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
             ph=ax*.62+.8*vn(vRest*.08);s=sin(ph-1.2);e=exp(-s*s*8.);w=(1.-smoothstep(5.,9.,ax))*smoothstep(1532.,1539.,vRest.y)*(1.-smoothstep(1550.,1560.,vRest.y))*step(120.,vRest.z);gr+=w*e;gh+=vec3(sx*.62,0.,0.)*(16.*s*cos(ph-1.2)*e)*w*.42*uAge.y*near;
             vec3 c2=vRest*vec3(.85,.5,.85);vec4 a2=vd(c2);float g2a=smoothstep(.22,.0,abs(a2.x-.5));gh+=a2.yzw*vec3(.85,.5,.85)*sign(a2.x-.5)*g2a*mix(.50,.34,hd)*(vAF.z*.6+.15)*uAge.y*fade(c2);if(hd<1.){vec3 c3=RO*(vRest*vec3(.11,.24,.11)+vec3(0.,.8*blo,0.));vec4 a3=vd(c3);gh+=(a3.yzw*RO)*vec3(.11,.24,.11)*(.45*min(vAF.z,.6)+.30)*uAge.y*uAge.y*1.5*(1.-hd);} /* loose folds on the body */ cA*=1.-.24*min(gr,1.)*uAge.y;}
           if(uAge2.z>0.){vec3 qs=RO*(vRest+1.6*(vec3(n1,g2.x,blo)-.5));float sp=smoothstep(.70,.84,vn(qs*.23+11.))*(.35+.65*smoothstep(.35,.7,vn(vRest*.03+5.)))*.75+smoothstep(.74,.86,vn(qs*.55+3.))*.35;float sun=max(max(smoothstep(1400.,1470.,vRest.y),smoothstep(165.,190.,abs(vRest.x))*(1.-smoothstep(1040.,1120.,vRest.y))),.18*smoothstep(1180.,1300.,vRest.y));cA=mix(cA,cA*vec3(.74,.60,.50),min(sp,1.)*uAge2.z*sun);cA=mix(cA,vec3(dot(cA,vec3(.35,.5,.15)))*vec3(1.10,.99,.86)*(.94+.12*blo),.30*uAge2.z);}
+          #endif
         #elif KIND==4
           vec3 hn=normalize(vFib+1e-5),gd;float bw=step(t6.y,30.);
           if(bw>.5)gd=vec3(sign(vRest.x)*1.,.28-abs(vRest.x)*.012,-.25);else gd=normalize(vRest-vec3(0.,1572.,78.))+vec3(0.,-.35,.12);
           vec3 hT=normalize(gd-hn*dot(gd,hn)+vec3(1e-4,2e-4,1e-4)),fd4=RO*hT*.8;
-          vec3 q=RO*(vRest*1.05);float kf=fade(q);vec4 g1=vec4(0.);for(int i=-3;i<=3;i++)g1+=vd(q+fd4*float(i));g1/=7.;float n1=clamp((g1.x-.5)*3.2+.5,0.,1.);
-          vec3 qq=RO*(vRest*3.2)+3.;float k2=fade(qq);vec4 g2=vec4(.5,0.,0.,0.);if(k2>.01){g2=vec4(0.);for(int i=-2;i<=2;i++)g2+=vd(qq+fd4*float(i));g2/=5.;}float n2=clamp((g2.x-.5)*2.6+.5,0.,1.);
+          vec3 q=RO*(vRest*1.05);float kf=fade(q);vec3 f2=fd4*2.,f3=fd4*3.;vec4 g1=vk((vr(q)+vr(q+fd4)+vr(q-fd4)+vr(q+f2)+vr(q-f2)+vr(q+f3)+vr(q-f3))/7.);float n1=clamp((g1.x-.5)*3.2+.5,0.,1.);
+          vec3 qq=RO*(vRest*3.2)+3.;float k2=fade(qq);vec4 g2=vec4(.5,0.,0.,0.);if(k2>.01)g2=vk((vr(qq)+vr(qq+fd4)+vr(qq-fd4)+vr(qq+f2)+vr(qq-f2))/5.);float n2=clamp((g2.x-.5)*2.6+.5,0.,1.);
           float st=mix(.5,n1,kf)*.6+mix(.5,n2,k2)*.4;cA=mix(uB*.75,cA*1.12,smoothstep(.15,.9,st));gh+=(g1.yzw*RO)*1.05*2.6*kf+(g2.yzw*RO)*3.2*.7*k2;
           {float ed=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));if(bw>.5){float s=brow(vRest,length(vViewPosition));if(length(vViewPosition)>2.6||length(fwidth(vRest))>.13||s<.60+.25*smoothstep(36.,54.,abs(vRest.x)))discard;cA=mix(uB,cA,.55);}else{float th=min(vAF.z,uAge.w>0.?smoothstep(-.02,.30,vEx-uAge.w):1.);if(st<max(smoothstep(.55,1.,ed)*.66*max(kf,.35),(1.-th)*.62))discard;}} // loose strands at the outline
+          #ifndef RAUHA
           if(t6.x>9.5&&uAge.z>0.){float gs=vn(vec3(vRest.x*2.6,vRest.y*.09,vRest.z*2.6)+9.)*.6+n1*.4,gz=uAge.z*(bw>.5?.6:1.+.3*smoothstep(1590.,1540.,vRest.y)*smoothstep(35.,65.,abs(vRest.x))); // white hairs among the others, the temples first
             cA=mix(cA,vec3(.50,.47,.42)*(.68+.45*n1),mix(clamp(gz*gz*.35+gz*.6,0.,1.),smoothstep(-.36,.36,gz-((gs-.5)*1.55+.58)),.55)*smoothstep(0.,.08,uAge.z));}
+          #endif
         #else
           vec3 q=vRest*.55;vec4 g1=vd(q);float n1=g1.x,kf=fade(q);gh+=g1.yzw*.55*.2*kf*t8.x;cA=mix(cA,uB,clamp((1.-big)*.7+(1.-n1)*.3*kf,0.,1.));float ty=t8.y;rgh=(big-.5)*.10;
           if(ty>5.5&&ty<6.5){vec3 qq=RO*(vRest*3.6);float k2=fade(qq);if(k2>.01){vec4 g2=vd(qq);float pit=smoothstep(.70,.88,g2.x);gh-=(g2.yzw*RO)*3.6*(.012+.03*pit)*k2;cA*=1.-.16*pit*k2;}
@@ -280,6 +433,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
             cA=mix(vec3(.055,.10,.13),vec3(.30,.42,.46),smoothstep(.25,.8,f));cA=mix(cA,vec3(.36,.22,.09)*(.5+f),(1.-smoothstep(.42,.68,r+(f1-.5)*.25))*.75);cA*=1.-.8*smoothstep(.82,1.,r);cA*=smoothstep(.34,.39,r);gh=vec3(0.);} // iris: radial fibres, amber collarette, limbal ring, pupil
           else if(ty>10.5&&ty<11.5){vec4 t4=PF(4);float r=length(vRest.xy-t4.xy);float v=line(vn(vRest*.9+vn(vRest*1.7)*.8),.03);cA=mix(cA,vec3(.62,.16,.12),v*smoothstep(7.,11.,r)*.42);cA*=mix(vec3(.62,.60,.62),vec3(1.),smoothstep(5.6,7.2,r));gh*=0.;} // white of the eye
         #endif
+        #ifndef RAUHA
         #if KIND==3
         if(uSev>0.&&t5.w>0.){ // skin conditions: patches grow with severity and have an edge, scale, blisters, bumps or pigment of their own
           float W=0.,D=9.,RR=1.,ty=0.;vec3 C=vec3(0.);vec3 Q=RO*vRest;Q+=vec3(vn(Q*.21),vn(Q*.21+17.),vn(Q*.21+31.))*3.6;float ed=(vn(Q*.075+3.)-.5)*.7+(vn(Q*.2)-.5)*.28;
@@ -336,7 +490,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
             if(uHam.x<1.5&&t8.y<16.5){float a=smoothstep(.55,.75,s);cA=mix(cA,vec3(.62,.03,.03),a*.8);cA=mix(cA,vec3(.10,.07,.06)*(.7+.6*nz),smoothstep(.78,.92,s)*.92);}
             if(uHam.x>2.5&&uHam.x<3.5&&t8.y>18.5&&t5.w>0.){cA=mix(cA,vec3(.86,.68,.36),s*.45*smoothstep(uHa.y-4.,uHa.y+3.,vRest.y));rgh-=.05*s;}}
         #endif
-        
+        #endif
         #if KIND==3
           occ=mix(occ,1.,.3);cA=mix(cA*vec3(.80,.62,.55),cA,smoothstep(.1,.85,occ));
         #else
@@ -344,11 +498,11 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
         #endif
         diffuseColor.rgb=cA;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(t1.a+rgh,.08,1.);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=t2.a*(1.-.85*matt);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat=t2.a*(1.-.85*matt);\n#endif')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx),qx=dFdx(vRest),qy=dFdy(vRest);float dt=dot(dx,r1);
          vec3 gr=sign(dt)*(dot(gh,qx)*.01*r1+dot(gh,qy)*.01*r2);float mg=length(gr)/max(abs(dt),1e-12);gr*=1./(1.+mg*.9);vec3 nn=abs(dt)*normal-gr;float nl=dot(nn,nn);if(nl>1e-30)normal=nn/sqrt(nl);}`)
-      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(mix(clearcoatNormal,normal,.6));')
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal=normalize(mix(clearcoatNormal,normal,.6));\n#endif')
       .replace('#include <aomap_fragment>', `
         #if defined(NAIS) && KIND==3
           reflectedLight.indirectDiffuse*=vec3(1.30,1.,.80); // the sky light alone makes skin in the shade grey: her skin is warmed there
@@ -373,12 +527,15 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
         float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
         outgoingLight+=diffuseColor.rgb*fr*(KIND==3?.14:.22)*occ;
         outgoingLight=mix(outgoingLight,outgoingLight*1.18+vec3(1.,.78,.5)*(.05+fr*1.1),t0.w>1.?0.:t0.w);if(t0.w>1.)outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(1.75,.8,.18),t0.w-1.); // over 1: a part a guided tour points at
-        outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
+        if(uFx.x>0.||uFx.z>0.)outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
-        #ifdef DEEP
+        #if defined(DEEP)&&!defined(RAUHA)
         gl_FragDepth=gl_FragCoord.z;
         #endif
+        #ifdef RAUHA
+        if(uCut>.5&&!gl_FrontFacing&&(uCut<1.5||t8.y>15.5&&t8.y<19.5))outgoingLight=mix(cA,uB,.35)*.62;
+        #else
         if(uCut>.5&&!gl_FrontFacing&&(uCut<1.5||t8.y>15.5&&t8.y<19.5)){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
           vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
           if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;
@@ -406,10 +563,11 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
             outgoingLight=cc*(.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1)))));
           }else outgoingLight=mix(cA,uB,.35)*.62;}
         #endif
+        #endif
         if(!(outgoingLight.x+outgoingLight.y+outgoingLight.z>=0.))outgoingLight=cA.x+cA.y+cA.z>=0.?cA*.55:uB*.6;outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.)); // no fireflies in the averaged picture
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 't' + kind + (cuts ? 'c' : '') + (deep ? 'd' : ''); return m;
+  m.customProgramCacheKey = () => 't' + kind + (cuts ? 'c' : '') + (deep ? 'd' : '') + (calm ? 'r' : ''); return m;
 }
 export function ghostMaterial() {
   const s = {uniforms:{...U}, transparent:true, depthWrite:false, defines:{CUTS:1},
@@ -432,6 +590,10 @@ function foodDepth() { // drawn before the see-through parts: a filled loop hide
   return new T.ShaderMaterial({uniforms:{...U}, transparent:true, colorWrite:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2, defines:{CUTS:1}, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader:FHEAD + `\nvoid main(){${DISC}\n vec4 t6=PF(6);if(t6.x<2.5||t6.x>3.5||texture2D(tG,vec2(vAF.z,.5)).r*uFx.y<.16)discard;gl_FragColor=vec4(1.);}`});
 }
+export function calmDepth() {
+  const m = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:T.DoubleSide}); m.defines = {RAUHA:1};
+  m.onBeforeCompile = s => {share(s); s.vertexShader = vert(s.vertexShader);}; m.customProgramCacheKey = () => 'syvyys-r'; return m;
+}
 function depthMaterial() {
   const m = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:T.DoubleSide}); m.defines = {CUTS:1};
   m.onBeforeCompile = s => {share(s); s.vertexShader = vert(s.vertexShader).replace('#include <common>', '#include <common>'); s.fragmentShader = FHEAD + '\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC);}; m.customProgramCacheKey = () => 'depth'; return m;
@@ -441,9 +603,11 @@ function pickMaterial() {
     fragmentShader:FHEAD + `\nuniform int uWhat;vec2 pk(float v){v=clamp(v,0.,1.)*65535.;float h=floor(v/256.);return vec2(h,floor(v-h*256.+.5))/255.;}
       void main(){${DISC}\n vec3 r=(vRest+vec3(1000.,200.,1000.))/2200.;gl_FragColor=uWhat==0?vec4(pk((floor(vPid+.5)+1.)/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`});
 }
+const RUN = 768, SUN = [-.75, .95, 1.1];
+export const hide = {suku:false}, bare = (p, light) => hide.suku && p.suku ? p.suku[light || p.i0 === p.i1 ? 1 : 0] : 0; // nerves and vessels of the external genitals lie last in the lists and go with their layer
 export class Batch extends T.Mesh { // draws any subset of the shared index buffer in one call
-  constructor(g, m, n) {super(g, m); this.isBatchedMesh = true; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this._multiDrawInstances = null; this._colorsTexture = null; this.colorTexture = null; this.frustumCulled = false; this.matrixAutoUpdate = false; this.sh = {s:new Int32Array(n), c:new Int32Array(n), n:0};}
-  add(p, light) {const i = this._multiDrawCount++; this._multiDrawStarts[i] = (light ? p.i1 : p.i0)*4; this._multiDrawCounts[i] = light ? p.f1 : p.f;}
+  constructor(g, m, n) {super(g, m); n += n && 4096; /* room for parts drawn in pieces */ this.isBatchedMesh = true; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this._multiDrawInstances = null; this._colorsTexture = null; this.colorTexture = null; this.frustumCulled = false; this.matrixAutoUpdate = false; this.sh = {s:new Int32Array(n), c:new Int32Array(n), n:0};}
+  add(p, light) {const i = this._multiDrawCount++; this._multiDrawStarts[i] = (light ? p.i1 : p.i0)*4; this._multiDrawCounts[i] = (light ? p.f1 : p.f) - bare(p, light);}
   swap() {const s = this.sh, a = this._multiDrawStarts, b = this._multiDrawCounts, c = this._multiDrawCount; this._multiDrawStarts = s.s; this._multiDrawCounts = s.c; this._multiDrawCount = s.n; s.s = a; s.c = b; s.n = c;}
   onBeforeShadow() {this.swap();} onAfterShadow() {this.swap();}
 }
@@ -462,7 +626,7 @@ export class Core {
     this.pd = new Float32Array(P.length*COLS*4); this.tp = new T.DataTexture(this.pd, COLS, P.length, T.RGBAFormat, T.FloatType); this.tp.needsUpdate = true; U.tP.value = this.tp;
     this.bd = new Float32Array(groups*12); for (let g = 0; g < groups; g++) for (let r = 0; r < 3; r++) this.bd[g*12 + r*5] = 1;
     this.tb = new T.DataTexture(this.bd, groups*3, 1, T.RGBAFormat, T.FloatType); this.tb.needsUpdate = true; U.tB.value = this.tb;
-    this.gd = new Uint8Array(512*4); this.tg = new T.DataTexture(this.gd, 512, 1); this.tg.minFilter = this.tg.magFilter = T.LinearFilter; this.tg.needsUpdate = true; U.tG.value = this.tg; U.tN.value = noiseTable();
+    this.gd = new Uint8Array(512*4); this.tg = new T.DataTexture(this.gd, 512, 1); this.tg.minFilter = this.tg.magFilter = T.LinearFilter; this.tg.needsUpdate = true; U.tG.value = this.tg; [U.tN.value, U.tD.value] = noiseTable();
     this.posed = false; this.triangles = 0; this.lodPx = 70; this.buried = new Set(); this.whole = false; // buried: parts wrapped inside others from every direction, skipped while the body is whole
   }
   // While the body loads, parts wait here and go to the graphics memory together, when nothing is being drawn from it: Safari copies a whole buffer
@@ -473,7 +637,7 @@ export class Core {
   fill(p, D, buf) { // decode one part, hand it to the GPU and measure it
     const {v, v0} = p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o;
     D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); /* four bytes each: Metal has to rewrite anything narrower; and no "flat" in the shaders, for which it rewrites the triangles of every part in every picture */
-    const lite = p.f !== p.fine || p.i0 === p.i1; for (const [n, at, b, first] of [[p.fine, p.i0, p.b[2], 1], [p.f1, p.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
+    const lite = p.f !== p.fine || p.i0 === p.i1; for (const [n, at, b, first] of [[p.fine, p.i0, p.b[2], 1], [p.f1, p.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} if (n > RUN*2) p[first ? 'runs' : 'runl'] = this.runs(x, raw); for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
     const q = new Uint16Array(raw.buffer), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01, bx = [], W = new Float64Array(256), st = Math.max(1, v/900|0), m = [0,0,0], S = []; let n = 0;
     for (let i = 0; i < v; i++) {
       const x = q[i*8]*f + X, y = q[i*8+2]*f + Y, z = Z - q[i*8+1]*f, b = bx[sk[i*8]] ||= [x,y,z,x,y,z]; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z;
@@ -486,12 +650,24 @@ export class Core {
     let hi = .01, wd = 0; for (let i = 0; i < S.length; i += 3) {const x = S[i], y = S[i+1], z = S[i+2], d = x*ax.x+y*ax.y+z*ax.z; hi = Math.max(hi, Math.abs(d)); wd += Math.sqrt(Math.max(0, x*x+y*y+z*z-d*d));}
     p.near = new T.Vector3(S[near], S[near+1], S[near+2]).add(c); /* the point of the part itself closest to its middle: a curved or two-piece part is not at its middle */ p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
   }
+  runs(x, raw) { // boxes of every 256 triangles in a row; the files keep neighbours together
+    const q = new Uint16Array(raw.buffer), N = Math.ceil(x.length/RUN), o = new Float32Array(N*6), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01;
+    for (let r = 0, i = 0; r < N; r++) {let a = 65535, b = 65535, c = 65535, d = 0, e = 0, g = 0; for (const end = Math.min(x.length, i + RUN); i < end; i++) {const k = x[i]*8, u = q[k], v = q[k+1], w = q[k+2]; if (u < a) a = u; if (u > d) d = u; if (v < b) b = v; if (v > e) e = v; if (w < c) c = w; if (w > g) g = w;}
+      o[r*6] = a*f + X; o[r*6+1] = c*f + Y; o[r*6+2] = Z - e*f; o[r*6+3] = d*f + X; o[r*6+4] = g*f + Y; o[r*6+5] = Z - b*f;}
+    return o;
+  }
+  pieces(p, to, f, light, u) { // adds the stretches of p that the frustum touches and the cut u leaves, returns the number of indices
+    const R = light ? p.runl : p.runs, at = light ? p.i1 : p.i0, all = light ? p.f1 : p.f, N = R.length/6, x = p.off.x, y = p.off.y, z = p.off.z, m = .02 + (this.bulge || 0) + (U.uElo.value ? .3 : 0), S = to._multiDrawStarts, C = to._multiDrawCounts; if (to._multiDrawCount + N > S.length) {to.add(p, light); return all;} let sum = 0, was = -9;
+    for (let r = 0; r < N; r++) {const o = r*6; let inside = true; for (let i = 0; i < 4 && inside; i++) {const P = f.planes[i], n = P.normal; if (((n.x > 0 ? R[o+3] : R[o]) + x)*n.x + ((n.y > 0 ? R[o+4] : R[o+1]) + y)*n.y + ((n.z > 0 ? R[o+5] : R[o+2]) + z)*n.z + P.constant < -m) inside = false;} if (!inside || u && ((u.x > 0 ? R[o] : R[o+3]) + x)*u.x + ((u.y > 0 ? R[o+1] : R[o+4]) + y)*u.y + ((u.z > 0 ? R[o+2] : R[o+5]) + z)*u.z - u.w > m) continue;
+      const n = Math.min(RUN, all - r*RUN); if (was === r - 1) C[to._multiDrawCount - 1] += n; else {const i = to._multiDrawCount++; S[i] = (at + r*RUN)*4; C[i] = n;} was = r; sum += n;}
+    return sum;
+  }
   put(p, col, a, b, c, d) {const o = (p.k*COLS + col)*4, t = this.pd; t[o] = a; t[o+1] = b; t[o+2] = c; if (d !== undefined) t[o+3] = d; this.tp.needsUpdate = true;}
-  set1(p, col, i, v) {this.pd[(p.k*COLS + col)*4 + i] = v; this.tp.needsUpdate = true;}
+  set1(p, col, i, v) {if (col === 5 && i === 2 && v) this.elo = true; const o = (p.k*COLS + col)*4 + i; v = Math.fround(v); if (this.pd[o] === v) return; this.pd[o] = v; this.tp.needsUpdate = true;}
   start() { // the batches that draw it
     const g = this.geo;
-    const N = this.P.length, dm = depthMaterial(); this.solid = [];
-    for (let k = 0; k < KINDS; k++) {const b = new Batch(g, tissue(k, false), N); b.plain = b.material; b.customDepthMaterial = dm; b.castShadow = b.receiveShadow = true; b.visible = false; b.renderOrder = [0, -1, 0, -2, 0][k]; /* skin, then muscles: what they cover is never shaded */ this.solid.push(b); this.scene.add(b);}
+    const N = this.P.length, dm = depthMaterial(), dr = calmDepth(); this.solid = [];
+    for (let k = 0; k < KINDS; k++) {const b = new Batch(g, tissue(k, false, false, true), N); b.calm = b.material; b.plain = tissue(k, false); b.dm = dm; b.dr = dr; b.customDepthMaterial = dm; b.castShadow = b.receiveShadow = true; b.visible = false; b.renderOrder = [0, -1, 0, -2, 0][k]; /* skin, then muscles: what they cover is never shaded */ this.solid.push(b); this.scene.add(b);}
     this.ghost = new Batch(g, ghostMaterial(), N); this.ghost.renderOrder = 5; this.ghost.visible = false; this.scene.add(this.ghost);
     const gh = this.ghost, fd = this.food = new Batch(g, foodDepth(), 0); fd._multiDrawStarts = gh._multiDrawStarts; fd._multiDrawCounts = gh._multiDrawCounts; Object.defineProperty(fd, '_multiDrawCount', {get:() => gh._multiDrawCount}); fd.renderOrder = 4; fd.visible = false; this.scene.add(fd);
     this.pickB = new Batch(g, pickMaterial(), N); this.pickS = new T.Scene(); this.pickS.add(this.pickB); this.rt = new T.WebGLRenderTarget(1, 1); this.px = new Uint8Array(4);
@@ -499,9 +675,20 @@ export class Core {
   async warm(cam, say) { // the surfaces are compiled one at a time before the first picture; all at once was too much for a phone
     for (const [n, b] of [...this.solid.map((b, k) => ['pinta ' + (k + 1), b]), ['läpikuultava', this.ghost]]) {say(n); await this.gl.compileAsync(b, cam, this.scene); for (const p of this.gl.info.programs) p.getUniforms(); /* waits until it is truly ready */ b.visible = true; await new Promise(r => setTimeout(r));}
   }
-  cuts(on) {for (const b of this.solid) {const m = on ? (b.cutm ||= tissue(b.plain.defines.KIND, true)) : b.plain; if (b.material !== m) b.material = m;}}
+  cuts(on) {for (const b of this.solid) {b.fade = on;}} // on: a layer is fading in or out
   slices() { // surfaces for the parts that a cut plane really goes through; the rest keep the light ones, where what is hidden is never shaded
-    return this.sl ||= [0, 1, 2, 3, 4, 5].map(k => {const s = this.solid[k%5], b = new Batch(this.geo, tissue(s.plain.defines.KIND, true, k > 4), this.P.length); b.customDepthMaterial = s.customDepthMaterial; b.castShadow = b.receiveShadow = true; b.renderOrder = 1; b.visible = false; this.scene.add(b); return b;});
+    return this.sl ||= [0, 1, 2, 3, 4, 5].map(k => {const s = this.solid[k%5], b = new Batch(this.geo, tissue(s.plain.defines.KIND, true, k > 4, true), this.P.length); b.calm = b.material; b.deep = k > 4; b.dm = b.dr = s.dm; b.customDepthMaterial = s.dm; b.castShadow = b.receiveShadow = true; b.renderOrder = 1; b.visible = false; this.scene.add(b); return b;});
+  }
+  // Two sets of surfaces: the lean one of a healthy body and the full one with diseases, age and body composition. The full one is made when it is first needed, or in the background.
+  sick(k) {const z = v => !v.x && !v.y && !v.z && !v.w, a = U.uAge2.value, l = U.uKal.value; return U.uSev.value > 0 || !z(U.uAge.value) || a.x !== 0 || a.z !== 0 || U.uKeh.value.x > .5 || l.x !== 0 || l.y !== 0 || l.z !== 0 || U.uHam.value.x > 0 || U.uHou.value > 1.5 && k !== 3;}
+  look(b, k) { // picks the surface of batch b, kind k; a cut or a fading layer needs the variant that can leave something out
+    const c = b.fade ? (b.cutr ||= tissue(b.plain.defines.KIND, true, false, true)) : b.calm; let m = c;
+    if (this.sick(k)) {const f = b.fade ? (b.cutm ||= tissue(b.plain.defines.KIND, true, false)) : b.plain ||= tissue(b.calm.defines.KIND, true, b.deep); m = f;}
+    if (b.material !== m) b.material = m; b.customDepthMaterial = m === b.calm && !U.uCut.value && k !== 4 && !(k === 3 && U.uHou.value) ? b.dr : b.dm;
+  }
+  async rest(cam) { // the full surfaces, one at a time while nothing is waiting for them
+    for (const [b, k] of [...this.solid.map((b, k) => [b, k]), ...(this.sl || []).map((b, k) => [b, k%5])]) {
+      const o = new Batch(this.geo, b.plain ||= tissue(b.calm.defines.KIND, true, b.deep), 1); o.castShadow = o.receiveShadow = true; await this.gl.compileAsync(o, cam, this.scene); await new Promise(r => setTimeout(r, 200));}
   }
   side(p, b) { // 0 the plane goes through the part, 1 it stays whole, 2 it is cut away
     const u = U.uPl.value, layered = this.pd[(p.k*COLS + 8)*4 + 1]; if (U.uCut.value > 1.5 && this.ehja?.has(p.k)) return 1; if (U.uCut.value > 1.5) return layered > 15.5 && layered < 19.5 ? 0 : 1; if (p.en === 'skin') return 0;
@@ -511,27 +698,51 @@ export class Core {
     const h = Math.ceil(p.v/512), d = new Uint8Array(512*h*4); d.set(a.subarray(0, p.v*4)); const t = new T.DataTexture(d, 512, h); t.needsUpdate = true; U.tA.value = t; U.uAn.value.set(p.v0, a.length === p.v*4 ? 1 : 0);
   }
   bones(G) { // z-up millimetres -> y-up decimetres
-    const d = this.bd; for (let g = 0; g < G.length; g++) {const m = G[g], o = g*12, r = (k, s) => {const a = m[k*4]*s, b = m[k*4+1]*s, c = m[k*4+2]*s; return [a, c, -b, m[k*4+3]*s*.01];}; d.set(r(0, 1), o); d.set(r(2, 1), o+4); d.set(r(1, -1), o+8);}
+    const d = this.bd; for (let g = 0, o = 0; g < G.length; g++, o += 12) {const m = G[g];
+      d[o] = m[0]; d[o+1] = m[2]; d[o+2] = -m[1]; d[o+3] = m[3]*.01; d[o+4] = m[8]; d[o+5] = m[10]; d[o+6] = -m[9]; d[o+7] = m[11]*.01; d[o+8] = -m[4]; d[o+9] = -m[6]; d[o+10] = m[5]; d[o+11] = -m[7]*.01;}
     this.tb.needsUpdate = true; this.posed = true; this.refit();
   }
   xf(g, v, w = 1) {const d = this.bd, o = g*12, {x,y,z} = v; v.x = d[o]*x + d[o+1]*y + d[o+2]*z + d[o+3]*w; v.y = d[o+4]*x + d[o+5]*y + d[o+6]*z + d[o+7]*w; v.z = d[o+8]*x + d[o+9]*y + d[o+10]*z + d[o+11]*w; return v;}
   refit() { // posed boxes and centres
-    const c = new T.Vector3(), d = this.bd; for (const p of this.P) {if (!p.m) continue; p.box.makeEmpty(); for (const s of p.sub) {this.xf(s.g, c.copy(s.c)); const o = s.g*12, h = s.h, x = Math.abs(d[o])*h.x+Math.abs(d[o+1])*h.y+Math.abs(d[o+2])*h.z, y = Math.abs(d[o+4])*h.x+Math.abs(d[o+5])*h.y+Math.abs(d[o+6])*h.z, z = Math.abs(d[o+8])*h.x+Math.abs(d[o+9])*h.y+Math.abs(d[o+10])*h.z;
-      const b = p.box; b.min.x = Math.min(b.min.x, c.x-x); b.min.y = Math.min(b.min.y, c.y-y); b.min.z = Math.min(b.min.z, c.z-z); b.max.x = Math.max(b.max.x, c.x+x); b.max.y = Math.max(b.max.y, c.y+y); b.max.z = Math.max(b.max.z, c.z+z);} this.xf(p.dom, p.c.copy(p.rc));}
+    const d = this.bd, A = Math.abs; for (const p of this.P) {if (!p.m) continue; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (const s of p.sub) {const o = s.g*12, c = s.c, h = s.h, a = d[o], b = d[o+1], e = d[o+2], f = d[o+4], g = d[o+5], i = d[o+6], j = d[o+8], k = d[o+9], l = d[o+10];
+        const x = a*c.x + b*c.y + e*c.z + d[o+3], y = f*c.x + g*c.y + i*c.z + d[o+7], z = j*c.x + k*c.y + l*c.z + d[o+11], X = A(a)*h.x + A(b)*h.y + A(e)*h.z, Y = A(f)*h.x + A(g)*h.y + A(i)*h.z, Z = A(j)*h.x + A(k)*h.y + A(l)*h.z;
+        if (x - X < x0) x0 = x - X; if (y - Y < y0) y0 = y - Y; if (z - Z < z0) z0 = z - Z; if (x + X > x1) x1 = x + X; if (y + Y > y1) y1 = y + Y; if (z + Z > z1) z1 = z + Z;}
+      p.box.min.set(x0, y0, z0); p.box.max.set(x1, y1, z1); this.xf(p.dom, p.c.copy(p.rc));}
+  }
+  // Where each part of the whole body can be seen from (nakyvat.py): bits for 192 directions, worked out beforehand. err: distance of the light mesh from the fine one in 0.01 mm.
+  sights(o) {
+    if (!o) return; const bytes = t => {const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b;}, n = o.n, dir = new Float32Array(n*3);
+    for (let i = 0; i < n; i++) {const z = 1 - (2*i + 1)/n, a = i*2.399963229728653, r = Math.sqrt(1 - z*z); dir[i*3] = r*Math.cos(a); dir[i*3+1] = z; dir[i*3+2] = -r*Math.sin(a);} this.seen = {n, a:bytes(o.a), b:bytes(o.b), c:bytes(o.c), dir, w:n/8, err:o.virhe.map(v => v*.01), parts:o.osia};
+    for (const p of this.P) if (p.k < o.osia && (p.fine ?? p.f) !== o.f[p.k]) {for (const t of [this.seen.a, this.seen.b, this.seen.c]) t.fill(255, p.k*n/8, (p.k + 1)*n/8); this.seen.err[p.k] = 9;} // a mesh changed after the table was made: always drawn, always fine
+  }
+  open(cam, f) { // is the table good here: a whole body in the scanned pose, and nothing behind the camera that could stand between
+    const e = cam.matrixWorld.elements, q = cam.position, x = this.bk ||= new T.Vector3(); x.set(-e[8], -e[9], -e[10]); // the way it looks
+    const u = Math.abs(x.x), v = Math.abs(x.y), w = Math.abs(x.z), P = f.planes; for (const p of this.P) {if (!p.m || p.s === 'skin') continue; const a = p.box.min, b = p.box.max; if ((((a.x + b.x)*.5 - q.x)*x.x + ((a.y + b.y)*.5 - q.y)*x.y + ((a.z + b.z)*.5 - q.z)*x.z) - ((b.x - a.x)*u + (b.y - a.y)*v + (b.z - a.z)*w)*.5 > 0) continue;
+      let back = true; for (let i = 0; i < 4 && back; i++) {const n = P[i].normal, low = (n.x > 0 ? a.x : b.x)*n.x + (n.y > 0 ? a.y : b.y)*n.y + (n.z > 0 ? a.z : b.z)*n.z + P[i].constant; if (low > 0) back = false;} if (back) return false;} // the picture carried on through the eye, backwards
+    return true;
+  }
+  faces(p, x, y, z, r) { // can p be seen from the way (x, y, z)? r: its radius, which widens the way of looking; 0 for the light
+    const S = this.seen; if (p.k >= S.parts) return true; const D = Math.sqrt(x*x + y*y + z*z); if (D <= r) return true; const still = !U.uElo.value, a = Math.asin(r/D) + (still ? r ? .24 : .15 : .42); if (a > 3) return true;
+    if (!still) {const m = this.bd, o = p.dom*12, X = m[o]*x + m[o+4]*y + m[o+8]*z, Y = m[o+1]*x + m[o+5]*y + m[o+9]*z; z = m[o+2]*x + m[o+6]*y + m[o+10]*z; x = X; y = Y;} // seen from the bone that carries it
+    const lim = Math.cos(a)*D, d = S.dir, b = still ? S.a : this.quick ? S.c : S.b, w = S.w; for (let j = 0, o = p.k*w; j < w; j++) {let v = b[o + j]; for (let i = j*24; v; v >>= 1, i += 3) if (v & 1 && d[i]*x + d[i+1]*y + d[i+2]*z > lim) return true;} return false;
   }
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
-    U.uRest.value = this.posed ? 0 : 1; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.ghost.material.side = cut ? T.DoubleSide : T.FrontSide; /* a cut skin keeps its whole outline */ this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    U.uRest.value = this.posed ? 0 : 1; U.uElo.value = this.elo || this.posed || U.uBr.value || U.uLev.value.z || U.uHb.value.x || U.uHb.value.y || U.uTau.value.w || U.uFx.value.y || U.uAir.value.x || U.uAir.value.y || U.uAir.value.z ? 1 : 0; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const lit = !!this.seen && this.packed && !U.uCut.value && !this.bulge, see = lit && this.open(cam, f), tol = this.lodPx/50, sun = this.sun || SUN, fresh = !(lit && this.quick && this.was === this.quick), turn = this.turn = (this.turn + 1 | 0) & 7; this.was = lit && this.quick; /* while a movement plays, a fourth of the parts (an eighth for the light) is looked at in each picture */
+    const cut = U.uCut.value > .5 && !this.solid[0].fade ? this.slices() : null; this.solid.forEach((b, k) => this.look(b, k)); if (cut) cut.forEach((b, k) => this.look(b, k%5)); for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.ghost.material.side = cut ? T.DoubleSide : T.FrontSide; /* a cut skin keeps its whole outline */ this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0, n = 0; const L = this.L ||= [], E = this.E ||= []; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     const kv = this.strands; if (kv) {kv.un.uKv.value.set(0, 0, 0); this.kp = [];}
     for (const p of this.P) {
-      if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); if (this.bulge) b.expandByScalar(this.bulge); const solid = s === 2 && !p.glass; if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}
-      let to = solid ? this.solid[p.kind] : this.ghost; if (cut) {const w = this.side(p, b); if (w === 2) continue; if (solid && !w) {const l = this.pd[(p.k*COLS + 8)*4 + 1]; to = cut[l > 15.5 && l < 19.5 ? 5 : p.kind];}}
-      if (solid) {const h = to.sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1;}
-      if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5, d = Math.max(.05, c.distanceTo(cam.position) - r*.6);
-      L.push([d, p, to, r*k/d]);
+      if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); if (this.bulge) b.expandByScalar(this.bulge); const lens = p.glass && cut && s === 2 && /^Mykiö/.test(p.n) && this.side(p, b) === 0, solid = s === 2 && (!p.glass || lens); /* a lens the plane cuts through shows its cut face */ if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}
+      let to = solid ? this.solid[p.kind] : this.ghost; if (cut) {const w = this.side(p, b); if (w === 2 || !w && p.en === 'falx cerebri' && Math.abs(U.uPl.value.x) > .9) continue; /* a cut along the midline goes beside the falx, or it would hide the brain */ if (solid && !w) {const l = this.pd[(p.k*COLS + 8)*4 + 1]; to = cut[l > 15.5 && l < 19.5 ? 5 : p.kind];}}
+      if (solid && (!lit || (fresh || (p.k + turn & 7) === 0 ? p.lit = this.faces(p, sun[0], sun[1], sun[2], 0) : p.lit))) {const h = to.sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1 - bare(p, true);}
+      if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5; if (see && !p.hot && !(fresh || (p.k + turn & 3) === 0 || p.vis === undefined ? p.vis = this.faces(p, cam.position.x - c.x, cam.position.y - c.y, cam.position.z - c.z, r) : p.vis)) continue; if (!see) p.vis = undefined;
+      const d = Math.max(.05, c.distanceTo(cam.position) - r*.6), e = E[n] ||= {}, err = this.seen?.err[p.k]; e.d = d; e.p = p; e.to = to; // err: how far the light mesh is from the fine one, mm
+      if (err >= 0) {const px = err*k*.01/Math.max(.05, b.distanceToPoint(cam.position)); p.lt = px < tol*(p.lt ? 1.15 : .9);} else p.lt = false; if (!(err >= 0)) p.lt = r*k/d*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5);
+      L[n++] = e;
     }
-    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5); to.add(p, light); if (cut && this.fatCut) this.fatCut.add(p, light, cut.includes(to)); tri += (light ? p.f1 : p.f)/3;}
+    L.length = n;
+    L.sort((a, b) => a.d - b.d); for (const {p, to} of L) {const light = p.lt; let n = light ? p.f1 : p.f; if ((light ? p.runl : p.runs) && !this.posed) n = this.pieces(p, to, f, light, cut && U.uCut.value < 1.5 && cut.includes(to) ? U.uPl.value : null); else to.add(p, light); if (cut && this.fatCut) this.fatCut.add(p, light, cut.includes(to)); tri += n/3;}
     if (kv) tri += this.comb(cam, f, b);
     this.triangles = tri; this.shown = L.length;
   }
