@@ -45,7 +45,7 @@ export async function grow(core, {small}) {
   const X = new Float32Array(V*3), N = new Float32Array(V*3); for (let i = 0; i < V; i++) {X[i*3] = h16[i*8]*k + lo[0]; X[i*3+1] = h16[i*8+2]*k + lo[2]; X[i*3+2] = -(h16[i*8+1]*k + lo[1]); N[i*3] = sg(raw[i*16+8]); N[i*3+1] = sg(raw[i*16+10]); N[i*3+2] = -sg(raw[i*16+9]);}
   /* the scalp as a distance from the middle of the head, so that long hair can lie on it */
   const C = [0, 1558, 86], LA = 25, LO = 48, tab = new Float32Array(LA*LO), hv = [], hvEye = []; for (let i = 0; i < V; i += 1) {const y = X[i*3+1]; if (y > 1515 && y < 1540 && X[i*3+2] > 163) hvEye.push(i); if (y > 1445 && (raw[i*16+15] || y > 1562 || X[i*3+2] > 150 && y > 1535)) hv.push(i);}
-  for (let a = 0; a < LA; a++) for (let o = 0; o < LO; o++) {const p = a/(LA-1)*Math.PI, q = o/LO*2*Math.PI, dx = sin(p)*cos(q), dy = cos(p), dz = sin(p)*sin(q); let s = 0, w = 0; for (const i of hv) {const x = X[i*3]-C[0], y = X[i*3+1]-C[1], z = X[i*3+2]-C[2], r = hypot(x, y, z), c = (x*dx + y*dy + z*dz)/r; if (c < .5) continue; const e = Math.exp((c-1)*160) + 1e-20; s += r*e; w += e;} tab[a*LO+o] = w ? s/w : 90;}
+  for (let a = 0; a < LA; a++) {await yieldNow(); for (let o = 0; o < LO; o++) {const p = a/(LA-1)*Math.PI, q = o/LO*2*Math.PI, dx = sin(p)*cos(q), dy = cos(p), dz = sin(p)*sin(q); let s = 0, w = 0; for (const i of hv) {const x = X[i*3]-C[0], y = X[i*3+1]-C[1], z = X[i*3+2]-C[2], r = hypot(x, y, z), c = (x*dx + y*dy + z*dz)/r; if (c < .5) continue; const e = Math.exp((c-1)*160) + 1e-20; s += r*e; w += e;} tab[a*LO+o] = w ? s/w : 90;}}
   const rad = (x, y, z) => {const r = hypot(x, y, z), p = Math.acos(y/r)/Math.PI*(LA-1), q = (Math.atan2(z, x)/(2*Math.PI) + 1)%1*LO, a = min(LA-2, p|0), o = q|0, u = p-a, v = q-o, t = (i, j) => tab[i*LO + j%LO]; return (t(a,o)*(1-v) + t(a,o+1)*v)*(1-u) + (t(a+1,o)*(1-v) + t(a+1,o+1)*v)*u;};
   await yieldNow();
 
@@ -59,9 +59,9 @@ export async function grow(core, {small}) {
     out[g].push({i3, c, kind, len, wid, ord, b1, b2, b3:p3.slice(), M, layer, spare, tem});
   };
   const mixd = (a, j) => a[0]*B[0] + a[1]*B[1] + a[2]*B[2];
-  let t0 = performance.now(), slice = 20; const F = ix.length/3, dirs = [0,0,0];
+  let t0 = performance.now(), slice = 8; const F = ix.length/3, dirs = [0,0,0];
   // tufts first: neighbouring hairs share a direction and lean on each other
-  for (let f = 0; f < F; f++) {const a = ix[f*3], b = ix[f*3+1], c = ix[f*3+2]; if (!(raw[a*16+15] && raw[b*16+15] && raw[c*16+15]) || X[a*3+1] < 1440) continue; const ar = area(a, b, c); let m = ar/34; m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); const t = {p:P.slice(), a:(R() - .5)*.95 + (soft(P[0]/21, P[1]/21, P[2]/21) - .5)*1.6, h:R(), l:.8 + .4*R()}; tufts.push(t); const q = key(P[0]+500, P[1], P[2]+500); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t);}}
+  for (let f = 0; f < F; f++) {if (!(f & 255) && performance.now() - t0 > slice) {await yieldNow(); t0 = performance.now();} const a = ix[f*3], b = ix[f*3+1], c = ix[f*3+2]; if (!(raw[a*16+15] && raw[b*16+15] && raw[c*16+15]) || X[a*3+1] < 1440) continue; const ar = area(a, b, c); let m = ar/34; m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); const t = {p:P.slice(), a:(R() - .5)*.95 + (soft(P[0]/21, P[1]/21, P[2]/21) - .5)*1.6, h:R(), l:.8 + .4*R()}; tufts.push(t); const q = key(P[0]+500, P[1], P[2]+500); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t);}}
   function area(a, b, c) {const ux = X[b*3]-X[a*3], uy = X[b*3+1]-X[a*3+1], uz = X[b*3+2]-X[a*3+2], vx = X[c*3]-X[a*3], vy = X[c*3+1]-X[a*3+1], vz = X[c*3+2]-X[a*3+2]; return hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx)/2;}
   function bary() {let u = R(), v = R(); if (u + v > 1) {u = 1-u; v = 1-v;} B[0] = 1-u-v; B[1] = u; B[2] = v;}
   function at(a, b, c) {for (let j = 0; j < 3; j++) {P[j] = X[a*3+j]*B[0] + X[b*3+j]*B[1] + X[c*3+j]*B[2]; n[j] = N[a*3+j]*B[0] + N[b*3+j]*B[1] + N[c*3+j]*B[2];} const l = hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l;}
@@ -79,7 +79,7 @@ export async function grow(core, {small}) {
     put(kind === 1 ? 0 : 1, i3, B.slice(), kind, L, w, ord, pts, R(), spare, 0);
   }
   for (let f = 0; f < F; f++) {
-    if (!(f & 255) && performance.now() - t0 > slice) {const w = performance.now(); await yieldNow(); t0 = performance.now(); slice = max(20, min(400, t0 - w));}
+    if (!(f & 255) && performance.now() - t0 > slice) {const w = performance.now(); await yieldNow(); t0 = performance.now(); slice = max(8, min(40, t0 - w));}
     const a = ix[f*3], b = ix[f*3+1], c = ix[f*3+2], i3 = [a, b, c], y = X[a*3+1], wa = raw[a*16+15] + raw[b*16+15] + raw[c*16+15]; B[0] = B[1] = B[2] = 1/3; at(a, b, c); const ax = abs(P[0]);
     if (y > 1436) {
       if (wa) {let m = area(a, b, c)*(ax > 60 || y < 1585 ? 1.35 : .98)*Q; m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); scalp(i3);}}
@@ -129,16 +129,16 @@ export async function grow(core, {small}) {
          reflectedLight.directSpecular=reflectedLight.directSpecular*.1+hs*vO*vO;}
         #endif`).replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,outgoingLight*1.18+vec3(1.,.78,.5)*.06,uKh.x);\n#include <opaque_fragment>');
   }; m.customProgramCacheKey = () => 'karva'; return m;};
-  const mesh = [0,1].map(g => {
+  const mesh = []; for (const g of [0, 1]) {
     const A = out[g], I = A.length; for (let i = I - 1; i > 0; i--) {const j = R()*(i+1)|0; [A[i], A[j]] = [A[j], A[i]];}
     const seg = small ? 4 : 5, geo = new T.InstancedBufferGeometry(), ps = [], id = []; for (let i = 0; i <= seg; i++) ps.push(-1, i/seg, 0, 1, i/seg, 0); for (let i = 0; i < seg; i++) id.push(i*2, i*2+1, i*2+2, i*2+1, i*2+3, i*2+2);
     geo.setAttribute('position', new T.Float32BufferAttribute(ps, 3)); geo.setIndex(id); const pa = new Uint16Array(I*4), b = {nt:new Uint8Array(I*4), fb:new Uint8Array(I*4), bi:new Uint8Array(I*4), bw:new Uint8Array(I*4)}, c = [0,1,2].map(() => new Int8Array(I*4)), kd = new Uint8Array(I*4), ke = new Uint8Array(I*4), pid = new Uint16Array(I).fill(S.k), u8 = v => max(0, min(255, Math.round(v*255)));
-    A.forEach((h, i) => {const at = i*4; for (let j = 0; j < 4; j++) pa[at+j] = j < 3 ? h.i3.reduce((s, v, m) => s + h16[v*8+j]*h.c[m], 0) : h16[h.i3[0]*8+3]; for (const [nm, o] of [['nt', 8], ['fb', 12]]) for (let j = 0; j < 4; j++) {const v = h.i3.reduce((s, v, m) => {const x = raw[v*16+o+j]; return s + (j < 3 && x > 127 ? x - 256 : x)*h.c[m];}, 0); b[nm][at+j] = Math.round(v) & 255;}
+    for (let i = 0; i < I; i++) {if (!(i & 63) && performance.now() - t0 > slice) {await yieldNow(); t0 = performance.now();} const h = A[i], at = i*4; for (let j = 0; j < 4; j++) pa[at+j] = j < 3 ? h.i3.reduce((s, v, m) => s + h16[v*8+j]*h.c[m], 0) : h16[h.i3[0]*8+3]; for (const [nm, o] of [['nt', 8], ['fb', 12]]) for (let j = 0; j < 4; j++) {const v = h.i3.reduce((s, v, m) => {const x = raw[v*16+o+j]; return s + (j < 3 && x > 127 ? x - 256 : x)*h.c[m];}, 0); b[nm][at+j] = Math.round(v) & 255;}
       const w = new Map(); h.i3.forEach((v, m) => {for (let j = 0; j < 4; j++) if (sk[v*8+4+j]) w.set(sk[v*8+j], (w.get(sk[v*8+j]) || 0) + sk[v*8+4+j]*h.c[m]);}); const W = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), t = W.reduce((s, x) => s + x[1], 0); let left = 255; W.forEach((x, j) => {const v = j === W.length - 1 ? left : Math.round(x[1]/t*255); left -= v; b.bi[at+j] = x[0]; b.bw[at+j] = max(0, v);});
       const sc = h.M/h.len; [h.b1, h.b2, h.b3].forEach((p, m) => {for (let j = 0; j < 3; j++) c[m][at+j] = Math.round(p[j]/h.M*127); c[m][at+3] = Math.round((m === 0 ? h.tem : m === 1 ? h.layer*2 - 1 : 0)*127);});
-      kd[at] = u8(h.ord/2); kd[at+1] = R()*256; kd[at+2] = u8(sc/2); kd[at+3] = R()*256; ke[at] = h.kind; ke[at+1] = u8(h.len/64); ke[at+2] = u8(h.wid/.8); ke[at+3] = u8(h.spare);});
+      kd[at] = u8(h.ord/2); kd[at+1] = R()*256; kd[at+2] = u8(sc/2); kd[at+3] = R()*256; ke[at] = h.kind; ke[at+1] = u8(h.len/64); ke[at+2] = u8(h.wid/.8); ke[at+3] = u8(h.spare);}
     const ia = (nm, a, n, z) => geo.setAttribute(nm, new T.InstancedBufferAttribute(a, n, z)); ia('pa', pa, 4, false); for (const nm in b) ia(nm, b[nm], 4, false); ia('pid', pid, 1, false); c.forEach((a, j) => ia('c' + (j+1), a, 4, true)); ia('kd', kd, 4, true); ia('ke', ke, 4, true);
-    geo.instanceCount = I; const m = new T.Mesh(geo, mk(I)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 1; m.visible = false; m.N = I; m.wide = max(...A.slice(0, 4000).map(h => h.wid)); core.scene.add(m); return m;
-  });
+    geo.instanceCount = I; const m = new T.Mesh(geo, mk(I)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 1; m.visible = false; m.N = I; m.wide = max(...A.slice(0, 4000).map(h => h.wid)); core.scene.add(m); mesh.push(m);
+  }
   core.strands = {mesh, un};
 }

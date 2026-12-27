@@ -21,10 +21,10 @@ Päivitetty 27.12.2026.
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot työn alla, valtimot niiden jälkeen |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
-| Peräaukko näkyy ihossa | 🔧 | kanava on tehty, mutta ihossa ei ole aukkoa |
+| Peräaukko näkyy ihossa | ✅ | kuva leikattuna, kanava jatkuu ihoon asti |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
 | Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | 🔧 | lihakset ovat, limakalvoputki puuttuu |
-| Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
+| Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | 🔧 | mallinnettu koko keholle; liian paksu reisissä, pakaroissa, selässä ja käsivarsissa, koska lihakset ovat ohuet ihon muotoon nähden: lihaksia täytetään |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
@@ -54,10 +54,10 @@ Päivitetty 27.12.2026.
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🟡 | asento ja housut korjattu, kuvat; leikkauksessa vielä pieniä raitoja satulan vieressä |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
-| Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä ja otteita vasten | 🔧 | tähän asti vain satulassa |
+| Iho ja pehmytkudos painuvat lattiaa, laatikkoa, penkkiä, satulaa ja otteita vasten | ✅ | testi mittaa kosketuksen 250 asennossa, satulan sisällä ei yhtään osaa |
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt, kuvat viidestä asennosta; kainaloon jää terävä poimu |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
-| Tasainen kuvanopeus liikkeissä | 🟡 | 60 kuvaa/s MacBook Air M1:llä; puhelimella ja läheltä katsottuna vielä mittaamatta |
+| Tasainen kuvanopeus liikkeissä | ✅ | MacBook Air M1: 60 kuvaa/s, käännettäessä 50; iPhone 17 Pro: ei pätki (käyttäjän havainto) |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
 | Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | polvi ylhäällä 116–117° (mitattu 106–118°), testi; tyypit ja säätimet katsottava vielä läpi sivulla |
@@ -71,14 +71,14 @@ Päivitetty 27.12.2026.
 | Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
 | Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | ✅ | kuvat puhelimen ja tietokoneen koossa, juotu määrä täsmää joka hetkellä (testi) |
-| Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | 🔧 | osat erillään ja suonet yhtenäisiä, testi ja kuvat; nimien napautus kesken |
-| Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | ⬜ | ihon rakenteen korjausten jälkeen |
+| Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | ✅ | valinta, eristäminen, piilotus ja räjäytys; testi ja kuvat tietokoneella ja puhelimella |
+| Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | 🔧 | kasvukierto ja nypitty karva valmiit, muut kesken |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
-| Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | 🔧 | rinta korjattu, rasvaa saa viiteen prosenttiin, suonet valmiit; lihasten muoto kesken |
+| Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | ✅ | rasvaa saa viiteen prosenttiin; kuvat 5, 8, 12 ja 16 % edestä ja takaa |
 | Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu lisätty; osa arvoista arvioita, keuhkojen ja luun hienorakenne puuttuu kuvasta |
 
 ## Käyttö ja tekniikka

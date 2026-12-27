@@ -9,19 +9,20 @@ export function strength({cores = 0, mem = 0, gpu = '', ms = 0, cpu = 0, phone =
   if (ms > 60) return 0; if (ms > 14) k = 1; else if (ms > 5) k = Math.min(k, 2);
   if (/intel/i.test(gpu) && !/\barc\b/i.test(gpu)) k = Math.min(k, /iris|xe\b/i.test(gpu) ? 2 : 1); // Intel graphics inside the processor
   if (/mali-(4|t|g[357][12]\b)|adreno \(tm\) [2-5]|powervr|videocore/i.test(gpu)) k = 1;
-  if (cpu > 24) k = Math.min(k, 1); else if (cpu > 12) k = Math.min(k, 2); if (mem && mem <= 2 || cores && cores <= 2) k = Math.min(k, 1); else if (mem && mem <= 4 && !phone) k = Math.min(k, 2);
+  if (cpu > 45) return 0; if (cpu > 24) k = Math.min(k, 1); else if (cpu > 12) k = Math.min(k, 2); if (mem && mem <= 2 || cores && cores <= 2) k = Math.min(k, 1); else if (mem && mem <= 4 && !phone) k = Math.min(k, 2);
   return Math.max(0, Math.min(k, drop));
 }
 
-export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved = null} = {}) {
-  let T = 1000/60, q, fps, base, pending, hold, good, wait, tryUp, skip, win, sum, late, slots = 0, prev = 0, drawn = 0, calm = 0, moving = false, bank = 0, quick = 0, lapse = false, stuck = 0, cost = 0, done = 0, was = false;
+export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved = null, light = false} = {}) { // light: a processor so slow that the lightest picture comes first
+  light ||= !power;
+  let T = 1000/60, q, fps, base, pending, hold, good, wait, tryUp, skip, win, sum, late, slots = 0, prev = 0, drawn = 0, calm = 0, moving = false, bank = 0, quick = 0, lapse = false, stuck = 0, load = 0, cost = 0, done = 0, was = false;
   const rest = power ? power === 1 ? Math.min(max, 1.5) : max : Math.min(max, 1), idle = [];
   const clear = (n = 3) => {win = []; sum = late = 0; skip = n;};
   const floor = () => mode === 'tarkka' ? base : Math.min(base, fps === 60 && mode === 'auto' ? max > 1.5 ? 1 : .8*Math.min(1, max) : phone ? .7 : .5);
   const ratioAt = n => Math.max(floor(), base*SCALE[n]), more = () => q < SCALE.length - 1 && ratioAt(q + 1) < ratioAt(q) - .005;
   function reset(m) {
     mode = MODES.some(x => x[0] === m) ? m : 'auto'; base = mode === 'tarkka' ? max : [.6, Math.min(max, 1), Math.min(max, phone ? 1.25 : 1.5), max][power]; if (mode === 'sujuva') base = Math.min(base, 1.25);
-    q = mode === 'tarkka' ? 0 : mode === 'sujuva' || phone || power < 2 ? SOFT : power === 2 ? 1 : 0; fps = mode === 'sujuva' || mode === 'auto' && !power ? 30 : 60; pending = 0; hold = !power; good = 0; wait = 15000; tryUp = 0;
+    q = mode === 'tarkka' ? 0 : light ? SCALE.length - 1 : mode === 'sujuva' || phone || power < 2 ? SOFT : power === 2 ? 1 : 0; fps = mode === 'sujuva' || mode === 'auto' && light ? 30 : 60; pending = 0; hold = light; good = 0; wait = 15000; tryUp = 0;
     if (saved && saved.mode === mode && mode !== 'tarkka') {q = Math.max(q, Math.min(SCALE.length - 1, saved.q | 0)); if (mode === 'auto' && saved.fps === 30) {fps = 30; hold = true;}} clear();
   }
   reset(mode);
@@ -56,14 +57,15 @@ export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved =
       if (!on && !was && n > 2 && raw > 3 && raw < 60) {idle.push(raw); if (idle.length > 15) idle.shift(); if (idle.length > 8) {const m = [...idle].sort((a, b) => a - b)[idle.length >> 1]; T = m < 6 ? 6 : Math.min(34, m);}} // the beat of the screen itself, seen when nothing is drawn
       if (raw > 3 && raw < T*.75) {if (++quick > 5) {T = Math.max(6, raw); quick = 0; clear();}} else if (raw < T*1.2) quick = 0; was = false;
       if (on && !moving) {lapse = true; if (now - this.off > 700) start();} if (moving && !on) this.off = now; moving = on;
-      slots += Math.max(1, Math.round(raw/T)); if (slots < every() || cost > 60 && now - done < cost*.5) return false; // a very slow machine leaves time for the buttons
+      slots += Math.max(1, Math.round(raw/T)); if (slots < every() || Math.max(cost, load) > 60 && now - done < Math.max(cost, load)*.5) return false; // a very slow machine leaves time for the buttons
       slots = 0; const iv = drawn ? now - drawn : T; drawn = now; let k = iv; const near = Math.max(1, Math.round(iv/T))*T; if (Math.abs(iv - near) < T*.3) {k = near; bank += iv - near; const b = Math.max(-1, Math.min(1, bank*.1)); k += b; bank -= b;} else bank = 0; this.dt = k; this.iv = iv;
       return true;
     },
     /* A picture was drawn: how long after the previous one, and what it cost if that is known (longer of the script and the graphics card). */
-    drew(clip, ms = 0, end = 0) {was = true; cost = ms; done = end; if (lapse) {lapse = false; return;} if (moving && this.iv < 3000) judge(this.iv, clip);},
+    drew(clip, ms = 0, end = 0, js = 0) {was = true; cost = ms; load = js; done = end; if (lapse) {lapse = false; return;} if (moving) judge(this.iv, clip);},
     late(ms, end) {cost = ms; done = end;}, // the graphics card needed this long for the last picture
     busy() {was = true;}, // drawn at rest: the beat of the screen is not read from it
+    get heavy() {return Math.max(cost, load);}, // ms the last picture took
     dt:0, iv:0, off:-1e9, rest, reset, power,
     get ratio() {return ratioAt(q);}, get q() {return q;}, get fps() {return fps;}, get mode() {return mode;}, get every() {return every();}, get beat() {return T;},
     get hair() {return q > 1 ? .4 : 1;}, get mesh() {return q > 2 ? 110 : 70;}, get shadow() {return q > 0 ? .5 : 1;}, get tiny() {return q > 2 ? power ? 1 : 3 : 0;}, get state() {return {mode, q, fps:hold ? 30 : 60, drop:mode === 'auto' && hold && q >= SCALE.length - 3 && power > 1 ? power - 1 : undefined};},

@@ -2,6 +2,13 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.23.0, 27.12.2026
+
+**Korjattu**
+- Jalkojen valtimot ovat sileitä ja yhtenäisiä. Reiden ulkosyrjän irrallinen pätkä on poissa.
+- Polven ja reiden jänteet sekä peukalon nivelsiteet näyttävät säikeisiltä eivätkä tasaisilta palikoilta.
+- Liikkeiden laskenta on kevyempää. Heikolla laitteella painikkeet vastaavat ennen piirtämistä, ja alussa näkyy valmis kuva.
+
 ## 0.22.0, 27.12.2026
 
 **Korjattu**
