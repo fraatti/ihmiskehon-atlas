@@ -1,0 +1,5 @@
+// any male parts -> bin: node osat.mjs out regex
+import fs from 'fs';import {MeshoptDecoder as D} from '../npm/node_modules/meshoptimizer/index.module.js';await D.ready;
+const [,,out,re]=process.argv,R=new RegExp(re),m=JSON.parse(fs.readFileSync('site/data/osat.json')),B=m.chunks.map(c=>fs.readFileSync('site/'+c.f)),J=[],O=[];let at=0,fa=0;const FO=[];
+for(const p of m.parts){if(!R.test(p.en))continue;let o=p.o;const g=k=>{const r=B[p.g].subarray(o,o+p.b[k]);o+=p.b[k];return r};const v=new Uint8Array(p.v*16);D.decodeVertexBuffer(v,p.v,16,g(0));g(1);const x=new Uint8Array(p.f*4);D.decodeIndexBuffer(x,p.f,4,g(2));const u=new Uint16Array(v.buffer),f=new Float32Array(p.v*3);for(let i=0;i<p.v;i++)for(let k=0;k<3;k++)f[i*3+k]=u[i*8+k]*m.sc/65535+m.lo[k];J.push([p.en,at,p.v,fa,p.f/3]);O.push(Buffer.from(f.buffer));FO.push(Buffer.from(x));at+=p.v;fa+=p.f/3}
+fs.writeFileSync(out+'.json',JSON.stringify(J));fs.writeFileSync(out+'.bin',Buffer.concat(O));fs.writeFileSync(out+'.idx',Buffer.concat(FO));
