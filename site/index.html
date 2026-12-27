@@ -7,10 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123c3c">
 <script>
+var LEIMAT = {"luut.muoto.json": "9e4ea6d7", "lihakset.muoto.json": "ec70a807", "elimet.muoto.json": "894c38ea", "suonet.muoto.json": "e71729e5", "hermosto.muoto.json": "82b84a80", "iho.muoto.json": "5ca9f312", "lisat.muoto.json": "33fc9adf"}; // marks of the shape files, written by leima.py
 // only the chosen body is fetched: #nainen… is the female one (see nainen.js)
 (function () {var NAINEN = false; var h = NAINEN && location.hash.match(/^#vaivat-(munasarjasyopa|kohdunrunkosyopa|kohdunkaulasyopa|rintasyopa)$/); if (h) try {history.replaceState(null, '', '#nainen-vaivat-' + h[1]);} catch (e) {}
   var f = NAINEN && /^#nainen(-|$)/.test(location.hash); try {f = f || NAINEN && !location.hash && sessionStorage.getItem('atlas-keho') === 'nainen';} catch (e) {}
-  (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n; document.head.appendChild(l);});})();
+  (f ? ['nainen.json', 'nainen.muoto.json'] : ['osat.json', 'luut.muoto.json']).forEach(function (n) {var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = ''; l.href = 'data/' + n + (LEIMAT[n] ? '?v=' + LEIMAT[n] : ''); document.head.appendChild(l);});})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <link rel="stylesheet" href="atlas.css">
@@ -92,21 +93,22 @@
   <button id="lab" aria-pressed="true">Nimet</button>
 </div>
 
-<div id="load"><p id="loadt">Ladataan kehoa…</p><div id="loadp" role="progressbar" aria-label="Lataus" aria-valuemin="0" aria-valuemax="100"><i id="loadb"></i></div><p id="vaihe"></p><button id="retry" onclick="location.reload()" hidden>Yritä uudelleen</button></div>
+<div id="load"><p id="loadt">Ladataan kehoa</p><div id="loadp" role="progressbar" aria-label="Lataus" aria-valuemin="0" aria-valuemax="100"><i id="loadb"></i></div><p id="vaihe"></p><button id="retry" onclick="location.reload()" hidden>Yritä uudelleen</button></div>
 <script>
 // The steps of loading, kept over a crash, so that a picture of the screen tells where it stopped.
 var vaihe = (function () {
-  var K = 'atlas-loki2', t0 = Date.now(), now = [], old = '', done = 0, last = t0; try {old = localStorage.getItem(K) || '';} catch (e) {}
+  var K = 'atlas-loki2', t0 = Date.now(), now = [], old = '', done = 0, stuck = 0, last = t0; try {old = localStorage.getItem(K) || '';} catch (e) {}
   function draw(all) {var e = document.getElementById('vaihe'); if (e) e.textContent = (all && old ? 'Edellinen: ' + old.split(' | ').slice(-6).join(' | ') + '\n' : '') + (all ? now.slice(-7).join(' | ') : now[now.length - 1] || '');}
-  function f(s) {last = Date.now(); now.push(((last - t0)/1000).toFixed(1) + ' ' + s); try {localStorage.setItem(K, now.join(' | '));} catch (e) {} draw(old && !/valmis/.test(old));}
+  function f(s) {last = Date.now(); now.push(((last - t0)/1000).toFixed(1) + ' ' + s); try {localStorage.setItem(K, now.join(' | '));} catch (e) {} if (old && !/valmis/.test(old)) draw(1);}
+  f.elossa = function () {last = Date.now(); if (stuck) {stuck = 0; document.getElementById('load')?.classList.remove('hidas'); var r = document.getElementById('retry'); if (r) r.hidden = true;}}; // bytes are arriving
   f.ok = function () {done = 1; f('valmis');}; f.all = function () {draw(1);}; f.old = old;
   addEventListener('error', function (e) {if (!done) {f('virhe: ' + (e.message || (e.target && (e.target.src || e.target.href)) || '?') + (e.lineno ? ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno : '')); draw(1);}}, true);
   addEventListener('unhandledrejection', function (e) {if (!done) {f('virhe: ' + (e.reason && e.reason.message || e.reason)); draw(1);}});
-  var iv = setInterval(function () {if (done) return clearInterval(iv); if (Date.now() - last > 12000) {draw(1); var r = document.getElementById('retry'); if (r) r.hidden = false;}}, 1000);
+  var iv = setInterval(function () {if (done) return clearInterval(iv); if (Date.now() - last > 25000 && !stuck) {stuck = 1; document.getElementById('load')?.classList.add('hidas'); draw(1); var r = document.getElementById('retry'); if (r) r.hidden = false;}}, 1000);
   f('sivu auki'); return f;
 })();
 // Without this a failed library download or missing WebGL would leave "Ladataan kehoa…" on screen for ever.
-function loadFail(t, f) {var p = document.getElementById('loadt'); if (!p) return; p.textContent = t; document.getElementById('loadp').hidden = true; vaihe.all(); var r = document.getElementById('retry'); r.hidden = false; if (f) r.onclick = f;}
+function loadFail(t, f) {var p = document.getElementById('loadt'); if (!p) return; p.textContent = t; document.getElementById('load').className = 'vika'; document.getElementById('loadp').hidden = true; vaihe.all(); var r = document.getElementById('retry'); r.hidden = false; if (f) r.onclick = f;}
 addEventListener('error', function (e) {if (e.target.id === 'main') loadFail('Lataus epäonnistui. Tarkista verkkoyhteys.'); else if (/webgl/i.test(e.message || '')) loadFail('Selain ei pysty näyttämään kolmiulotteista kuvaa. Kokeile toista selainta tai laitetta.');}, true);
 </script>
 <script type="module" id="main" src="atlas.js"></script>

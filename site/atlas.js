@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN} from './haku.js';
-import {shape} from './muoto.js';
+import {shape, keep} from './muoto.js';
 import * as nainen from './nainen.js';
 import * as about from './tietoa.js';
 import {around} from './ymparisto.js';
@@ -747,7 +747,7 @@ function still() {
     const load = async (c, g) => {
       const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
       await stream(c.f, c.n, async (buf, have, n) => {
-        done += n; $('loadb').style.transform = `scaleX(${Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); $('loadt').textContent = `Ladataan kehoa, ${(done/1e6).toLocaleString('fi', {maximumFractionDigits:1})} / ${(total/1e6).toLocaleString('fi', {maximumFractionDigits:1})} Mt`;
+        done += n; vaihe.elossa(); $('loadb').style.transform = `scaleX(${.08 + .92*Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); 
         while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (core.qn > 24e6) core.flush(); if (performance.now() - t > 14) {await new Promise(r => setTimeout(r)); t = performance.now();}}
       }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); gl.getContext().finish(); vaihe('siirretty'); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
@@ -763,7 +763,8 @@ function still() {
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
     setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (lite && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, 6000);
     setTimeout(() => {if (small || core.sl) return; core.slices(); gl.compile(scene, cam); dirty = Math.max(dirty, 1);}, 2500);
-    vaihe('käynnissä'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
+    vaihe('käynnissä'); $('loadb').style.transform = 'none'; $('load').classList.add('valmis'); setTimeout(() => $('load').remove(), 900);
+    if (!small && !nainen.on) setTimeout(() => keep(m.chunks.map(c => c.f)).catch(() => {}), 12000);
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();
 size(); requestAnimationFrame(tick);

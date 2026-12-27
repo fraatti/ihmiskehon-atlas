@@ -11,8 +11,15 @@ function base64() { // the text of the file -> the bytes it stands for
     if (k) out.enqueue(o.subarray(0, k));
   }});
 }
+const STORE = 'atlas-muodot';
+export async function keep(urls) { // when the body is ready and nothing else is going on: the files are kept for the next visit, and the ones out of date are thrown away
+  if (!globalThis.caches || !globalThis.LEIMAT || navigator.connection?.saveData) return; const c = await caches.open(STORE), want = urls.map(u => u.replace(/\.bin$/, '.muoto.json')).map(f => [f, LEIMAT[f.split('/').pop()]]).filter(a => a[1]).map(a => new URL(a[0] + '?v=' + a[1], document.baseURI).href);
+  for (const k of await c.keys()) if (!want.includes(k.url)) await c.delete(k);
+  for (const u of want) if (!await c.match(u)) {const r = await fetch(u, {cache:'force-cache'}); if (r.ok) await c.put(u, r);}
+}
 export async function shape(url) {
-  const r = await fetch(url.replace(/\.bin$/, '.muoto.json')); if (!r.ok) throw Error(url + ' ' + r.status);
+  const f = url.replace(/\.bin$/, '.muoto.json'), v = globalThis.LEIMAT?.[f.split('/').pop()], u = v ? f + '?v=' + v : f; // the mark changes only when the file does, so that a file already here is not fetched again
+  let r = v && globalThis.caches ? await caches.match(u, {cacheName:STORE}).catch(() => null) : null; r ||= await fetch(u).catch(e => {if (v) return fetch(f); throw e;}); if (!r.ok && v) r = await fetch(f); if (!r.ok) throw Error(url + ' ' + r.status);
   const s = r.body || new Response(await r.arrayBuffer()).body; return s.pipeThrough(base64()).pipeThrough(new DecompressionStream('gzip'));
 }
 export const whole = async url => new Response(await shape(url)).arrayBuffer();
