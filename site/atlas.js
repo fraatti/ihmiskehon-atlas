@@ -3,7 +3,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
-import {ALT, SKIP, PAIN, NEAR} from './haku.js';
+import {ALT, SKIP, PAIN, NEAR, LAY} from './haku.js';
 import * as nainen from './nainen.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
@@ -434,9 +434,10 @@ function search(all) {
   const find = w => P.filter(p => p.m && w.every(x => p.q.includes(x))).sort((a, b) => a.q.indexOf(w[0]) - b.q.indexOf(w[0]) || a.q.length - b.q.length);
   const add = (p, c) => {const l = html('li'), b = button('', () => pick(p), c), i = html('i'); b.textContent = p.lab; i.textContent = p.l || ''; b.append(i); l.append(b); u.append(l);}, say = t => {const l = html('li'); l.textContent = t; l.className = 'say'; u.append(l);};
   let parts = []; for (let n = 0; !parts.length && n < 4; n++) parts = find(w.map(x => cut(x, n)));
-  const gap = nainen.on && !find(w).length && nainen.lacking(typed); if (gap) {parts = []; say(`Puuttuu mallista vielä: ${gap}.`);}
+  const lay = LAY.find(o => o[0].test(typed)); if (lay) {const f = p => {const s = fold(p.n); return lay[1].findIndex(x => s.startsWith(x));}, L = P.filter(p => p.m && p.n && f(p) >= 0).sort((a, b) => f(a) - f(b)); if (L.length) parts = [...L, ...parts.filter(p => !L.includes(p))];}
+  const gap = nainen.on && !parts.length && nainen.lacking(typed); if (gap) {parts = []; say(`Puuttuu mallista vielä: ${gap}.`);}
   let more = others(w); if (!parts.length && !more.length && w.length > 1) {const s = new Set(); for (const x of w.filter(x => x.length > 3 && !PAIN.test(x))) for (const o of others([x])) if (!s.has(o.n)) {s.add(o.n); more.push(o);}} // no page has all the words
-  const same = o => fold(o.n) === typed ? 0 : 1, ache = !PAIN.test(typed) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, 4), ...more.slice(0, 6), ...parts.slice(4), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first
+  const m = lay ? 6 : 4, same = o => fold(o.n) === typed ? 0 : 1, ache = !PAIN.test(typed) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, m), ...more.slice(0, 6), ...parts.slice(m), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first
   hits = nainen.on ? [...hits, ...ache] : [...ache, ...hits]; const near = hits.length ? null : NEAR.find(n => w.some(x => n[0].test(x))), lim = all ? 200 : 12;
   if (!hits.length) {if (!gap) say(near ? `Atlaksessa ei ole sivua haulle ”${$('q').value.trim()}”. Lähimmät aiheet:` : `Ei osumia haulla ”${$('q').value.trim()}”. Kokeile toista sanaa tai jatka tästä:`);
     const L = [...(near ? near[1].map(i => F?.finds.find(o => o.id === i)).filter(Boolean).map(o => ({...o, lab:o.n})) : []), ...(nainen.on ? [] : [KIPU]), {lab:'Selaa sairauksia', l:'Vammat ja sairaudet', go:() => F.browse('sairaudet')}, ...(nainen.on ? [] : [{lab:'Selaa vammoja', l:'Vammat ja sairaudet', go:() => F.browse('vammat')}]), ...(near || nainen.on ? [] : [{lab:'Selaa liikkeitä', l:'Liike', go:() => F.browse('liike')}])]; for (const o of L) add(o); return;}

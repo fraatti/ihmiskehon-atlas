@@ -16,3 +16,23 @@ export const NEAR = [[/^(flunss|influen|koron|yska|kuume|nuha|kurkkuki)/, ['keuh
 // ache + place: opens the pain map at that place. Points are atlas millimetres on the skin, on the person's left where there are two sides.
 export const PAIN = /(kipu|kivut|kivun|sark[yi]|kipea|sattu|sarkee|kolot|pakot)/;
 export const PLACES = [[/alaselk|ristisel|lanne/, 'Alaselkäkipu', [32,-9,990]], [/ylaselk|lapalu/, 'Yläselkäkipu', [60,33,1275]], [/^selk|selka|selan/, 'Selkäkipu', [32,-9,990]], [/alavats|nivus/, 'Alavatsan ja nivusen kipu', [45,-160,800]], [/vats|maha/, 'Vatsakipu', [8,-210,990]], [/rinta|rinnas|sydan/, 'Rintakipu', [6,-204,1255]], [/kylki|kylje/, 'Kylkikipu', [150,-102,1100]], [/niska|hartia/, 'Niska- ja hartiakipu', [34,-24,1406]], [/kaula|kurk/, 'Kaulakipu', [54,-90,1425]], [/leuka|leua|hammas/, 'Leukakipu', [65,-110,1508]], [/^paa(?!k?r)|ohimo|otsa/, 'Päänsärky', [70,-119,1548]], [/olkapa|olkapaa/, 'Olkapääkipu', [230,-73,1290]], [/kyynar/, 'Kyynärpääkipu', [264,-68,1045]], [/rante|ranne|kasi|kade|sorm|peukal/, 'Ranteen ja käden kipu', [299,-126,800]], [/olkavar|kasivar/, 'Käsivarsikipu', [199,-111,1150]], [/pakar/, 'Pakarakipu', [80,37,845]], [/lonk/, 'Lonkkakipu', [167,-75,805]], [/takarei/, 'Takareiden kipu', [84,-4,620]], [/reisi|reide/, 'Reisikipu', [84,-158,620]], [/polv/, 'Polvikipu', [82,-142,417]], [/pohje|pohke/, 'Pohjekipu', [83,14,330]], [/saar/, 'Säärikipu', [31,-50,255]], [/akill/, 'Akillesjänteen kipu', [74,-11,100]], [/nilk/, 'Nilkkakipu', [114,-55,58]], [/kanta/, 'Kantapääkipu', [71,-51,-8]], [/jalka|jala|varp|varva/, 'Jalkaterän kipu', [68,-105,-4]]];
+
+// everyday names of places and muscle groups -> the parts meant by them (starts of the names, in this order). They come first in the list.
+export const LAY = [
+  [/^(pohje(et|lihas|lihakset)?|pohkeet|pohkeen)$/, ['kaksoiskantalihas', 'levea kantalihas', 'hoikka kantalihas']],
+  [/^(etureisi|etureide|etureidet|nelipainen reisi)/, ['suora reisilihas', 'ulompi reisilihas', 'sisempi reisilihas', 'keskimmainen reisilihas']],
+  [/^(takareisi|takareide|takareidet)/, ['kaksipainen reisilihas', 'puolijanteinen lihas', 'puolikalvoinen lihas']],
+  [/^(sisareisi|sisareide|lahentaj)/, ['iso lahentajalihas', 'pitka lahentajalihas', 'lyhyt lahentajalihas', 'hoikkalihas']],
+  [/^(vatsalihakset|vatsalihasten|vatsat|sixpack)$/, ['suora vatsalihas', 'ulompi vino vatsalihas', 'sisempi vino vatsalihas', 'poikittainen vatsalihas', 'vatsan sivulihakset']],
+  [/^(pakara|pakarat|pakaralihakset|peppu)$/, ['iso pakaralihas', 'keskimmainen pakaralihas', 'pieni pakaralihas']],
+  [/^(lonkankoukistaj)/, ['iso lannelihas', 'suoliluulihas', 'suora reisilihas']],
+  [/^(ojentaja|ojentajat|kasivarren ojentaj)/, ['kolmipainen olkalihas']],
+  [/^(hauikset|hauiksen|haba|habat)$/, ['hauislihas']],
+  [/^(selan ojentaj|selanojentaj|selka?lihakset)/, ['selan ojentajat', 'pitka selkalihas', 'suoliluu-kylkiluulihas', 'levea selkalihas']],
+  [/^lats/, ['levea selkalihas']],
+  [/^(kiertajakalvosin|kiertajakalvosim)/, ['ylempi lapalihas', 'alempi lapalihas', 'pieni lierealihas', 'lavanaluslihas']],
+  [/^(niska|niskan|niskat|niskalihakset)$/, ['epakaslihas, ylaosa', 'epakaslihas', 'paan ohjaslihas', 'niskan syvat', 'puoliokalihas, paan osa']],
+  [/^(olkapaa|olkapaat)$/, ['hartialihas']],
+  [/^(rintalihakset|rinnat lihas)$/, ['iso rintalihas', 'pieni rintalihas']],
+  [/^(umpisuoli)$/, ['umpilisake']]
+];
