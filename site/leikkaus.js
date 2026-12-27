@@ -41,10 +41,18 @@ vec2 field(vec3 R){if(uRest<.5){int g[5]=int[5](8,7,6,3,0);float z[6]=float[6](1
   return textureLod(tF,(vec3(R.x,-R.z,R.y)-uF0)*uF1,0.).rg;} // x: a space that stays open, y: fat among the organs and muscles
 bool bare(float k,float fl,vec3 R){if(k<.5||fl<.5)return true;if(fl<1.5)return false;vec2 f=field(R);return f.x>.5||(f.y>.5?uFat.y:uFat.x)<.5;}
 `;
+// the cerebellum: fissures between its leaves and the fine folds at the edge. The leaves are the same as in its white matter mesh (kaavamainen)
+const FOLIA = `vec3 folia(vec3 R,float dp,vec3 cc){float X=min(abs(R.x),46.),y=-R.z-((-60.0584)*1.+(-0.0568737)*X+(0.0021405)*X*X+(-8.86161e-06)*X*X*X),z=R.y-((1525.37)*1.+(-0.480796)*X+(0.00503053)*X*X+(7.44358e-05)*X*X*X),Rl=max(6.,(20.5496)*1.+(0.17525)*X+(-0.0108656)*X*X+(3.92284e-05)*X*X*X),r=length(vec2(y,z))+1e-4,t=atan(z,y),px=length(fwidth(R)),wob=.10*sin(r/5.+(R.x-(-53.36367889121387))/13.),dw=99.,df=99.,q0=0.;float th[10]=float[10](-2.648,-2.267,-1.507,-0.945,-0.328,0.295,0.816,1.516,2.096,2.916);
+  for(int j=0;j<10;j++){float q=th[j]+wob*(.4+.1*float(j));dw=min(dw,abs(t-q)*r-1.35);if(j>0)df=min(df,abs(t-(q+q0)*.5)*r);q0=q;}
+  float w=max(.22,px*.6),s=r/Rl,edge=1.-smoothstep(.2,1.2,dp-dw);cc=mix(cc,cc*vec3(1.16,1.13,1.10),smoothstep(1.2,.3,dw)*.5);
+  float a=(1.-smoothstep(w*.5,w*1.6,df))*smoothstep(.42,.60,s);float n=fract(t*r/2.3+.12*r),e=abs(n-.5)*2.3;a=max(a,(1.-smoothstep(w*.4,w*1.4,e))*edge*(1.-smoothstep(1.3,2.2,dp))*smoothstep(.5,.62,s));
+  return mix(cc,cc*vec3(.36,.24,.24),a*.85*min(1.,.5/w));}`;
 const PAINT = `uniform float uSev,uHeat,uDis[16];uniform vec4 uMk[${MARKS}],uMc[${MARKS}];uniform sampler2D tD;uniform highp sampler2D tM;uniform vec2 uHalf;
 ${N3}${CELLS}
+${FOLIA}
 vec3 paint(float k,vec2 fl,vec3 R,float dp){ // fl: 1 a part or 2 fat, kind of the part; dp: mm to the edge of the part
   vec4 t0=PG(k,0),t1=PG(k,1),t2=PG(k,2),t6=PG(k,6),t8=PG(k,8);vec3 uB=t2.rgb,T=RO*R,q=T*1.15;float ks=fade(q),c1=mix(.5,vn(q),ks),c2=vn(T*.42+3.);int kind=int(fl.y+.5);float hollow=Q(k).z;
+  bool fold=hollow>5.5;if(fold)hollow=0.;
   if(hollow>4.5)return uB*uB*.7*(.92+.16*c1); // blood in a vessel that has a wall of its own
   if(fl.x>1.5||hollow>3.5){bool own=hollow>3.5&&fl.x<1.5;vec2 f=own?vec2(0.):field(R),pq=vec2(dot(vP,uU),dot(vP,uV))*100.;vec3 a=mix(vec3(.80,.60,.30),vec3(.90,.74,.46),c2),b=mix(vec3(.76,.47,.16),vec3(.88,.62,.26),c2);
     float px=length(fwidth(pq)),w=max(.045,px*.075);vec3 lo=cells(pq*vec2(.125)+(vec2(vn(T*.13),vn(T*.13+19.))-.5)*1.1); // lobules 5-10 mm across, thin pale walls of connective tissue between them (kaavamainen)
@@ -66,6 +74,7 @@ vec3 paint(float k,vec2 fl,vec3 R,float dp){ // fl: 1 a part or 2 fat, kind of t
     else cc*=.9+.2*c1;}
   else{cc=mix(cc*.92,base*1.08,c2)*(.88+.24*c1);cc=mix(cc,cc*vec3(.5,.3,.3),line(c2,.02)*.4);
     if(hollow>.5){float w=hollow<1.5?clamp(t6.y*.18,.6,2.2):clamp(t6.y*.18,1.2,4.);vec3 in1=hollow<1.5?vec3(.040,.020,.016):hollow<2.5?mix(vec3(.23,.14,.055),vec3(.34,.24,.10),c2)*(.8+.4*c1):vec3(.62,.50,.16);cc=mix(cc,in1,smoothstep(w,w+.5,dp+(c2-.5)*w*.5));}}
+  if(fold)cc=folia(R,dp,cc);
   if(uSev>0.&&PG(k,5).w>0.)for(int i=0;i<${MARKS};i++){vec4 m=uMk[i];float a=uMc[i].a;if(m.w<=0.||a<0.||a>799.&&a<2000.||a>2399.&&a<2500.)continue;float w=1.-smoothstep(.45,1.,distance(R,m.xyz)/m.w+(vn(R*.35)-.5)*.35);cc=mix(cc,uMc[i].rgb*(.7+.6*c1),w*.92*uSev);}
   return cc;
 }
@@ -160,7 +169,7 @@ export class Cutface {
     un.uWin.value.set((a.x0 + a.x1)/2, (a.y0 + a.y1)/2, (a.x1 - a.x0)/2, (a.y1 - a.y0)/2); un.uSize.value.set(sw, sh); un.uHalf.value.set(sw/2/this.dist.width, sh/2/this.dist.height); un.uMm.value = .01/((a.x1 - a.x0)/sw);
     const R = this.rounds ||= Array.from({length:ROUNDS + 1}, () => []); for (const r of R) r.length = 0; this.dots._multiDrawCount = 0;
     for (let i = 0; i < L.length; i += 8) {const p = L[i], s = L[i + 1], o = p.k*4, l = core.pd[(p.k*12 + 8)*4 + 1], skin = p.en === 'skin'; if (!s && !fat) continue; if (skin && !fat) continue;
-      if (p.vol === undefined) {const b = p.rbox;  p.vol = Math.log10(1 + (b.max.x - b.min.x)*(b.max.y - b.min.y)*(b.max.z - b.min.z)*1e3); p.lum = p.ont ? 0 : p.s === 'fat' || /ihonalainen rasva/i.test(p.n || '') || /subcutaneous (fat|adipose)/.test(p.en || '') ? 4 : p.s === 'resp' && /trachea|bronch/.test(p.en || '') ? 1 : /stomach|colon|duoden|jejun|ileum|rectum|esoph|appendix|caecum|cecum/.test(p.en || '') && p.s === 'digest' ? 2 : /urinary bladder|gallbladder/.test(p.en || '') ? 3 : 0;}
+      if (p.vol === undefined) {const b = p.rbox;  p.vol = Math.log10(1 + (b.max.x - b.min.x)*(b.max.y - b.min.y)*(b.max.z - b.min.z)*1e3); p.lum = p.ont ? 0 : p.id === 'FMA67944' ? 6 : p.s === 'fat' || /ihonalainen rasva/i.test(p.n || '') || /subcutaneous (fat|adipose)/.test(p.en || '') ? 4 : p.s === 'resp' && /trachea|bronch/.test(p.en || '') ? 1 : /stomach|colon|duoden|jejun|ileum|rectum|esoph|appendix|caecum|cecum/.test(p.en || '') && p.s === 'digest' ? 2 : /urinary bladder|gallbladder/.test(p.en || '') ? 3 : 0;}
       q[o] = skin ? 0 : p.taso ?? clamp((p.s === 'resp' && /trachea|bronch/.test(p.en || '') ? 4 : RANK[p.s] ?? 1)*32 + 24*(1 - p.vol/7), 1, 255); q[o + 1] = (skin ? 2 : s === 2 && !p.glass && !(l > 15.5 && l < 19.5) ? 1 : 0) + p.kind*8; q[o + 2] = p.ont ? 0 : p.lum; q[o + 3] = p.dom; if (p.ont) {const z = o + this.half*4; const blood = p.s === 'artery' || p.s === 'vein'; q[z] = blood ? 114 : Math.max(1, q[o] - 1); /* the valves stay above the blood */ q[z + 1] = blood ? q[o + 1] : 0; q[z + 2] = blood ? 5 : 0; q[z + 3] = p.dom;} // the layers of the teeth are painted by their own surface
       R[skin ? 0 : clamp(p.lr, 1, ROUNDS)].push(p, Math.hypot(L[i+5] - L[i+2], L[i+6] - L[i+3], L[i+7] - L[i+4])*.5/a.t); if (s === 2 && p.kind === 1) this.dots.add(p, true);}
     this.tq.needsUpdate = true; g.autoClear = false; g.setClearColor(0, 0); g.setRenderTarget(this.ids); g.clear(true, true, false);

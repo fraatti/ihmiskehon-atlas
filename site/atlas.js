@@ -162,7 +162,7 @@ function dress(p) {
   let seed = 0; for (const ch of p.id) seed = (seed*31 + ch.charCodeAt(0)) % 997;
   const j = (seed/997 - .5), amt = {muscle:.12, nerve:.16, bone:.05, digest:.05}[p.s] || .03;
   for (const c of [a, b]) c.offsetHSL(j*amt*.16, j*amt*.4, (((seed*7)%997)/997 - .5)*amt*.55);
-  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); if (!nainen.on && p.s === 'nerve') p.taso = p.en === 'cerebrospinal fluid' ? 103 : p.id === 'FMA61822' ? 110 : /poimu|poimut|lohko|^Aivosaari/.test(p.n) ? 105 : undefined; /* cut face: white matter over the inside of the cortex, both over the fluid */ p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
+  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); if (!nainen.on && p.s === 'nerve') p.taso = p.en === 'cerebrospinal fluid' ? 103 : p.id === 'pikkuaivo_valkea' ? 137 : p.id === 'FMA61822' ? 110 : /poimu|poimut|lohko|^Aivosaari/.test(p.n) ? 105 : undefined; /* cut face: white matter over the inside of the cortex, both over the fluid */ p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
   const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : /articular cartilage/.test(p.en) ? .2 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : /articular cartilage/.test(p.en) ? .85 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
   core.put(p, 0, 0, 0, 0, 0); core.put(p, 1, a.r, a.g, a.b, rough); core.put(p, 2, b.r, b.g, b.b, cc); core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0);
   const heart = p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || !nainen.on && /^(Keuhko(valtimo|laskimot) haaroineen|Nouseva aortta|Aortan kaari|Keuhkovaltimorunko|(Ala|Ylä)onttolaskimo)/.test(p.n), lung = /lung|bronchus/.test(p.en);
@@ -519,12 +519,14 @@ function cutFace(now) {
   if (!cutter && ready && (sliced() || !small && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(m => {const c = new m.Cutface(core, {small:small || lite, wake:() => wake(1)}); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
   if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), on = !scope && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && mode.lih === 2);} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
+const brain = () => {const p = brain.p ??= P.find(p => p.id === 'FMA61822'); return !!p?.m && st(p) > 0;};
 function cutAt() {
   if (fixed) {U.uPl.value.copy(fixed()); U.uCut.value = 2; wake(2); return;}
   const v = +$('cutpos').value, edge = F?.tab === 'liike' ? .4 : .001; /* hair and moving limbs reach past the boxes */ $('cutpos').style.setProperty('--p', v*100 + '%');
   const k = plane === 'pysty' ? v : 1 - v; uncut = !!plane && k >= 1; if (plane) U.uCut.value = uncut ? 0 : 1; // at the end of the slider the body is whole, also when it moves past the box it had when the plane was set
   if (plane) {const b = new T.Box3(), t = new T.Vector3(); for (const p of live()) {b.expandByPoint(t.copy(p.box.min).add(p.off)); b.expandByPoint(t.copy(p.box.max).add(p.off));}
-    const n = {pysty:[1,0,0,'x'], etu:[0,0,1,'z'], poikki:[0,1,0,'y']}[plane], a = n[3]; U.uPl.value.set(n[0], n[1], n[2], k <= 0 ? -1e3 : uncut ? 1e3 : T.MathUtils.lerp(b.min[a] - edge, b.max[a] + edge, k));} else U.uPl.value.w = 1e3;
+    const n = {pysty:[1,0,0,'x'], etu:[0,0,1,'z'], poikki:[0,1,0,'y']}[plane], a = n[3]; U.uPl.value.set(n[0], n[1], n[2], k <= 0 ? -1e3 : uncut ? 1e3 : T.MathUtils.lerp(b.min[a] - edge, b.max[a] + edge, k));
+    const MID = -.0065; if (plane === 'pysty' && k > 0 && !uncut && !nainen.on && exNow < .02 && F?.tab === 'rakenne' && Math.abs(U.uPl.value.w - MID) < .03 && brain()) U.uPl.value.w = MID;} /* near the middle the plane stops exactly between the halves of the brain, or it would shave islands off their inner faces */ else U.uPl.value.w = 1e3;
   wake();
 }
 

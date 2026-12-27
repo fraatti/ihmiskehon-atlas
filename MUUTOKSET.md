@@ -2,6 +2,16 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.20.0, 27.12.2026
+
+**Uutta**
+- Peräaukko näkyy ihossa. Sisempi ja ulompi sulkijalihas, pitkittäinen lihaskerros, välilihan keskus ja side häntäluuhun on mallinnettu.
+- Pikkuaivojen leikkauksessa näkyvät haarautuva valkea aine ja poimut.
+
+**Korjattu**
+- Peräsuoli jatkuu peräaukkokanavaan ilman porrasta.
+- Pään keskileikkaus kulkee aivopuoliskojen välistä, joten aivopuoliskon sisäpinta näkyy.
+
 ## 0.19.0, 27.12.2026
 
 **Uutta**
