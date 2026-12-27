@@ -317,12 +317,12 @@ void anatomy(vec3 a,float sx,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 
 }
 #ifndef RAUHA
 ${REL}uniform sampler2D tF;
-vec3 lean(vec3 q,float s,out float ve){ // slope of the relief at rest (mm per mm), worked out from four readings; ve: how much of a vein lies here
- vec3 w=rwt(s),o=vec3(0.);float e=max(1.3,.7*length(fwidth(q)));ve=0.;
- for(int c=0;c<3;c++){float k=w[c];if(k<=0.)continue;float sx=c>0&&q.x<0.?-1.:1.;vec3 p=vec3(q.x*sx,q.yz),u=ruv(c,p);vec2 d=vec2(e/(6.2831853*max(u.z,12.)),e/uRc[c*3+1].w),a=rtx(c,u.xy+vec2(d.x,0.)),b=rtx(c,u.xy-vec2(d.x,0.)),g=rtx(c,u.xy+vec2(0.,d.y)),h=rtx(c,u.xy-vec2(0.,d.y));
-  float hu=dot(a-b,uRel.xy)*.5/e,hv=dot(g-h,uRel.xy)*.5/e,th=(u.x-.5)*6.2831853,t=q.y/350.-2.;vec4 A=uRc[c*3],B=uRc[c*3+1];vec3 et=vec3(cos(th),0.,-sin(th)),z=vec3(0.,1.,0.),cs=vec3((A.x*t+A.y)/700.,0.,-(B.x*t+B.y)/700.);vec3 G=hu*(et-z*dot(cs,et))+hv*z;
+vec3 lean(vec3 q,float s,out float ve){ // slope of the relief at rest (mm per mm), worked out from three readings; ve: how much of a vein lies here
+ vec3 w=rwt(s),o=vec3(0.);float e=max(textureSize(tR,0).x>1500?1.3:2.,.7*length(fwidth(q)));ve=0.;
+ for(int c=0;c<3;c++){float k=w[c];if(k<.02)continue;float sx=c>0&&q.x<0.?-1.:1.;vec3 p=vec3(q.x*sx,q.yz),u=ruv(c,p);vec2 d=vec2(e/(6.2831853*max(u.z,12.)),e/uRc[c*3+1].w),g=rtx(c,u.xy+vec2(0.,d.y)),a=rtx(c,u.xy+vec2(.866,-.5)*d),b=rtx(c,u.xy-vec2(.866,.5)*d);
+  float hu=dot(a-b,uRel.xy)*.577/e,hv=dot(g-(a+b)*.5,uRel.xy)*.667/e,th=(u.x-.5)*6.2831853,t=q.y/350.-2.;vec4 A=uRc[c*3],B=uRc[c*3+1];vec3 et=vec3(cos(th),0.,-sin(th)),z=vec3(0.,1.,0.),cs=vec3((A.x*t+A.y)/700.,0.,-(B.x*t+B.y)/700.);vec3 G=hu*(et-z*dot(cs,et))+hv*z;
   if(uRel.z>0.&&e<2.2){vec4 r=uRc[c*3+2];vec2 f=u.y<=0.||u.y>=1.?vec2(0.):textureLod(tF,r.xy+u.xy*r.zw,0.).xy*2.-1.;float m=length(f);if(m>.12){float an=.5*atan(f.y,f.x);vec3 bb=RO*(p*.27),fr=RO*(et*cos(an)+z*sin(an))*.62;vec4 v=kuitu5(bb,fr);G+=(v.yzw*RO)*.27*uRel.z*smoothstep(.12,.7,m)*smoothstep(2.2,1.4,e);}} // bundles of the muscle's own fibres
-  G.x*=sx;o+=k*G;ve+=k*(a.y+b.y+g.y+h.y)*.25;}
+  G.x*=sx;o+=k*G;ve+=k*(a.y+b.y+g.y)*.333;}
  return o;}
 // What years leave on the skin: cherry spots and seborrhoeic warts on the trunk, bruises on thin forearm skin, veins showing on the back of the hand
 void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,inout float rgh){
@@ -366,7 +366,7 @@ const CUTFACE = `
           }}
         #endif`;
 export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets the depth itself (layered teeth), which costs a lot: then nothing hidden can be left unshaded
-  const m = new T.MeshPhysicalMaterial({clearcoat:kind === 4 ? 0 : 1, /* hair has no wet film */ clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1; if (deep) m.defines.DEEP = 1; if (calm) m.defines.RAUHA = 1;
+  const m = new T.MeshPhysicalMaterial({clearcoat:kind === 4 || LOOKS.MATTA ? 0 : 1, /* hair has no wet film, and a weak device draws none */ clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1; if (deep) m.defines.DEEP = 1; if (calm) m.defines.RAUHA = 1;
   m.onBeforeCompile = s => {
     share(s); s.vertexShader = vert(s.vertexShader);
     s.fragmentShader = FHEAD + '\n' + (kind === 3 && !LOOKS.NAIS && !LOOKS.PLAIN ? DETAIL + '\n' : '') + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
@@ -775,7 +775,7 @@ export class Core {
       let to = solid ? this.solid[p.kind] : this.ghost; if (cut) {const w = this.side(p, b); if (w === 2 || !w && p.en === 'falx cerebri' && Math.abs(U.uPl.value.x) > .9) continue; /* a cut along the midline goes beside the falx, or it would hide the brain */ if (solid && !w) {const l = this.pd[(p.k*COLS + 8)*4 + 1]; to = cut[l > 15.5 && l < 19.5 ? 5 : p.kind];}}
       if (solid && (!lit || (fresh || (p.k + turn & 7) === 0 ? p.lit = this.faces(p, sun[0], sun[1], sun[2], 0) : p.lit))) {const h = to.sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1 - bare(p, true);}
       if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5; if (see && !p.hot && !(fresh || (p.k + turn & 3) === 0 || p.vis === undefined ? p.vis = this.faces(p, cam.position.x - c.x, cam.position.y - c.y, cam.position.z - c.z, r) : p.vis)) continue; if (!see) p.vis = undefined;
-      const d = Math.max(.05, c.distanceTo(cam.position) - r*.6), e = E[n] ||= {}, err = this.seen?.err[p.k]; e.d = d; e.p = p; e.to = to; // err: how far the light mesh is from the fine one, mm
+      const d = Math.max(.05, c.distanceTo(cam.position) - r*.6); if (this.tiny && r*k/d < this.tiny && !p.hot) continue; /* smaller than a dot while the view moves */ const e = E[n] ||= {}, err = this.seen?.err[p.k]; e.d = d; e.p = p; e.to = to; // err: how far the light mesh is from the fine one, mm
       if (err >= 0) {const px = err*k*.01/Math.max(.05, b.distanceToPoint(cam.position)); p.lt = px < tol*(p.lt ? 1.15 : .9);} else p.lt = false; if (!(err >= 0)) p.lt = r*k/d*Math.sqrt(9e3/p.f) < this.lodPx*(p.ham === undefined ? 2 : .5);
       L[n++] = e;
     }

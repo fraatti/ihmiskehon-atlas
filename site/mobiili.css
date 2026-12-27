@@ -160,3 +160,5 @@ body.puh.kierros:not(.sheet,.vain,[data-tab=kipu],[data-tab=visa]) :is(#jaa,#kam
 .vaaka #ala #lampo{display:none!important}
 /* narrow windows: tabs closer together so that the buttons on the right keep their own room */
 @media(min-width:1001px) and (max-width:1200px){#modes{gap:0;right:190px}#modes button{padding:0 7px;font-size:16.5px}body #jaa{right:60px}body #kam{right:112px}}
+.pysty #ala #note:not(.tall)>.valittu{display:block!important;position:static;margin:0;padding:0;border:0;background:none}.pysty #ala #note:not(.tall)>.valittu>:is(h3,.vihje){display:block!important;margin:0 0 2px;font-size:15px;line-height:1.3}.pysty #ala #note:not(.tall)>.valittu>h3+p{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 4px;font-size:15px;line-height:1.3}.pysty #ala #note:not(.tall)>.valittu>.act{display:grid!important;margin:2px 0 6px}
+.pysty #ala #note.tall>.valittu{margin-inline:-16px;padding-inline:16px}

@@ -2,6 +2,16 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.21.0, 27.12.2026
+
+**Uutta**
+- Sivu mittaa laitteen nopeuden ja valitsee piirtotarkkuuden sen mukaan. Kuvanopeus pidetään tasaisena, 60 tai 30 kuvaa sekunnissa. Asetus Kuvan sujuvuus ja kuvanopeuden näyttö ovat valikossa.
+- Ihon rakenne: rakenteen voi valita, eristää, piilottaa ja räjäyttää, ja jokaisella on oma teksti.
+
+**Korjattu**
+- Suonten ja lihasten muodon piirtäminen on kevyempää, etenkin puhelimella.
+- Shortsien vyötärö ei painu portaana, kun rasvaa on vähän.
+
 ## 0.20.0, 27.12.2026
 
 **Uutta**

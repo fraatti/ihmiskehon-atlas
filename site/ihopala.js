@@ -580,14 +580,15 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   function pick(o, d, tol = 0) {
     let best = null, thin = null; const layer = deep => {for (let i = 4; i >= 0; i--) if (deep >= LAY[i]) return i + 1; return 1;};
     const test = (c, r, id) => {if (!shows(id)) return; const v = V.sub(c, o), t = V.dot(v, d); if (t < 0) return; const m2 = V.dot(v, v) - t*t, w = r + tol*t; if (m2 > w*w) return; if (m2 < r*r) {const h = t - Math.sqrt(r*r - m2); if (!best || h < best.t) best = {t:h, id};} else {const m = Math.sqrt(m2) - r; if (!thin || m < thin.m) thin = {t:t - r, id, m};}};
-    for (const s of solid) test(V.add(s.c, off(s.id, s.c)), s.r, s.id === ID.karvatuppi && flat(s.c)[1] < FOL.find(f => Math.abs(f.b - flat(s.c)[0]) < .4)?.y + .08 ? ID.karvasipuli : s.id); for (const s of hairs) if (P.hair > .3 || !s.o) test(V.add(s.c, off(s.id, s.o || s.c)), s.r, s.id); for (const s of fat) test(s.c, s.r, s.id);
+    for (const s of solid) if (s.id !== ID.hiussuonet || s.c[1] > 0 || !shows(ID.hikirauhanen)) test(V.add(s.c, off(s.id, s.c)), s.r, s.id === ID.karvatuppi && flat(s.c)[1] < FOL.find(f => Math.abs(f.b - flat(s.c)[0]) < .4)?.y + .08 ? ID.karvasipuli : s.id); for (const s of hairs) if (P.hair > .3 || !s.o) test(V.add(s.c, off(s.id, s.o || s.c)), s.r, s.id); for (const s of fat) test(s.c, s.r, s.id);
     // the block: the top of the first layer shown, and the sides
     let top = 1; while (top < 6 && !shows(top)) top++; if (top < 6) {const yT = TOP - LAY[top-1], hit = (t, id) => {if (t > 0 && shows(id) && (!best || t < best.t)) best = {t, id};}; if (d[1] < 0) {const t = (yT - o[1])/d[1], x = o[0] + d[0]*t, z = o[2] + d[2]*t; if (Math.abs(x) < X && Math.abs(z) < Z) hit(t, top);}
       for (const [k, h, q, g] of [[0, X, 2, Z], [2, Z, 0, X]]) for (const e of [-1, 1]) if (d[k]*e < 0) {const t = (e*h - o[k])/d[k], y = o[1] + d[1]*t; if (y < yT && y > BOT && Math.abs(o[q] + d[q]*t) < g) hit(t, layer(TOP - y));}}
     return thin && (!best || best.id < 6 && thin.t < best.t + .12) ? IDS[thin.id][0] : best ? IDS[best.id][0] : null;
   }
+  const bounds = ids => {if (ids.some(n => ID[n] < 6)) return null; const a = [9, 9, 9], b = [-9, -9, -9]; for (const o of [...solid, ...hairs]) if (ids.includes(IDS[o.id][0]) || ids.includes('karvasipuli') && o.id === ID.karvatuppi && o.c[1] < 0) {const c = V.add(o.c, off(o.id, o.c)); for (let i = 0; i < 3; i++) {a[i] = Math.min(a[i], c[i] - o.r - .15); b[i] = Math.max(b[i], c[i] + o.r + .15);}} return a[0] > b[0] ? null : [a, b];}; // room the chosen ones take, none for the layers
   // which structures are drawn, and the one that is lit. Without a list everything is drawn.
-  function view({only = null, hidden = [], sel = ''} = {}) {IDS.forEach(([n], i) => {uni.uSt.value[i] = !i || (only ? only.includes(n) : !hidden.includes(n)) ? 1 : 0;}); uni.uSel.value = ID[sel] || 0; for (const p of parts) p.hidden = !shows(ID[p.id]); api.chosen = sel; const whole = gm[0].castShadow = [1, 2, 3, 4, 5].every(shows); if (whole === !!mBody.defines.HOLES) {if (whole) delete mBody.defines.HOLES; else mBody.defines.HOLES = 1; mBody.needsUpdate = true;}}
+  function view({only = null, hidden = [], sel = ''} = {}) {IDS.forEach(([n], i) => {uni.uSt.value[i] = (i ? only ? only.includes(n) : !hidden.includes(n) : !only || only.some(k => ID[k] < 6)) ? 1 : 0;}); uni.uSel.value = ID[sel] || 0; for (const p of parts) p.hidden = !shows(ID[p.id]); api.chosen = sel; const whole = gm[0].castShadow = [1, 2, 3, 4, 5].every(shows); if (whole === !!mBody.defines.HOLES) {if (whole) delete mBody.defines.HOLES; else mBody.defines.HOLES = 1; mBody.needsUpdate = true;}}
 
   /* ---- state ---- */
   const col = new T.Color();
@@ -601,5 +602,5 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
     cells.visible = P.tulehdus > .01 || P.tukos > .01 || P.kasvain > .01; flakes.visible = P.hilse > .01; return move;
   }
   set();
-  const api = {group, parts, set, pick, view, made, dispose() {group.removeFromParent(); [globs, globs2, cells, flakes].forEach(m => m.dispose()); trash.forEach(o => o.dispose());}}; return api;
+  const api = {group, parts, set, pick, view, bounds, made, dispose() {group.removeFromParent(); [globs, globs2, cells, flakes].forEach(m => m.dispose()); trash.forEach(o => o.dispose());}}; return api;
 }

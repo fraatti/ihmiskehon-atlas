@@ -16,7 +16,7 @@ class Curve { // centripetal Catmull-Rom through the points, by arc length
   getTangentAt(t) {const u = this.u(t), a = this.at(Math.max(0, u - 1e-4)), b = this.at(Math.min(1, u + 1e-4)), d = b.map((v, k) => v - a[k]), l = Math.hypot(...d) || 1; return new V3(...d.map(v => v/l));}
 }
 class Geo {constructor() {this.attributes = {};} setAttribute(k, a) {this.attributes[k] = a;} setIndex(i) {this.index = i;} dispose() {}}
-class Mesh {constructor(g, m, n) {this.geometry = g; this.count = n; this.M = []; this.position = new V3();} setMatrixAt(i, m) {this.M[i] = m.e;} dispose() {}} class Any {constructor(o) {Object.assign(this, o);} setFromEuler() {return this;} dispose() {}}
+class Mesh {constructor(g, m, n) {this.geometry = g; this.count = n; this.M = []; this.position = new V3();} setMatrixAt(i, m) {this.M[i] = m.e;} dispose() {}} class Any {constructor(o) {this.defines = {}; Object.assign(this, o);} setFromEuler() {return this;} dispose() {}}
 const T = new Proxy({Vector3:V3, CatmullRomCurve3:Curve, BufferGeometry:Geo, IcosahedronGeometry:class extends Geo {}, Mesh, InstancedMesh:Mesh, Float32BufferAttribute:class {constructor(a, n) {this.array = a; this.itemSize = n;}}, InstancedBufferAttribute:class {constructor(a, n) {this.array = a; this.itemSize = n;}}, DataUtils:{toHalfFloat:() => 0}, Quaternion:Any, Euler:Any, Matrix4:class {compose(p, q, s) {this.e = {p:p.toArray(), k:s.toArray()}; return this;}},
   Color:class {constructor() {this.r = this.g = this.b = 0;} clone() {return new this.constructor();} set() {return this;} copy() {return this;} lerp() {return this;}}, Group:class {constructor() {this.children = [];} add(o) {this.children.push(o);}}}, {get:(o, k) => o[k] ?? (k[0] === k[0].toLowerCase() ? k : Any)});
 const {skinBlock, IDS} = await load('ihopala.js'), X = 3, Z = 1.6, BOT = -2, KIND = ['valtimo', 'laskimo', 'hermo', 'karvankohottajalihas', 'hikirauhanen', 'hikitiehyt', 'hiussuoni', 'Meissnerin keränen'];
@@ -58,4 +58,13 @@ function depth({L, E}, ends) {
 if (has('--reitit')) {const m = Int16Array.from(skinBlock(T, {fresh:true}).made); fs.writeFileSync(path.join(SITE, 'ihopala-reitit.js'), `// Ready ways of the tubes in the skin block, made by: node testit/iho.mjs --reitit\nexport default '${Buffer.from(m.buffer).toString('base64')}';\n`); console.log(`reitit tallennettu, ${m.length} lukua`); process.exit(0);}
 let n = 0; for (const small of [false, true]) {const g = read(skinBlock(T, {small})); n = g.L.length + g.E.length; if (g.L.length < 60 || g.E.length < 200) bad.push(`rakenteita on vain ${n}`);
   for (const [name, a, x] of [['20 v', 0], ['85 v', 1], ['räjäytetty', 0, 1]]) {if (x && !IDS) continue; const r = depth(x ? pulled(g) : age(a)(g), !a && !x); for (const [k, v] of Object.entries(r).sort((a, b) => b[1].d - a[1].d)) bad.push(`${small ? 'puhelin' : 'tietokone'}, ${name}: ${k} ${v.d.toFixed(3)} mm (${v.n} kohtaa, pahin ${v.c.map(x => x.toFixed(2)).join(', ')})`);}}
+/* every name in the picture has its text, and a ray straight at a structure finds it. Some lie under a neighbour, but each is found when it is shown alone. */
+{const b = skinBlock(T, {}), Q = JSON.parse(fs.readFileSync(path.join(SITE, 'data/iho.json'))).rakenne; let under = 0;
+  if (!b.bounds) bad.push('rakenteita ei voi eristää'); else {
+    for (const p of b.parts) {const z = Q.find(z => z.id === p.id); if (!z?.t || !z.la) bad.push(`${p.id}: teksti puuttuu`);
+      const c = p.anchor.toArray(), d = c[0] > X - .02 && c[2] < Z ? [-1, 0, 0] : [0, 0, -1], o = c.map((v, i) => v - d[i]*4); let got = b.pick(o, d, .004); if (got !== p.id) {under++; b.view({only:[p.id]}); got = b.pick(o, d, .004); b.view({});} if (got !== p.id) bad.push(`${p.id}: osoitus antaa ${got}`);}
+    if (under > 5) bad.push(`osoitus osuu muualle ${under} rakenteessa`);
+    for (const z of Q) if (!IDS.some(i => i[0] === z.id)) bad.push(`${z.id}: ei rakennetta mallissa`);
+    b.view({hidden:['ihonalaiskudos']}); if (b.pick([-1.9, -1.6, 9], [0, 0, -1]) === 'ihonalaiskudos') bad.push('piilotettu osuu yhä');
+    b.view({only:['pacini']}); if (b.pick([-1.9, .6, 9], [0, 0, -1])) bad.push('eristetyn vierestä löytyy muuta');}}
 finish(bad, `${n} rakennetta, kaksi ikää, räjäytys ja kaksi laitetta`, 25);

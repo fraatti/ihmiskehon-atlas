@@ -316,3 +316,18 @@ body.sheet #korva,body:has(:is(#info,#note):not([hidden])) #korva{display:none}
 .pyo h3{margin-top:16px}.pyo table{width:100%}.pyo table th{text-align:left;font-weight:400}.pyo tr.ohi td:nth-child(2){color:var(--hot);font-weight:600}.pyo h4{margin:12px 0 4px}
 .puh #ala #run .r2 .pyosl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;flex:1 1 100%}.puh #ala #run .r2 .pyosl .sl{display:grid;grid-template-columns:1fr auto;gap:0 6px;margin:2px 0 0;font-size:13px}.puh #ala #run .r2 .pyosl .sl>span:first-child{min-width:0}.puh #ala #run .r2 .pyosl output{min-width:0}.puh #ala #run .r2 .pyosl input{grid-column:1/-1;height:34px}
 body.pyoraily #t-liike:not([hidden]){display:flex;flex-direction:column}body.pyoraily #t-liike>*{order:4}body.pyoraily #t-liike>.again{order:0}body.pyoraily #t-liike>#about{order:1}body.pyoraily #t-liike>#meters{order:2}
+
+/* the pace of the pictures: setting at the end of the left panel, readout in the corner */
+#sujuvuus{border-top:1px solid var(--line);margin-top:8px}#sujuvuus label{display:block;padding:0 6px}#sujuvuus select{margin-top:4px}#sujuvuus .valinta{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);cursor:pointer}#sujuvuus input{width:20px;height:20px;accent-color:var(--hot)}#sujuvuus p{margin-top:6px}
+#mittari{position:fixed;left:324px;top:122px;z-index:9;pointer-events:none;white-space:pre;font:500 12px/1.45 var(--ui);font-variant-numeric:tabular-nums;color:#fff;background:rgba(6,25,27,.86);padding:6px 10px;border-radius:10px;contain:content}
+#mittari[hidden]{display:none}@media(max-width:1000px){#mittari{left:8px;top:112px;font-size:11px}}
+/* structures of the skin block: the chosen one and its tools stay on top of the list */
+body.lohko #bar .cut,body.lohko #ala #tyo [data-k=halki]{display:none}
+@media(min-width:641px){body.lohko #note .hd{position:sticky;top:-18px;margin:-18px -18px 0;padding:18px 18px 6px;background:#0b2b2d;z-index:2}}
+#labels span.osuma{background:#ffd9a8;color:#2b1608;text-shadow:none}
+#note .valittu{position:sticky;top:-14px;z-index:1;margin:4px -18px 8px;padding:6px 18px 2px;background:#0b2b2d;border-bottom:1px solid var(--line)}
+#note .valittu:has(+.rakenteet)>h3,#note .valittu:has(+.rakenteet)>h3+p{display:none}
+#note .valittu .act{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:4px 0 8px}#note .valittu .act button{padding:0 6px}
+#note .valittu .vihje{margin:0 0 6px;color:var(--dim)}
+#note .rak{margin:0 -10px;padding:2px 10px 4px;border-radius:10px}#note .rak h3{margin:0}#note .rak h3 button{display:block;width:100%;min-height:36px;padding:4px 0;border:0;background:none;text-align:left;font:inherit;color:inherit}
+#note .rak h3 button:hover{color:#ffd9a8}#note .rak p{margin:0 0 4px}#note .rak .la{font-size:15px}#note .rak.on{background:rgba(255,217,168,.14);box-shadow:inset 3px 0 #ffd9a8}#note .rak.poissa{opacity:.55}
