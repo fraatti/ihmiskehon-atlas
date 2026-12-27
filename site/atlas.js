@@ -418,7 +418,7 @@ function setView(k, quiet) {
   if (k === 'hammas') for (const p of P) if (p.en === 'mandible') faint.add(p.k);
   if (k === 'korva') for (const p of P) if (auricle(p)) {if (earMode === 1) faint.add(p.k); else if (!earMode) hidden.add(p.k);} // whole, as an outline round the small parts, or off
   $('korva').hidden = k !== 'korva';
-  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' && earMode < 2 ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : k === 'korva' && earMode < 2 ? [.18,.22,1] : DIR[k] || DIR.koko); F?.kuvaView?.(k);
+  if (!quiet) hint(); if (plane) $('cutpos').value = .5; setEx(k === 'hammas' ? .7 : f ? 0 : ex > .02 && !quiet ? 0 : ex); apply(); const near = limb ? live().filter(p => p.s === 'bone') : nainen.on ? nainen.near(k, live()) : k === 'korva' && earMode < 2 ? live().filter(p => /cochlea|semicirc|malleus|incus|stapes|tympanic/.test(p.en) || earMode && auricle(p)) : k === 'hammas' ? live().filter(p => p.ham !== undefined) : k === 'polvi' ? live().filter(p => /patella/.test(p.en) || p.s === 'lig' && p.rbox.max.y - p.rbox.min.y < 1.5) : []; frame(near.length ? near : nainen.on && !f ? P.filter(p => p.m && st(p)) : live(), plane ? CUTDIR[plane] : k === 'korva' && earMode < 2 ? [.18,.22,1] : DIR[k] || DIR.koko); F?.kuvaView?.(k);
   if (!quiet) link(k === 'koko' ? '' : k);
 }
 function select(p, quiet) {
@@ -479,7 +479,7 @@ function info() {
   const e = $('info'), p = sel; e.hidden = !p; if (!p) return; e.replaceChildren(); e.scrollTop = 0;
   const h = html('h2'), la = html('p'), k = html('p'), x = button('×', () => select(null), 'x'); x.setAttribute('aria-label', 'Sulje');
   h.textContent = p.n; h.className = /[^\s-]{21}/.test(p.n) ? 'pit2' : /[^\s-]{16}/.test(p.n) ? 'pit' : ''; la.className = 'la'; la.textContent = p.l; k.className = 'k';
-  const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
+  const size = p.rbox.getSize(new T.Vector3()), cm = auricle(p) ? 7 /* measured along its own tilted axis */ : Math.max(size.x, size.y, size.z)*10;
   k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : nainen.on && /Pituus keskiviivaa/.test(p.d) ? '' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
   const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); if (p.silta && !p.mi) {const s = html('p'); s.className = 'k'; s.textContent = 'Katkenneiden haarojen välit on yhdistetty lyhyillä mallinnetuilla osilla.'; e.append(s);} nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';

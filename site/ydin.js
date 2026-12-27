@@ -98,8 +98,8 @@ void body(out vec3 P,out vec3 N){
 const HAM = `uniform vec4 uHam,uHe;uniform vec3 uHa,uHd;
 float hamS(float v){return mix(uHam.y,uHam.z,v);} // how far the tooth disease has gone, 0..1
 float decay(vec3 q,float s,float nz){ // tooth decay: a narrow cone in the enamel that widens inwards, then a second one in the dentine that points at the pulp
- vec3 e=q-uHa;float h=dot(e,uHd),r=length(e-h*uHd)+(nz-.5)*.55,f=s<.2?s*5.:s<.4?1.+(s-.2)*3.5:s<.75?1.7+(s-.4)*9.4:5.,he=1.4;if(h>f+.25||h<-2.5)return 0.;
- float R=h<he?(.30+.55*max(h,0.)/he)*smoothstep(0.,.8,f)+smoothstep(1.2,3.4,f)*(.55+max(h,0.)/he*.75):max(f-h,0.)/max(f-he,.05)*(.8+.42*min(f-he,3.4));return (1.-smoothstep(R*.55,R+.12,r))*(1.-smoothstep(f-.15,f+.2,h));}
+ vec3 e=q-uHa;float h=dot(e,uHd),r=length(e-h*uHd)+(nz-.5)*.55,f=s<.2?s*5.:s<.4?1.+(s-.2)*3.5:min(8.6,1.7+(s-.4)*24.),he=1.4;if(h>f+.25||h<-2.5)return 0.;
+ float R=h<he?(.30+.55*max(h,0.)/he)*smoothstep(0.,.8,f)+1.3*smoothstep(0.,.08,s)*(1.-smoothstep(.2,.4,s))*step(h,.3)+smoothstep(1.2,3.4,f)*(.55+max(h,0.)/he*.75):max(f-h,0.)/max(f-he,.05)*(.8+.42*min(f-he,3.4));return (1.-smoothstep(R*.55,R+.12,r))*(1.-smoothstep(f-.15,f+.2,h));}
 `;
 const FHEAD = HAM + `
 #ifdef CUTS
@@ -318,7 +318,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
               cA=mix(cA,mix(vec3(.012,.002,.003),vec3(.42,.10,.07),st),1.-smoothstep(-fw,fw,g));cA=mix(cA,vec3(.60,.20,.15),(smoothstep(-fw,fw,g)-smoothstep(1.2,2.6,g))*.6);rgh-=.12*br;}continue;}
           if(uMc[i].a>799.){if(t8.y>5.5&&t8.y<6.5){float hl,cr=crack(vRest-k.xyz,uMc[i].rgb,k.w,length(fwidth(vRest)),mod(uMc[i].a,100.)<.3?.45:1.,hl);cA=mix(cA,vec3(.42,.085,.06),hl*.55);cA=mix(cA,vec3(.022,.006,.005),cr);rgh+=.3*cr;}continue;}
           float w=1.-smoothstep(.45,1.,(distance(vRest,k.xyz)/k.w)+(vn(vRest*.35)-.5)*.35);cA=mix(cA,uMc[i].rgb,w*.92*uSev);mkw=max(mkw,w*uSev);}
-          if(uHam.x>.5&&uSev>0.&&t8.y>15.5&&t8.y<19.5){float s=hamS(uSev),nz=vn(vRest*2.6);if(uHam.x<1.5&&t8.y>18.5){float d=decay(vRest,s,nz);cA=mix(cA,mix(vec3(.93,.92,.88),mix(vec3(.30,.15,.06),vec3(.03,.016,.01),smoothstep(.35,.9,d)),smoothstep(.12,.32,s)),d*.96);rgh+=.3*d;}
+          if(uHam.x>.5&&uSev>0.&&t8.y>15.5&&t8.y<19.5){float s=hamS(uSev),nz=vn(vRest*2.6);if(uHam.x<1.5&&t8.y>18.5){float d=decay(vRest,s,nz);cA=mix(cA,mix(vec3(1.25,1.24,1.2),mix(vec3(.30,.15,.06),vec3(.03,.016,.01),smoothstep(.35,.9,d)),smoothstep(.12,.32,s)),d*.96);rgh+=.3*d;}
             if(uHam.x<1.5&&t8.y<16.5){float a=smoothstep(.55,.75,s);cA=mix(cA,vec3(.62,.03,.03),a*.8);cA=mix(cA,vec3(.10,.07,.06)*(.7+.6*nz),smoothstep(.78,.92,s)*.92);}
             if(uHam.x>2.5&&uHam.x<3.5&&t8.y>18.5&&t5.w>0.){cA=mix(cA,vec3(.86,.68,.36),s*.45*smoothstep(uHa.y-4.,uHa.y+3.,vRest.y));rgh-=.05*s;}}
         #endif
@@ -369,7 +369,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
           vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
           if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;
             #ifdef DEEP
-            if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
+            if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*1.6e-5,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
             #endif
             vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
             #if KIND==1
@@ -385,7 +385,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
               cc=mix(cc*.92,t1.rgb*1.08,c2)*(.88+.24*mix(.5,c1,ks));cc=mix(cc,cc*vec3(.5,.3,.3),line(c2,.02)*.4);
             #endif
             if(uHam.x>.5&&uHam.x<1.5&&uSev>0.){float s=hamS(uSev),nz=vn(R*2.6);
-              if(t8.y>18.5){float d=decay(R,s,nz);cc=mix(cc,mix(vec3(.95,.94,.90),mix(vec3(.36,.18,.07),vec3(.025,.014,.01),smoothstep(.3,.85,d)),smoothstep(.12,.32,s)),d*.97);}
+              if(t8.y>18.5){float d=decay(R,s,nz);cc=mix(cc,mix(vec3(1.3,1.29,1.24),mix(vec3(.36,.18,.07),vec3(.025,.014,.01),smoothstep(.3,.85,d)),smoothstep(.12,.32,s)),d*.97);}
               else if(t8.y>15.5&&t8.y<16.5){float h=dot(R-uHa,uHd),a=smoothstep(.52,.62,s)*(1.-smoothstep(0.,3.,h-3.5-(s-.55)*40.));cc=mix(cc,vec3(.72,.03,.03)*(.8+.4*nz),a*.9);cc=mix(cc,vec3(.10,.065,.055)*(.6+.7*nz),smoothstep(.78,.92,s)*.94);}
               float g=smoothstep(.8,1.,s)*uHe.w;if(g>.05&&(t8.y>5.5&&t8.y<6.5||t8.y>16.5&&t8.y<17.5)){float d=length(R-uHe.xyz)+(nz-.5)*.7,w=1.-smoothstep(g-.25,g+.1,d);cc=mix(cc,vec3(.42,.07,.05)*(.75+.5*vn(R*1.7)),w*.95);cc=mix(cc,vec3(.95,.86,.66),smoothstep(.45,.0,abs(d-g-.2))*.6);}} // the inflamed pocket at the tip of the root, walled off by denser bone
             outgoingLight=cc*(.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1)))));
