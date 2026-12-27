@@ -599,11 +599,11 @@ function tick(now) {
     if (moved) {shadowDirty = true; dirty = Math.max(dirty, 2); if (plane) cutAt();}
   }
   if (ratio < maxRatio && now - moveAt > 700 !== sharp) size(); // full sharpness at rest, the affordable one in motion
-  if (core) {const q = slow > 24 && slow < 1000 && now - moveAt < 700 ? .4 : 1; if (core.calmHair && core.calmHair !== q) dirty = Math.max(dirty, 1); core.calmHair = q;} // slow machine and moving: fewer, wider hairs
+  if (core) {const q = slow > 24 && slow < 1000 && now - moveAt < 700 ? .4 : 1; if (core.calmHair && core.calmHair !== q) dirty = Math.max(dirty, 1); core.calmHair = q; const z = plane && now - moveAt < 700 && (slow > 20 || core.lodPx > 100) ? 260 : 70; if (core.lodPx !== z) {core.lodPx = z; dirty = Math.max(dirty, 1);}} // slow machine and moving: fewer, wider hairs
   if (dirty <= 0) {still(); return;} dirty--; acc = 0;
   if (!core?.solid) {gl.render(scene, cam); return;}
   if (F?.kuva && F.kuvaus) {cam.updateMatrixWorld(); F.kuvaus.render(cam, F.kuva, hidden); drawLines(); labels(); return;}
-  SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(!!plane || SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld();
+  SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld();
   veil = !scope && mode.iho === 2 && !plane && !exNow && !dis.iho.value && !P.some(p => hidden.has(p.k) && p.en === 'skin'); // whole skin on: leave out what it covers (nothing pokes through, far less to draw)
   clothe();
   core.whole = ready && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : st, fading);
@@ -631,6 +631,7 @@ const ENV = .62, sky = new T.DirectionalLight('#e6f1ee', 1.5); let acc = 0, aRT 
 const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : 48;
 function still() {
   if (ready && !document.hidden && !F?.playing && !fly) {const t = performance.now(); do sight(); while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
+  if (performance.now() - moveAt < 450) return; // a short pause of the fingers is not rest yet
   if (F?.kuva || lite || !ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
   const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) seen.copy(cam.matrixWorld); else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
   if (!aRT || aRT.width !== W || aRT.height !== H) {aRT?.dispose(); aRT = new T.WebGLRenderTarget(W, H, {type:T.HalfFloatType, samples:small ? 0 : 2}); aRT.sum?.dispose(); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
@@ -673,7 +674,7 @@ function still() {
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
     setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (lite && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, 6000);
-    setTimeout(() => {if (small || core.solid[0].cutm) return; core.cuts(true); gl.compile(scene, cam); core.cuts(false); dirty = Math.max(dirty, 1);}, 2500);
+    setTimeout(() => {if (small || core.sl) return; core.slices(); gl.compile(scene, cam); dirty = Math.max(dirty, 1);}, 2500);
     vaihe('käynnissä'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();

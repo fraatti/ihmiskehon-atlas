@@ -181,8 +181,8 @@ void years(vec3 a,vec3 p,vec3 nr,float n1,float n2,inout vec3 cA,inout vec3 gh,i
  if(fa>0.){float o=smoothstep(.62,1.,uAge.x),b=vn(p*.043+31.)+.06*(n1-.5);cA=mix(cA,vec3(.19,.045,.060),smoothstep(.70,.80,b)*o*.55*fa*smoothstep(.6,-.1,nr.z)*smoothstep(730.,760.,a.y));
   float bk=smoothstep(.1,-.4,nr.z)*smoothstep(690.,715.,a.y)*smoothstep(880.,800.,a.y);if(bk>0.){vec4 v=vd(vec3(p.x*.105,p.y*.036,p.z*.06)+3.);float l=exp(-pow((v.x-.5)/.055,2.)),st=bk*(.22+.78*smoothstep(.2,.9,uAge.x));cA=mix(cA,cA*vec3(.74,.84,.90),l*st*.55);gh-=v.yzw*vec3(.105,.036,.06)*(v.x-.5)/.055*l*st*2.6;}}
 }`;
-export function tissue(kind, cuts) {
-  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1;
+export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself (layered teeth), which costs a lot: then nothing hidden can be left unshaded
+  const m = new T.MeshPhysicalMaterial({clearcoat:1, clearcoatRoughness:kind === 3 ? .42 : .24, side:cuts ? T.DoubleSide : T.FrontSide}); m.defines = {...m.defines, KIND:LOOKS.PLAIN ? 9 : kind, ...LOOKS}; if (cuts) m.defines.CUTS = 1; if (deep) m.defines.DEEP = 1;
   m.onBeforeCompile = s => {
     share(s); s.vertexShader = vert(s.vertexShader);
     s.fragmentShader = FHEAD + '\n' + (kind === 3 && !LOOKS.NAIS && !LOOKS.PLAIN ? DETAIL + '\n' : '') + s.fragmentShader.replace('#include <clipping_planes_fragment>', DISC)
@@ -362,10 +362,16 @@ export function tissue(kind, cuts) {
         outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
+        #ifdef DEEP
         gl_FragDepth=gl_FragCoord.z;
+        #endif
         if(uCut>.5&&!gl_FrontFacing&&(uCut<1.5||t8.y>15.5&&t8.y<19.5)){ // the cut face: where the ray meets the plane, painted as the inside of the tissue
           vec3 rd=vW-cameraPosition;float dn=dot(rd,uPl.xyz),t=(uPl.w-dot(cameraPosition,uPl.xyz))/(abs(dn)<1e-5?-1e-5:dn);
-          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
+          if(t>0.&&t<1.){vec3 X=cameraPosition+rd*t,R=vRest+(X-vW)*100.;float dp=length(X-vW)*100.;
+            #ifdef DEEP
+            if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*2e-6,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
+            #endif
+            vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(cA,uB,.5);
             #if KIND==1
               float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
             #elif KIND==3
@@ -388,7 +394,7 @@ export function tissue(kind, cuts) {
         if(!(outgoingLight.x+outgoingLight.y+outgoingLight.z>=0.))outgoingLight=cA.x+cA.y+cA.z>=0.?cA*.55:uB*.6;outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.)); // no fireflies in the averaged picture
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 't' + kind + (cuts ? 'c' : ''); return m;
+  m.customProgramCacheKey = () => 't' + kind + (cuts ? 'c' : '') + (deep ? 'd' : ''); return m;
 }
 export function ghostMaterial() {
   const s = {uniforms:{...U}, transparent:true, depthWrite:false, defines:{CUTS:1},
@@ -479,6 +485,13 @@ export class Core {
     for (const [n, b] of [...this.solid.map((b, k) => ['pinta ' + (k + 1), b]), ['läpikuultava', this.ghost]]) {say(n); await this.gl.compileAsync(b, cam, this.scene); for (const p of this.gl.info.programs) p.getUniforms(); /* waits until it is truly ready */ b.visible = true; await new Promise(r => setTimeout(r));}
   }
   cuts(on) {for (const b of this.solid) {const m = on ? (b.cutm ||= tissue(b.plain.defines.KIND, true)) : b.plain; if (b.material !== m) b.material = m;}}
+  slices() { // surfaces for the parts that a cut plane really goes through; the rest keep the light ones, where what is hidden is never shaded
+    return this.sl ||= [0, 1, 2, 3, 4, 5].map(k => {const s = this.solid[k%5], b = new Batch(this.geo, tissue(s.plain.defines.KIND, true, k > 4), this.P.length); b.customDepthMaterial = s.customDepthMaterial; b.castShadow = b.receiveShadow = true; b.renderOrder = 1; b.visible = false; this.scene.add(b); return b;});
+  }
+  side(p, b) { // 0 the plane goes through the part, 1 it stays whole, 2 it is cut away
+    const u = U.uPl.value, layered = this.pd[(p.k*COLS + 8)*4 + 1]; if (U.uCut.value > 1.5) return layered > 15.5 && layered < 19.5 ? 0 : 1; if (p.en === 'skin') return 0;
+    const c = (b.min.x + b.max.x)*u.x + (b.min.y + b.max.y)*u.y + (b.min.z + b.max.z)*u.z, h = (b.max.x - b.min.x)*Math.abs(u.x) + (b.max.y - b.min.y)*Math.abs(u.y) + (b.max.z - b.min.z)*Math.abs(u.z), d = c*.5 - u.w, r = h*.5 + .1; return d - r > 0 ? 2 : d + r < 0 ? 1 : 0;
+  }
   aged(p, a) { // change of the normals with age for skin part p, four signed bytes per vertex
     const h = Math.ceil(p.v/512), d = new Uint8Array(512*h*4); d.set(a.subarray(0, p.v*4)); const t = new T.DataTexture(d, 512, h); t.needsUpdate = true; U.tA.value = t; U.uAn.value.set(p.v0, a.length === p.v*4 ? 1 : 0);
   }
@@ -494,15 +507,16 @@ export class Core {
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
     U.uRest.value = this.posed ? 0 : 1; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; this.ghost._multiDrawCount = 0; this.food.visible = U.uFx.value.y > 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.food.visible = U.uFx.value.y > 0; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     const kv = this.strands; if (kv) {kv.un.uKv.value.set(0, 0, 0); this.kp = [];}
     for (const p of this.P) {
       if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); const solid = s === 2 && !p.glass; if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}
-      if (solid) {const h = this.solid[p.kind].sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1;}
+      let to = solid ? this.solid[p.kind] : this.ghost; if (cut) {const w = this.side(p, b); if (w === 2) continue; if (solid && !w) {const l = this.pd[(p.k*COLS + 8)*4 + 1]; to = cut[l > 15.5 && l < 19.5 ? 5 : p.kind];}}
+      if (solid) {const h = to.sh; h.s[h.n] = p.i1*4; h.c[h.n++] = p.f1;}
       if (!f.intersectsBox(b)) continue; const c = b.getCenter(m.v ||= new T.Vector3()), r = b.min.distanceTo(b.max)*.5, d = Math.max(.05, c.distanceTo(cam.position) - r*.6);
-      L.push([d, p, solid, r*k/d]);
+      L.push([d, p, to, r*k/d]);
     }
-    L.sort((a, b) => a[0] - b[0]); for (const [, p, solid, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*2; (solid ? this.solid[p.kind] : this.ghost).add(p, light); tri += (light ? p.f1 : p.f)/3;}
+    L.sort((a, b) => a[0] - b[0]); for (const [, p, to, px] of L) {const light = px*Math.sqrt(9e3/p.f) < this.lodPx*2; to.add(p, light); tri += (light ? p.f1 : p.f)/3;}
     if (kv) tri += this.comb(cam, f, b);
     this.triangles = tri; this.shown = L.length;
   }
