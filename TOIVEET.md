@@ -1,0 +1,77 @@
+# Toiveet ja niiden tila
+
+Merkit: ✅ valmis ja tarkistettu · 🟡 käytössä, puutteita jäljellä · 🔧 työn alla · ⬜ jonossa
+
+Päivitetty 27.12.2026.
+
+## Rakenne
+
+| Toive | Tila | Miten tarkistettu tai mitä puuttuu |
+|---|---|---|
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 098 osaa, selaintesti ja kuvat |
+| Suomenkieliset nimet | 🟡 | osa siteiden nimistä tarkistamatta |
+| Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
+| Hampaan kerrokset | 🟡 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
+| Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
+| Sormien jänteiden väri, takaristisiteen ja poikkisiteen muoto | 🔧 | |
+| Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | |
+| Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
+| Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
+| Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
+| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🔧 | |
+| Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | ⬜ | aineisto etsittävä |
+| Jalkapohjan kalvojänne, lannerangan ja suoliluun side, olkapään raot | ⬜ | |
+
+## Leikkauskuvat
+
+| Toive | Tila | Miten tarkistettu tai mitä puuttuu |
+|---|---|---|
+| Jokainen leikkaussuunta tarkastetaan erikseen | 🔧 | ylhäältä valmis (64 tasoa), sivulta ja edestä kesken |
+| Umpinainen kudos näkyy umpinaisena | 🔧 | syy löytyi piirtotavasta, uusi leikkauspinta tekeillä |
+| Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | 🔧 | samassa työssä |
+| Ontto terska ja muut ontelot | 🔧 | |
+| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | ⬜ | |
+| Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
+
+## Liike
+
+| Toive | Tila | Miten tarkistettu tai mitä puuttuu |
+|---|---|---|
+| Raajojen ohjaus ja liikkuvuuden rajat | ✅ | mitatut rajat, yliliikkuvuus |
+| Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
+| Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
+| Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🔧 | pysähdys silmukan lopussa korjattu, kuvasarjat kesken |
+| Tasainen kuvanopeus liikkeissä | 🔧 | nyt 32–42 kuvaa/s MacBook Air M1:llä, tavoite 60 |
+| Uintitekniikat ja väärät tekniikat | 🔧 | nykyiset on kuvattu kuivalla maalla |
+| Pallon potku | 🔧 | |
+| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🔧 | |
+| Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
+| Lihakset samanvärisiä kaikissa liikkeissä, väri selitetty | ✅ | kuvat |
+
+## Elintoiminnot, sairaudet ja vammat
+
+| Toive | Tila | Miten tarkistettu tai mitä puuttuu |
+|---|---|---|
+| Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
+| Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
+| Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
+| Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
+| Kipukartta | ✅ | julkaistut kipualueet |
+| Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
+| Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | 🟡 | lihavuuden vyötärö 4 cm liian suuri |
+| Röntgen ja magneettikuva, koko keho | 🟡 | suolikaasu puuttuu, osa arvoista arvioita |
+
+## Käyttö ja tekniikka
+
+| Toive | Tila | Miten tarkistettu tai mitä puuttuu |
+|---|---|---|
+| Jaettava sivu ilman tunnuksia | ✅ | GitHub Pages |
+| Puhelimen säätimet ja tilankäyttö | ✅ | kuvat 402 × 780 |
+| Kameran ohjaus ja esittelyt | ✅ | kaikki seitsemän esittelyä katsottu kohtaus kerrallaan |
+| Ulkonäkö sama levossa ja liikutettaessa | ✅ | kuvien ero mitattu |
+| Nopeus läheltä ja leikattuna | 🔧 | nyt noin 30–45 kuvaa/s MacBook Air M1:llä |
+| Huomaamaton lataus | 🟡 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
+| Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
+| Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
+| Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
+| Naisen keho | ⬜ | piilotettu toistaiseksi |

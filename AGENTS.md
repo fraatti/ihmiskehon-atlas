@@ -1,0 +1,41 @@
+# Ohjeet tekijöille ja agenteille
+
+Suomenkielinen 3D-anatomian atlas miehen kehosta. Sivu: https://tonihoohoo.github.io/ihmiskehon-atlas/. Toiveet ja niiden tila ovat tiedostossa [TOIVEET.md](TOIVEET.md). Tekniikan kuvaus on [README.md:ssä](README.md).
+
+## Säännöt
+
+1. **Mitään ei arvata.** Muodot, mitat, ajat ja luvut tulevat mitatusta aineistosta tai julkaistusta tutkimuksesta. Jos lähdettä ei ole, asia jätetään ennalleen ja puute kirjataan.
+2. **Mallinnettu merkitään.** Mitoista rakennetun osan nimeen tulee "(mallinnettu)" ja kaaviomaiseen "kaavamainen". Rakennettu liike kertoo sen kortissaan (`mitattu: false`, `huom`).
+3. **Lähde avataan.** Kirjaa, avattiinko lähde vai nähtiinkö siitä vain hakutulos. Älä kierrä bottitarkistuksia, estoja tai kirjautumista.
+4. **Lisenssi.** Aineiston pitää sopia lisenssiin CC BY-SA 4.0 (CC0, CC BY, CC BY-SA, MIT, Apache; ei NC eikä ND). Lisää lähde tiedostoon `LISENSSIT.md` ja sivulle Tietoa mallista (`site/data/tietoa.json`).
+5. **Suomi on oikeaa ja selkeää.** Käytä vakiintuneita anatomian termejä. Jos suomenkielistä nimeä ei voi tarkistaa, käytä latinaa.
+6. **Vain mies** on nyt näkyvissä. Naisen malli on tallessa, eikä siihen kosketa.
+7. **Repo on julkinen.** Ei henkilötietoja, potilastietoja eikä kenenkään omia vaivoja. Potilaskuvat vain avoimista artikkeleista lisenssin mukaan.
+8. **Kielletyt aineet:** vaikutukset ja haitat kerrotaan, annoksia, hankintaa tai testien kiertämistä ei.
+
+## Muutoksen vaiheet
+
+1. Tee muutos ja katso se itse kuvista: läheltä, kaukaa, puhelimen ja tietokoneen koossa.
+2. Jos muutit muotoja, katso osa myös leikattuna kolmesta suunnasta ja liikkeessä (kyykky, kädet ylhäällä).
+3. Jos muutit liikettä, tee **tiheä kuvasarja** peräkkäisistä hetkistä koko liikkeestä ja nopeista kohdista kuva kuvalta, ja mittaa nykäykset, jalkojen ja käsien liukuminen ja silmukan sauma. Yksi pysäytyskuva ei riitä.
+4. Aja testit: `node testit/data.mjs` ja `node testit/sivu.mjs`.
+5. **Kuvatarkistus on pakollinen ennen jokaista vientiä.** Vakiokuvat verrataan hyväksyttyihin. Muuttunut kuva hyväksytään vasta, kun joku on katsonut sen.
+6. Päivitä `TOIVEET.md` ja tarvittaessa README, lisenssit ja puutelista (`site/data/tietoa.json`).
+
+Mittaustulos ilman kuvaa ei riitä, eikä kuva ilman mittausta, kun kyse on liikkeestä tai nopeudesta. Kerro myös, mitä jäi tarkistamatta.
+
+## Tekniikka lyhyesti
+
+- Staattinen sivu ilman käännösvaihetta: tavalliset JS-moduulit, three.js jsDelivristä, oma piirtoydin `site/ydin.js`.
+- Muodot: millimetrejä, z ylös, +x kehon vasen, eteen −y. Näkymässä (x, z, −y) desimetreinä.
+- `site/data/osat.json` luettelee osat. Järjestystä ei saa muuttaa, koska muu aineisto viittaa järjestysnumeroihin: uudet osat vain loppuun.
+- Muototiedostot ovat muodossa `data/*.muoto.json` (gzip + base64). Niiden tunnisteet ovat `site/index.html`:n muuttujassa `LEIMAT`, jotta selain osaa hakea uuden version.
+- Paikallisesti ja osoitteessa `?testi` sivu antaa testeille olion `window.atlas`.
+- Tavoite: 60 kuvaa sekunnissa MacBook Air M1:llä ja iPhonella, muisti alle 500 Mt puhelimessa. Mittaa oikealla laitteella ennen kuin sanot jotain nopeaksi.
+- Koodi, jossa kommentit ovat englanniksi ja käyttöliittymän teksti suomeksi, on tapa koko repossa.
+
+## Usean agentin työ
+
+- Kukin työskentelee omalla kopiollaan ja toimittaa asennusskriptin, joka muuttaa vain omat osansa tunnuksen mukaan, pysähtyy ristiriitaan eikä tee toisella ajolla mitään.
+- Muutokset yhdistetään yksi kerrallaan, ja jokaisen jälkeen ajetaan testit ja katsotaan kuvat.
+- Enintään muutama selain yhtä aikaa. Pysäytä vain omat ohjelmasi, prosessin numerolla.

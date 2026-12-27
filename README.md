@@ -20,6 +20,8 @@ Opetuskäyttöön, ei diagnoosiin.
 
 Naisen keho on toistaiseksi piilossa. Malli on tallessa kansiossa `site/data/`, ja sen saa takaisin vaihtamalla kaksi kytkintä: `SHOWN` tiedostossa `site/nainen.js` ja `NAINEN` tiedostossa `site/index.html`. Malli perustuu yhden 59-vuotiaan naisen kuviin (Visible Human Female), eikä siihen ole otettu mitään miehen mallista.
 
+Toiveiden tila on tiedostossa [TOIVEET.md](TOIVEET.md) ja työohjeet tiedostossa [AGENTS.md](AGENTS.md).
+
 ## Käyttö omalla koneella
 
 Sivu on kansiossa `site/`. Se tarvitsee vain tiedostopalvelimen:
