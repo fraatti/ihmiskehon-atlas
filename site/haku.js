@@ -29,6 +29,8 @@ export const LAY = [
   [/^(ien|ikenet|ikenien)$/, ['ylaleuan ien', 'alaleuan ien']],
   [/^silma(t|n|a)?$/, ['kovakalvo (silma', 'verkkokalvo', 'silman liikuttajalihakset', 'silmahermo']],
   [/^korva(t|n|a)?$/, ['korvat', 'korvalehti', 'ulkoinen korvakaytava', 'tarykalvo', 'vasara', 'simpukka']],
+  [/^peukalon? *(nivel|sivu)?(side|siteet|sidettä|siteen|sitee)/, ['peukalon tyvinivelen', 'peukalon karkinivelen', 'peukalon ranne-kammenluunivelen']],
+  [/^(kaden|sormien|sormen|kammenen) *(nivel|sivu)?(siteet|side|siteen)$/, ['peukalon tyvinivelen', 'peukalon ranne-kammenluunivelen', 'sormien ja kammenen siteet', 'ranteen siteet']],
   [/^kives/, ['kives', 'lisakives']],
   [/^(pohje(et|lihas|lihakset)?|pohkeet|pohkeen)$/, ['kaksoiskantalihas', 'levea kantalihas', 'hoikka kantalihas']],
   [/^(etureisi|etureide|etureidet|nelipainen reisi)/, ['suora reisilihas', 'ulompi reisilihas', 'sisempi reisilihas', 'keskimmainen reisilihas']],
