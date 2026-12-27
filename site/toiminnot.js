@@ -172,7 +172,7 @@ export async function start(A) {
   // the stool leaves through the anal canal and fades below the pelvic floor
   const poo = new T.Mesh(new T.CapsuleGeometry(.15, 1.15, 12, 24), new T.MeshPhysicalMaterial({color:'#5b3a1f', roughness:.72, clearcoat:.15, transparent:true})); poo.visible = false; poo.castShadow = true; A.scene.add(poo);
   {const p = poo.geometry.attributes.position; for (let i = 0; i < p.count; i++) {const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .10*Math.sin(y*11 + Math.sin(a*2)*1.3) + .05*Math.sin(y*27 + a*3); p.setX(i, p.getX(i)*k + .05*Math.sin(y*2.2)); p.setZ(i, p.getZ(i)*k);} poo.geometry.computeVertexNormals();}
-  function stool(k) {poo.visible = k > .02 && !!demo?.gut; if (!poo.visible) return; poo.position.set(0, 7.75 - k*1.75, .35); poo.scale.set(1, .35 + .65*Math.min(1, k*1.6), 1); poo.material.opacity = 1 - smooth(.8, 1, k);}
+  function stool(k) {poo.visible = k > .02 && !!demo?.gut; if (!poo.visible) return; poo.position.set(0, 7.5 - k*1.5, .385); poo.scale.set(1, .35 + .65*Math.min(1, k*1.6), 1); poo.material.opacity = 1 - smooth(.8, 1, k);}
   const clock = h => h < 1/60 ? `${fi(h*3600)} s` : h < 1 ? `${fi(h*60)} min` : (m => `${Math.floor(m/60)} h ${m%60} min`)(Math.round(h*60));
 
   /* Urine: the bladder fills along the measured cumulative output after a drink and empties at the measured voids */

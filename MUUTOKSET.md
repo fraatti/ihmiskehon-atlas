@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.11.0, 27.12.2026
+
+**Uutta**
+- Peräaukkokanava, sisempi sulkijalihas ja pitkittäinen lihaskerros (mallinnettu).
+
+**Korjattu**
+- Peräsuoli ei enää pääty umpinaisena sulkijalihaksen alapuolelle. Ulompi sulkijalihas ja lantionpohjan lihakset sovitettu kanavan ympärille.
+- Keho pysyy kuvassa, kun liike alkaa alusta.
+
 ## 0.10.0, 27.12.2026
 
 **Uutta**

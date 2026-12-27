@@ -12,7 +12,7 @@ Päivitetty 27.12.2026.
 
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
-| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 103 osaa, selaintesti ja kuvat |
+| Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 106 osaa, selaintesti ja kuvat |
 | Suomenkieliset nimet | 🟡 | 1 182 nimestä 571 vahvistettu tai johdettu vahvistetusta, 611 ilman avattua lähdettä, latina näkyy; vääriä ei löytynyt |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | 🔧 | alaleuan hammashermot ja viisaudenhampaat puuttuvat |
@@ -20,7 +20,7 @@ Päivitetty 27.12.2026.
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | 🟡 | 72 lihasta korjattu, kuvat; polven sisempi sivuside painuu syvässä koukistuksessa luuhun, osa jänteistä vielä punaisia |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | 🔧 | jalat, pakarat, kädet ja hartiapunos valmiit, kaula, vartalo, lantio ja pää kesken |
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
-| Peräaukkokanava ja sulkijalihakset | 🔧 | kanava ja sisempi sulkijalihas puuttuvat, peräsuoli päättyy umpinaisena sulkijalihaksen alapuolelle |
+| Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
@@ -47,6 +47,7 @@ Päivitetty 27.12.2026.
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä katsottu 12 kuvan sarjoina MacBook Air M1:llä; väärät tekniikat vielä katsomatta |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
+| Pyöräily: jalat eivät mene satulan läpi | 🔧 | reidet kulkevat satulan läpi; satulan muoto ja paikka korjataan |
 | Portaat, laatikko ja pallot liikkeisiin | 🔧 | |
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia tehty julkaistuista mitoista, kuvat ja nivelkulmat; väärät tekniikat tekeillä |
