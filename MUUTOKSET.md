@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.13.2, 27.12.2026
+
+**Korjattu**
+- Ohutsuoli on yksi avoin putki pohjukaissuolesta umpisuoleen. Ruoansulatus kulkee sitä pitkin. Mutkien kulku on mallinnettu.
+
 ## 0.13.1, 27.12.2026
 
 **Korjattu**
