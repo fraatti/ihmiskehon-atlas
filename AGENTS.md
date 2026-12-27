@@ -24,6 +24,10 @@ Suomenkielinen 3D-anatomian atlas miehen kehosta. Sivu: https://tonihoohoo.githu
 
 Mittaustulos ilman kuvaa ei riitä, eikä kuva ilman mittausta, kun kyse on liikkeestä tai nopeudesta. Kerro myös, mitä jäi tarkistamatta.
 
+## CI
+
+GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun ne menevät läpi. Koko ajon tavoite on alle kolme minuuttia: nopeat tieto-, liike- ja rakennetestit ajetaan rinnakkain, ja selaintesti avaa sivun kerran. Hidas kuvavertailu ajetaan omalla koneella ennen vientiä, ei CI:ssä. Älä lisää CI:hin testiä, joka pidentää ajon tavoitteen yli.
+
 ## Tekniikka lyhyesti
 
 - Staattinen sivu ilman käännösvaihetta: tavalliset JS-moduulit, three.js jsDelivristä, oma piirtoydin `site/ydin.js`.
