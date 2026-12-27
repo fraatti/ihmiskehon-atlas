@@ -330,8 +330,8 @@ function route() {
 const lost = () => {hint('Linkin kohdetta ei löytynyt. Etsi se haulla.');};
 let kept = null; // the view left behind when another tab is opened, so that it is there again on the way back
 function comeBack() {
-  if (routing || !kept || nainen.on) return false; const [h, s] = kept, p = h.startsWith('osa-') && P.find(p => p.m && 'osa-' + slug(p.id) === h.replace(/-liitos$/, '')); kept = null;
-  if (p) isolate(p, h.endsWith('-liitos')); else setView(h || 'koko'); setTimeout(() => {if (F.tab === 'rakenne') share.unpack(s);}, 60); return true;
+  if (routing || !kept || nainen.on) return false; const [h, s, b] = kept, p = h.startsWith('osa-') && P.find(p => p.m && 'osa-' + slug(p.id) === h.replace(/-liitos$/, '')); kept = null;
+  if (p) {isolate(p, h.endsWith('-liitos')); before = b || before; info();} else setView(h || 'koko'); setTimeout(() => {if (F.tab === 'rakenne') share.unpack(s);}, 60); return true;
 }
 const hop = () => {const r = routing; routing = true; try {F.go('rakenne');} finally {routing = r;}}; // on the way to a part: the whole body between is not a step for Back
 function setShift() {cam.setViewOffset(innerWidth, innerHeight, shift.x, shift.y, innerWidth, innerHeight);}
@@ -434,7 +434,7 @@ function labels(rest) {
 /* ---------- actions ---------- */
 const CUTDIR = {pysty:[1,.1,.35], etu:[.2,.1,1], poikki:[.2,1,.6]}; // look at the cut face
 function setView(k, quiet) {
-  if (!VIEWS[k]) k = 'koko'; if (plane && view !== k) setPlane(null); view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1); // a cut belongs to the view it was made in
+  before = null; if (!VIEWS[k]) k = 'koko'; if (plane && view !== k) setPlane(null); view = k; const f = VIEWS[k][1]; show(); joint = false; select(null, 1); // a cut belongs to the view it was made in
   scope = f ? new Set(P.filter(p => p.m && f(p)).map(p => p.k)) : null;
   if (!f) SYS.forEach(y => {mode[y.k] = y.off ? 0 : y.k === 'iho' ? 1 : 2; dis[y.k].value = 0;});
   if (nainen.on) {nainen.dim(k, P, faint); nainen.cutting(k, plane, P, faint);}
@@ -449,7 +449,16 @@ function select(p, quiet) {
   const had = !!sel; sel = p; if (!p) joint = false; info(); if (p) $('say').textContent = p.lab; if (!quiet) {ui(); if (had !== !!p && innerWidth <= 1250) nudge();} wake();
 }
 function setEx(v) {ex = +v; if (ex && stale) layout(); $('ex').value = ex; $('ex').style.setProperty('--p', ex*100 + '%'); wake(1);}
-function isolate(p, withN) {
+/* what was on the screen before a part was taken apart from it, so that the way back leads there and not to the bare part or the whole body */
+let before = null, solo = false;
+const apart = () => !view && !!scope && !!before && F?.tab === 'rakenne';
+function keepBefore() {if (F?.tab === 'rakenne' && (view || !scope)) before = {view:view || 'koko', hidden:new Set(hidden), faint:new Set(faint), mode:{...mode}, ex, plane:fixed ? null : plane, cut:$('cutpos').value, p:cam.position.clone(), t:ctl.target.clone()};}
+function goBack(p) {
+  const b = before; if (!b) return setView('koko'); setView(b.view); show(); for (const k of b.hidden) hidden.add(k); for (const k of b.faint) faint.add(k); if (!scope) Object.assign(mode, b.mode);
+  setEx(b.ex); if (b.plane) {setPlane(b.plane); $('cutpos').value = b.cut; cutAt();} apply(); if (p && st(p)) select(p); if (fly) {const d = b.p.clone().sub(b.t); fly.t1 = b.t; fly.r1 = d.length(); fly.d1 = d.normalize();} wake(1);
+}
+function isolate(p, withN, card) {
+  solo = !card || !view && !!scope && !joint; keepBefore();
   $('korva').hidden = true; joint = !!withN; scope = new Set([p.k, ...(withN ? nainen.touch(p, P).map(c => c[0]) : [])]); show(); view = null; sel = p; setPlane(null); setEx(withN ? .8 : 0); apply(); info(); frame(focus(), null, 1); link('osa/' + encodeURIComponent(p.id) + (withN ? '/liitos' : ''));
 }
 function setMode(k, v) {
@@ -499,9 +508,11 @@ function ui() {
 /* parts taken away one by one: the last one comes back with one press, any other from the list */
 const gone = html('div'), goneL = html('div'), goneR = html('div'); gone.id = 'piilot'; gone.hidden = goneL.hidden = true; goneL.className = 'lista'; goneR.className = 'rivi'; gone.append(goneL, goneR); document.body.append(gone);
 const nameOf = p => p.lab || p.n, bring = L => {for (const p of L) hidden.delete(p.k); apply(); $('say').textContent = L.length > 1 ? 'Osat palautettu' : 'Palautettu: ' + nameOf(L[0]);};
+const backTo = () => 'Takaisin: ' + VIEWS[before.view][0];
 function putAway() {
-  const L = [...hidden].map(k => P[k]).filter(p => p && !(view === 'korva' && auricle(p))).reverse(); gone.hidden = !L.length; if (L.length < 2) goneL.hidden = true; if (!L.length) return;
-  const last = button('Palauta ' + nameOf(L[0])[0].toLowerCase() + nameOf(L[0]).slice(1), () => bring([L[0]])); last.className = 'eka'; goneR.replaceChildren(last);
+  const far = apart() && !sel;
+  const L = [...hidden].map(k => P[k]).filter(p => p && !(view === 'korva' && auricle(p))).reverse(); gone.hidden = !L.length && !far; if (L.length < 2) goneL.hidden = true; goneR.replaceChildren(...(far ? [button(backTo(), () => goBack())] : [])); if (!L.length) return;
+  const last = button('Palauta ' + nameOf(L[0])[0].toLowerCase() + nameOf(L[0]).slice(1), () => bring([L[0]])); last.className = 'eka'; goneR.append(last);
   if (L.length > 1) {const n = button(`Piilotetut (${L.length})`, () => {goneL.hidden = !goneL.hidden; putAway();}); n.setAttribute('aria-expanded', !goneL.hidden); goneR.append(n);}
   if (goneL.hidden) return; const y = goneL.querySelector('ul')?.scrollTop || 0, u = html('ul'); for (const p of L) {const li = html('li'), s = html('span'), b = button('Palauta', () => bring([p])); s.textContent = nameOf(p); b.setAttribute('aria-label', 'Palauta ' + nameOf(p)); li.append(s, b); u.append(li);}
   const all = button('Palauta kaikki', () => bring(L)); all.className = 'kaikki'; goneL.replaceChildren(u, all); u.scrollTop = y;
@@ -515,8 +526,8 @@ function info() {
   const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); if (p.silta && !p.mi) {const s = html('p'); s.className = 'k'; s.textContent = 'Katkenneiden haarojen välit on yhdistetty lyhyillä mallinnetuilla osilla.'; e.append(s);} nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
   if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {hop(); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
-  if (p.c3.length) a.append(button(joint ? 'Piilota liitokset' : 'Näytä liitokset', () => isolate(p, !joint), 'p'));
-  a.append(button('Tarkenna', () => frame([p], null, 1)), button('Eristä', () => isolate(p)), button('Piilota', () => {hidden.add(p.k); select(null, 1); if (scope && (!view || !live().length)) {const h = new Set(hidden); setView('koko'); for (const k of h) hidden.add(k);} apply();}), button('Koko keho', () => setView('koko'))); e.append(a);
+  if (p.c3.length) a.append(button(joint ? 'Piilota liitokset' : 'Näytä liitokset', () => joint && !solo && apart() ? goBack(p) : isolate(p, !joint, 1), 'p'));
+  a.append(button('Tarkenna', () => frame([p], null, 1)), button('Eristä', () => isolate(p, false, 1)), button('Piilota', () => {hidden.add(p.k); if (apart()) {before.hidden.add(p.k); select(null, 1); if (live().length) apply(); else goBack(); return;} select(null, 1); if (scope && (!view || !live().length)) {const h = new Set(hidden); setView('koko'); for (const k of h) hidden.add(k);} apply();}), ...(apart() ? [button(backTo(), () => goBack(p))] : [button('Koko keho', () => setView('koko'))])); e.append(a);
   if (p.c3.length) {
     const t = html('h3'); t.textContent = `Koskettaa näitä (${p.c3.filter(([q]) => P[q].m).length})`; const n = html('div'); n.className = 'nb'; if (joint) a.firstChild.after(t, n); else e.append(t, n);
     for (const [q] of nainen.order(p, P)) {const o = P[q]; if (!o.m) continue; const b = button('', () => {if (st(o) !== 2) isolate(o); else {select(o); if (joint) isolate(o, 1);}}); b.style.setProperty('--c', sysOf(o.s).c); const s = html('span'), i = html('i'), g = html('u'); g.textContent = o.lab; i.textContent = o.l; s.append(g, i); b.append(s); n.append(b);}
@@ -706,7 +717,7 @@ function still() {
     if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    const ctx = {T, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack()];}, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000});
+    const ctx = {T, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000});
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
