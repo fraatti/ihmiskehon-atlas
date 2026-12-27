@@ -180,7 +180,7 @@ export function tissue(kind, cuts) {
         #if KIND==1
           vec4 t3=PF(3),t4=PF(4);vec3 rel=vRest-t4.xyz;float al=dot(rel,t3.xyz);float ff=dot(vFib,vFib);float fb1,kk1,f2,k2;
           vec3 pr=rel-t3.xyz*al;pr+=(vn(vRest*.03)-.5)*5.;vec3 q2=pr*1.35+t3.xyz*al*.03;f2=.5;k2=0.;
-          if(ff>.2){vec3 fd=normalize(vFib);vec3 ax=t3.xyz*.62,rs=rel-ax*dot(rel,t3.xyz),fs=fd-ax*dot(fd,t3.xyz);fs*=.76/max(length(fs),.45);vec3 b=RO*(rs*.72),fr=RO*fs;kk1=fade(b);fb1=.5;if(kk1>.01){vec4 a=vec4(0.);for(int i=-3;i<=3;i++){float t=float(i);a+=vd(b+fr*t)*(1.-t*t*.055);}a/=5.46;fb1=clamp((a.x-.5)*2.7+.5,0.,1.);vec3 gg=(a.yzw*RO)*2.7*.72*.40*kk1;gh+=gg-ax*dot(gg,t3.xyz);}
+          if(ff>.2){vec3 fd=normalize(vFib+vec3(1e-4,2e-4,1e-4));vec3 ax=t3.xyz*.62,rs=rel-ax*dot(rel,t3.xyz),fs=fd-ax*dot(fd,t3.xyz);fs*=.76/max(length(fs),.45);vec3 b=RO*(rs*.72),fr=RO*fs;kk1=fade(b);fb1=.5;if(kk1>.01){vec4 a=vec4(0.);for(int i=-3;i<=3;i++){float t=float(i);a+=vd(b+fr*t)*(1.-t*t*.055);}a/=5.46;fb1=clamp((a.x-.5)*2.7+.5,0.,1.);vec3 gg=(a.yzw*RO)*2.7*.72*.40*kk1;gh+=gg-ax*dot(gg,t3.xyz);}
             vec3 c=RO*(rs*2.1)+5.3;float kc=fade(c);if(kc>.02){vec4 a=vec4(0.);for(int i=-2;i<=2;i++){float t=float(i);a+=vd(c+fr*t)*(1.-t*t*.11);}a/=3.9;f2=clamp((a.x-.5)*2.3+.5,0.,1.);k2=kc;vec3 gg=(a.yzw*RO)*2.3*2.1*.10*kc;gh+=gg-ax*dot(gg,t3.xyz);}}
           else{vec3 q1=pr*.42+t3.xyz*al*.012;vec4 a=vd(q1);fb1=a.x;kk1=fade(q1);gh+=a.yzw*.42*.6*kk1;}
           float fbr=.5+(fb1-.5)*kk1*1.1+(f2-.5)*k2*.8;cA=mix(cA,uB,clamp(.12+(1.-fbr)*.85+(big-.5)*.7,0.,1.));cA=mix(cA,vec3(.56,.40,.36),smoothstep(.5,.95,vn(vRest*.021+3.))*.22+(fbr>.62?(fbr-.62)*.35:0.));
@@ -362,7 +362,7 @@ export function tissue(kind, cuts) {
             outgoingLight=cc*(.50+.38*max(0.,dot(uPl.xyz,normalize(vec3(-.75,.95,1.1)))));
           }else outgoingLight=mix(cA,uB,.35)*.62;}
         #endif
-        outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.));if(!(outgoingLight.x+outgoingLight.y+outgoingLight.z>=0.))outgoingLight=cA*.3; // no fireflies in the averaged picture
+        if(!(outgoingLight.x+outgoingLight.y+outgoingLight.z>=0.))outgoingLight=cA.x+cA.y+cA.z>=0.?cA*.55:uB*.6;outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.)); // no fireflies in the averaged picture
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 't' + kind + (cuts ? 'c' : ''); return m;

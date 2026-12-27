@@ -459,7 +459,7 @@ function info() {
   h.textContent = p.n; h.className = /[^\s-]{21}/.test(p.n) ? 'pit2' : /[^\s-]{16}/.test(p.n) ? 'pit' : ''; la.className = 'la'; la.textContent = p.l; k.className = 'k';
   const size = p.rbox.getSize(new T.Vector3()), cm = Math.max(size.x, size.y, size.z)*10;
   k.textContent = [sysOf(p.s).n, p.lab === p.n ? '' : p.e === 'L' ? 'kehon vasen puoli' : p.e === 'R' ? 'kehon oikea puoli' : '', p.x ? 'kaavamainen' : nainen.on && /Pituus keskiviivaa/.test(p.d) ? '' : 'pituus noin ' + cm.toLocaleString('fi', {maximumFractionDigits:cm < 10 ? 1 : 0}) + ' cm'].filter(Boolean).join(' · ');
-  const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); nainen.compared(p, e, html); F?.card?.(p, e);
+  const top = html('div'); top.className = 'hd'; top.append(h, grower(e), x); e.append(top, la); if (p.d) {const d = html('p'); d.textContent = p.d; e.append(d);} e.append(k); if (nainen.on || p.mi) nainen.source(p, e, html); if (p.silta && !p.mi) {const s = html('p'); s.className = 'k'; s.textContent = 'Katkenneiden haarojen välit on yhdistetty lyhyillä mallinnetuilla osilla.'; e.append(s);} nainen.compared(p, e, html); F?.card?.(p, e);
   const a = html('div'); a.className = 'act';
   if (F && F.tab !== 'rakenne') {a.append(button('Avaa rakenteissa', () => {hop(); isolate(p, p.c3.length && !small);}, 'p')); e.append(a); return;} // the other tabs own their scene
   if (p.c3.length) a.append(button(joint ? 'Piilota liitokset' : 'Näytä liitokset', () => isolate(p, !joint), 'p'));

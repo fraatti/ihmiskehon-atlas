@@ -239,3 +239,7 @@ body[data-tab=kipu] #bar{display:none}
 #palauta{position:fixed;right:16px;bottom:112px;z-index:4;background:var(--ink);color:#0b2b2d;font-weight:600;min-height:44px;border-radius:22px;max-width:min(280px,58vw)}#palauta[hidden]{display:none}
 @media(max-width:1000px){.again.kapea{display:block;order:0;margin-bottom:8px}.again.leveä{display:none}#palauta{right:10px;bottom:calc(var(--bar,96px) + 18px + env(safe-area-inset-bottom))}}
 body.sheet #palauta,body:not([data-tab=rakenne]) #palauta{display:none}
+/* the lists stay readable when the body comes close behind them */
+@media(min-width:1001px){#layers{background:var(--panel);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 12px;left:16px;width:296px}
+#views{background:var(--panel);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:26px;padding:2px 40px 2px 2px;right:auto;max-width:calc(100% - 344px)}
+body::before{height:120px;background:linear-gradient(rgba(7,28,30,.86) 20%,rgba(7,28,30,.55) 60%,transparent)}}
