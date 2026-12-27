@@ -22,7 +22,7 @@ export async function start(A, F) {
   function step(now) {
     raf = 0; const dt = Math.min(.05, (now - was)/1000); was = now; if (!spinning && !tour) return; raf = requestAnimationFrame(step);
     if (spinning && !tour && !held) A.orbit(dt*.35);
-    if (tour && !paused) {if (!calm && !A.flying()) A.orbit(dt*.09*(at % 2 ? -1 : 1)); if (!A.loading()) left -= dt; fill.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left/total))})`; if (left <= 0) {if (at < tour.a.length - 1) go(at + 1); else hold(true);}}
+    if (tour && !paused) {if (!calm && !A.flying()) A.orbit(dt*.35/total*(at % 2 ? -1 : 1)) /* 20 degrees in a scene: what the text points at stays in sight */; if (!A.loading()) left -= dt; fill.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - left/total))})`; if (left <= 0) {if (at < tour.a.length - 1) go(at + 1); else hold(true);}}
   }
   /* ---------- tours ---------- */
   let tour = null, at = 0, left = 0, total = 1, paused = false, base = '';
@@ -39,13 +39,14 @@ export async function start(A, F) {
       if (key !== base) {A.setView(s.v || 'koko', 1); F.ghosts.clear(); if (s.only) {A.setScope(new Set(match(s.only, s.e).map(p => p.k)), 'esittely'); F.ghosts = new Set(s.ghost ? match(s.ghost, s.e).map(p => p.k) : []); A.apply();}}
       A.setEx(s.ex || 0); if (s.cut) {A.setPlane(s.cut[0]); $('cutpos').value = s.cut[1]; A.cutAt();}
     }
+    F.tour = s.hi || s.nimet ? {hot:new Set(s.hi ? match(s.hi, s.e).map(p => p.k) : []), names:new Set(match(s.nimet || s.hi, s.e).map(p => p.k))} : null; // hi: parts coloured, nimet: the only parts named (without it the coloured ones)
     base = key; const f = s.fit && match(s.fit, s.e), dir = s.d; A.pace(2200); if (f?.length) A.frame(f, dir); else if (s.only) A.frame(A.live(), dir); else A.look(dir, 1, 1); A.link('esittely-' + tour.id); // the scenes change the address of their own
   }
   function play(id) {
     const t = L.find(t => t.id === id); if (!t) return false; show(false); spin(false); A.sheet(false); A.select(null); A.hint(); tour = t; base = ''; box.hidden = false; document.body.classList.add('kierros'); go(0); next.focus({preventScroll:true}); run(); return true;
   }
   function stop(quiet) { // the last scene stays on the screen, so that it can be looked at further
-    if (!tour) return; const s = tour.a[at]; tour = null; box.hidden = true; document.body.classList.remove('kierros'); A.pace(1100); if (quiet) return;
+    if (!tour) return; const s = tour.a[at]; tour = null; F.tour = null; box.hidden = true; document.body.classList.remove('kierros'); A.pace(1100); if (quiet) return;
     if (s.only) {F.ghosts.clear(); A.setView('koko');} else if (!s.f) A.link(s.v === 'koko' ? '' : s.v); else A.link(s.f.join('/')); A.nudge(); open.focus({preventScroll:true});
   }
   addEventListener('hashchange', () => {if (!pan.hidden) show(false); if (tour && !location.hash.startsWith('#esittely-')) stop(true);});

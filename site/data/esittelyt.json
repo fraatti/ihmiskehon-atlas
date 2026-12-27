@@ -104,66 +104,83 @@
      "t": "Polvi on kehon suurin nivel. Sen yli kulkevat reiden ja pohkeen lihasten jänteet."
     },
     {
-     "only": "^(Reisiluu|Sääriluu|Pohjeluu|Polvilumpio)\\||^(Etu|Taka)ristiside|^Polven .*sivuside|nivelkierukka",
+     "only": "^(Reisiluu|Sääriluu|Pohjeluu)\\||^Polvilumpio\\||^(Reisiluun alapään|Sääriluun (sisemmän|ulomman) nivelnastan|Polvilumpion) nivelrusto|^(Etu|Taka)ristiside|^Polven (sisempi|ulompi) sivuside|^(Sisempi|Ulompi) nivelkierukka",
      "e": "L",
-     "fit": "^(Etu|Taka)ristiside|^Polven .*sivuside|nivelkierukka|^Polvilumpio\\|",
+     "fit": "^Polven (sisempi|ulompi) sivuside|^Polvilumpio\\|",
+     "nimet": "^(Reisiluu|Sääriluu|Pohjeluu)\\||^Polvilumpio\\|",
      "d": [
       0.3,
       0.1,
       1
      ],
-     "o": "Luut ja siteet",
-     "t": "Lihasten alla ovat reisiluu, sääriluu, pohjeluu ja polvilumpio. Siteet pitävät luut paikoillaan."
+     "o": "Luut",
+     "t": "Lihasten alla ovat reisiluu, sääriluu, pohjeluu ja polvilumpio. Luiden päissä on sileä nivelrusto."
     },
     {
-     "only": "^Polven .*sivuside|^(Sääriluu|Pohjeluu|Reisiluu)\\|",
+     "only": "^(Reisiluu|Sääriluu|Pohjeluu)\\||^Polvilumpio\\||^(Reisiluun alapään|Sääriluun (sisemmän|ulomman) nivelnastan|Polvilumpion) nivelrusto|^(Etu|Taka)ristiside|^Polven (sisempi|ulompi) sivuside|^(Sisempi|Ulompi) nivelkierukka",
      "e": "L",
-     "fit": "^Polven .*sivuside",
+     "fit": "^Polven (sisempi|ulompi) sivuside|^Polvilumpio\\|",
+     "hi": "^Polven ulompi sivuside",
      "d": [
       1,
       0.1,
-      0.5
+      0.35
      ],
-     "o": "Sivusiteet",
-     "t": "Ulompi sivuside kiinnittyy pohjeluuhun, sisempi sääriluuhun. Ne estävät polvea taipumasta sivulle."
+     "o": "Ulompi sivuside",
+     "t": "Ulompi sivuside kulkee reisiluusta pohjeluun päähän. Se estää säärtä taipumasta sisäänpäin."
     },
     {
-     "only": "^(Etu|Taka)ristiside",
-     "ghost": "^(Sääriluu|Pohjeluu|Reisiluu)\\|",
+     "only": "^(Reisiluu|Sääriluu|Pohjeluu)\\||^Polvilumpio\\||^(Reisiluun alapään|Sääriluun (sisemmän|ulomman) nivelnastan|Polvilumpion) nivelrusto|^(Etu|Taka)ristiside|^Polven (sisempi|ulompi) sivuside|^(Sisempi|Ulompi) nivelkierukka",
      "e": "L",
-     "fit": "^(Etu|Taka)ristiside|nivelkierukka|^Polvilumpio\\|",
+     "fit": "^Polven (sisempi|ulompi) sivuside|^Polvilumpio\\|",
+     "hi": "^Polven sisempi sivuside",
      "d": [
-      -0.5,
-      0.15,
+      -1,
+      0.1,
+      0.35
+     ],
+     "o": "Sisempi sivuside",
+     "t": "Sisempi sivuside kulkee reisiluusta sääriluuhun. Se estää säärtä taipumasta ulospäin."
+    },
+    {
+     "only": "^(Etu|Taka)ristiside|^(Sisempi|Ulompi) nivelkierukka|^Sääriluu\\|",
+     "ghost": "^Reisiluu\\|",
+     "e": "L",
+     "fit": "^(Etu|Taka)ristiside|^(Sisempi|Ulompi) nivelkierukka",
+     "hi": "^(Etu|Taka)ristiside",
+     "d": [
+      -0.4,
+      0.2,
       1
      ],
      "o": "Ristisiteet",
      "t": "Eturistiside estää säärtä liukumasta eteen ja takaristiside taakse. Ne kulkevat nivelen keskellä ristikkäin."
     },
     {
-     "only": "nivelkierukka|^(Sääriluu|Pohjeluu)\\|",
+     "only": "^(Sisempi|Ulompi) nivelkierukka|^Sääriluu\\||^Sääriluun (sisemmän|ulomman) nivelnastan nivelrusto",
      "e": "L",
-     "fit": "nivelkierukka",
+     "fit": "^(Sisempi|Ulompi) nivelkierukka",
+     "hi": "^(Sisempi|Ulompi) nivelkierukka",
      "d": [
       0.15,
       1,
-      0.6
+      0.55
      ],
      "o": "Nivelkierukat",
-     "t": "Kaksi rustoista kierukkaa tasaa kuormaa reisiluun ja sääriluun välissä. Reisiluu on tässä piilotettu."
+     "t": "Kaksi rustoista kierukkaa jakaa kuormaa reisiluun ja sääriluun välissä. Reisiluu on tässä piilotettu."
     },
     {
-     "only": "^(Reisiluu|Sääriluu|Pohjeluu|Polvilumpio)\\||^(Etu|Taka)ristiside|^Polven .*sivuside|nivelkierukka",
+     "only": "^(Reisiluu|Sääriluu|Pohjeluu)\\||^Polvilumpio\\||^(Reisiluun alapään|Sääriluun (sisemmän|ulomman) nivelnastan|Polvilumpion) nivelrusto|^(Etu|Taka)ristiside|^Polven (sisempi|ulompi) sivuside|^(Sisempi|Ulompi) nivelkierukka",
      "e": "L",
-     "fit": "^(Etu|Taka)ristiside|^Polven .*sivuside|nivelkierukka|^Polvilumpio\\|",
+     "fit": "^(Etu|Taka)ristiside|^Polven (sisempi|ulompi) sivuside|nivelkierukka|^Polvilumpio\\|",
      "d": [
-      0.6,
+      0.8,
       0.1,
       1
      ],
-     "ex": 0.25,
+     "ex": 0.12,
      "o": "Osat erillään",
-     "t": "Räjäytettynä näkyy, missä järjestyksessä osat ovat."
+     "t": "Kun osat vedetään erilleen, näkyy, missä järjestyksessä ne ovat."
     }
    ]
   },
@@ -173,48 +190,84 @@
    "k": "Luut, siteet ja jännetupet",
    "a": [
     {
-     "v": "kasi",
-     "d": [
-      0.25,
-      0.1,
-      1
-     ],
-     "o": "Käsi",
-     "t": "Sormia liikuttavat enimmäkseen kyynärvarren lihakset. Niiden voima kulkee sormiin pitkiä jänteitä pitkin."
-    },
-    {
-     "v": "kasisiteet",
-     "d": [
-      0.25,
-      0.1,
-      1
-     ],
-     "o": "Luut ja siteet",
-     "t": "Kädessä on 27 luuta: 8 ranneluuta, 5 kämmenluuta ja 14 sormiluuta. Lähes jokaista niveltä tukee oma siteensä."
-    },
-    {
-     "v": "kasisiteet",
-     "fit": "^Peukalon .*nivelen .*(side|levy)",
+     "only": "^(Värttinäluu|Kyynärluu|Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\||^Sormien (syvä|pinnallinen) koukistaja|^Peukalon pitkä koukistaja|^Koukistajien pidäkeside",
      "e": "L",
+     "nimet": "^Sormien (syvä|pinnallinen) koukistaja|^Peukalon pitkä koukistaja",
      "d": [
-      0.3,
+      0.25,
+      0.05,
+      1
+     ],
+     "o": "Koukistajat",
+     "t": "Sormia liikuttavat enimmäkseen kyynärvarren lihakset. Koukistajien pitkät jänteet kulkevat kämmenen puolella."
+    },
+    {
+     "only": "^(Värttinäluu|Kyynärluu|Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\||^Sormien ojentaja\\||^(Etusormen|Pikkusormen) ojentaja\\||^Peukalon (pitkä|lyhyt) ojentaja|^Ojentajien pidäkeside",
+     "e": "L",
+     "nimet": "^Sormien ojentaja\\||^(Etusormen|Pikkusormen) ojentaja\\||^Peukalon (pitkä|lyhyt) ojentaja",
+     "d": [
+      0.35,
+      0.05,
+      -1
+     ],
+     "o": "Ojentajat",
+     "t": "Ojentajat ovat kyynärvarren takana. Niiden jänteet kulkevat käden selän puolella ja suoristavat sormet."
+    },
+    {
+     "only": "^(Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\||^Käden nivelten nivelrusto|^(Ranneluiden keskinivelen|Hakaluun ja pienen monikulmaluun alapinnan) nivelrusto",
+     "ghost": "^(Värttinäluu|Kyynärluu)\\|",
+     "e": "L",
+     "fit": "^(Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\|",
+     "nimet": "^(Veneluu \\(ranne\\)|Hakaluu|Iso ranneluu|1\\. kämmenluu|3\\. kämmenluu|5\\. kämmenluu|Peukalon kärkijäsen|Etusormen tyvijäsen|Keskisormen keskijäsen|Pikkusormen tyvijäsen)\\|",
+     "d": [
+      0.25,
+      0.1,
+      1
+     ],
+     "o": "Luut",
+     "t": "Kädessä on 27 luuta: 8 ranneluuta, 5 kämmenluuta ja 14 sormiluuta."
+    },
+    {
+     "v": "kasisiteet",
+     "e": "L",
+     "nimet": "^(Koukistajien pidäkeside|Kämmenen pinnallinen poikittainen side)\\|",
+     "d": [
+      0.25,
+      0.1,
+      1
+     ],
+     "o": "Siteet",
+     "t": "Siteet ja nivelkapselit tukevat käden niveliä. Ranneluut jäävät niiden alle piiloon."
+    },
+    {
+     "only": "^Peukalon (tyvi|kärki)jäsen\\||^1\\. kämmenluu\\||^Peukalon (tyvinivelen|kärkinivelen|ranne-kämmen)|^Peukalon .*jänneluu|^Iso monikulmaluu\\|",
+     "ghost": "^(Värttinäluu|Kyynärluu|Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\|",
+     "e": "L",
+     "fit": "^Peukalon tyvijäsen\\||^1\\. kämmenluu\\||^Peukalon tyvinivelen .*sivuside",
+     "nimet": "^Peukalon tyvinivelen (kyynärluun|värttinäluun) puoleinen sivuside",
+     "hi": "^Peukalon tyvinivelen .*sivuside",
+     "d": [
+      -0.45,
       0.1,
       1
      ],
      "o": "Peukalon siteet",
-     "t": "Tyvinivelen kummallakin puolella on sivuside. Pallo tai kaatuminen voi vääntää peukalon sivulle ja repäistä siteen."
+     "t": "Tyvinivelen kummallakin puolella on sivuside. Kaatuminen voi vääntää peukalon sivulle ja repäistä etusormen puoleisen siteen."
     },
     {
-     "v": "kasisiteet",
-     "fit": "^(Etusormen|Keskisormen).*(rengas|risti)side",
+     "only": "^(Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\||^[2-5]\\. kämmenluu\\||^Sormien (syvä|pinnallinen) koukistaja|^(Etusormen|Keskisormen) jännetupen",
+     "ghost": "^(Värttinäluu|Kyynärluu|Veneluu \\(ranne\\)|Puolikuuluu|Kolmioluu|Herneluu|Iso monikulmaluu|Pieni monikulmaluu|Iso ranneluu|Hakaluu)\\||^\\d\\. kämmenluu\\||^(Peukalon|Etusormen|Keskisormen|Nimettömän|Pikkusormen) (tyvi|keski|kärki)jäsen\\|",
      "e": "L",
+     "fit": "^(Etusormen|Keskisormen) jännetupen",
+     "hi": "^(Etusormen|Keskisormen) jännetupen",
+     "nimet": "^Etusormen jännetupen (rengasside A[1245]|ristiside C1)",
      "d": [
       -0.1,
       0.1,
       1
      ],
      "o": "Rengassiteet",
-     "t": "Rengassiteet pitävät koukistajajänteet kiinni sormien luissa, kun sormi taipuu."
+     "t": "Rengassiteet ja ristisiteet pitävät koukistajajänteet lähellä sormien luita, kun sormi taipuu."
     }
    ]
   },
@@ -433,8 +486,8 @@
       1
      ],
      "s": 10,
-     "o": "Kyykky edestä",
-     "t": "Väri näyttää, kuinka kovaa kukin lihas työskentelee. Liike perustuu mittaukseen, ja kuorma on laskettu."
+     "o": "Viistosti edestä",
+     "t": "Väri näyttää lihaksen lasketun kuorman: siniharmaa on pieni, oranssi ja keltainen suuri. Liike perustuu mitattuun kyykkyyn."
     },
     {
      "f": [
@@ -448,7 +501,7 @@
      ],
      "s": 10,
      "o": "Sivulta",
-     "t": "Alaspäin mentäessä lonkka ja polvi koukistuvat yhtä aikaa, ja etureidet jarruttavat."
+     "t": "Alaspäin mentäessä lonkka, polvi ja nilkka koukistuvat yhtä aikaa. Etureidet jarruttavat liikettä."
     },
     {
      "f": [
@@ -462,7 +515,7 @@
      ],
      "s": 10,
      "o": "Takaa",
-     "t": "Ylös noustessa pakarat ojentavat lonkkaa. Selän ojentajat pitävät rangan asennossa koko ajan."
+     "t": "Ylös noustessa pakarat ojentavat lonkkaa ja etureidet polvea. Selän ojentajat pitävät rangan asennossa koko ajan."
     }
    ]
   }

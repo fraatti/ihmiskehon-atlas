@@ -370,7 +370,7 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
       .replace('#include <opaque_fragment>', `
         float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
         outgoingLight+=diffuseColor.rgb*fr*(KIND==3?.14:.22)*occ;
-        outgoingLight=mix(outgoingLight,outgoingLight*1.18+vec3(1.,.78,.5)*(.05+fr*1.1),t0.w);
+        outgoingLight=mix(outgoingLight,outgoingLight*1.18+vec3(1.,.78,.5)*(.05+fr*1.1),t0.w>1.?0.:t0.w);if(t0.w>1.)outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(1.75,.8,.18),t0.w-1.); // over 1: a part a guided tour points at
         outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
