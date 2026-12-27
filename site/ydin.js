@@ -404,9 +404,9 @@ class Batch extends T.Mesh { // draws any subset of the shared index buffer in o
 }
 
 export class Core {
-  constructor(gl, scene, man, groups) {
+  constructor(gl, scene, man, groups, lite) { // lite: only the light meshes, for a phone that ran out of memory
     this.gl = gl; this.scene = scene; this.P = man.parts; const P = this.P; let V = 0, I = 0;
-    for (const p of P) {p.v0 = V; V += p.v; p.i0 = I; I += p.f; p.i1 = I; I += p.f1;}
+    for (const p of P) {p.v0 = V; V += p.v; p.fine = p.f; if (lite) {p.i0 = p.i1 = I; p.f = p.f1;} else {p.i0 = I; I += p.f; p.i1 = I;} I += p.f1;} this.q = []; this.qn = 0;
     this.lo = man.lo; this.sc = man.sc; U.uLo.value.set(...man.lo); U.uSc.value = man.sc;
     // The mesh goes straight into GPU buffers, part by part, in the layout of the files: no second copy in memory and no single huge upload.
     const c = this.c = gl.getContext(), was = c.getParameter(c.VERTEX_ARRAY_BINDING), buf = (n, t = c.ARRAY_BUFFER) => {const b = c.createBuffer(); c.bindBuffer(t, b); c.bufferData(t, n, c.STATIC_DRAW); return b;};
@@ -420,11 +420,15 @@ export class Core {
     this.gd = new Uint8Array(512*4); this.tg = new T.DataTexture(this.gd, 512, 1); this.tg.minFilter = this.tg.magFilter = T.LinearFilter; this.tg.needsUpdate = true; U.tG.value = this.tg; U.tN.value = noiseTable();
     this.posed = false; this.triangles = 0; this.lodPx = 70; this.buried = new Set(); this.whole = false; // buried: parts wrapped inside others from every direction, skipped while the body is whole
   }
+  // While the body loads, parts wait here and go to the graphics memory together, when nothing is being drawn from it: Safari copies a whole buffer
+  // every time a part of it is changed during drawing, and hundreds of such copies made phones drop the page.
+  hold(b, at, data) {this.q.push([b, at, data]); this.qn += data.byteLength;}
+  flush() {if (!this.q.length) return; this.c.finish(); for (const [b, at, data] of this.q) this.send(b, at, data); for (const p of this.wait) p.m = true; this.q = []; this.wait = []; this.qn = 0;}
   send(b, at, data) {const c = this.c; c.bindBuffer(c.COPY_WRITE_BUFFER, b); c.bufferSubData(c.COPY_WRITE_BUFFER, at, data);}
   fill(p, D, buf) { // decode one part, hand it to the GPU and measure it
     const {v, v0} = p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o;
-    D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.send(this.b.v, v0*16, raw); this.send(this.b.s, v0*8, sk); this.send(this.b.id, v0*2, new Uint16Array(v).fill(p.k));
-    for (const [n, at, b] of [[p.f, p.i0, p.b[2]], [p.f1, p.i1, p.b[3]]]) {const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && b === p.b[2]) own.ix = x.slice(); for (let i = 0; i < n; i++) x[i] += v0; this.send(this.b.ix, at*4, x);}
+    D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*2, new Uint16Array(v).fill(p.k));
+    const lite = p.f !== p.fine || p.i0 === p.i1; for (const [n, at, b, first] of [[p.fine, p.i0, p.b[2], 1], [p.f1, p.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
     const q = new Uint16Array(raw.buffer), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01, bx = [], W = new Float64Array(256), st = Math.max(1, v/900|0), m = [0,0,0], S = []; let n = 0;
     for (let i = 0; i < v; i++) {
       const x = q[i*8]*f + X, y = q[i*8+2]*f + Y, z = Z - q[i*8+1]*f, b = bx[sk[i*8]] ||= [x,y,z,x,y,z]; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z;
@@ -435,7 +439,7 @@ export class Core {
     for (let i = 0; i < S.length; i += 3) {const x = S[i] -= c.x, y = S[i+1] -= c.y, z = S[i+2] -= c.z; k[0]+=x*x; k[1]+=x*y; k[2]+=x*z; k[3]+=y*y; k[4]+=y*z; k[5]+=z*z;}
     const ax = new T.Vector3(.1,1,.12); let l1 = 0; for (let i = 0; i < 24; i++) {const {x,y,z} = ax; ax.set(k[0]*x+k[1]*y+k[2]*z, k[1]*x+k[3]*y+k[4]*z, k[2]*x+k[4]*y+k[5]*z); l1 = ax.length(); ax.normalize();}
     let hi = .01, wd = 0; for (let i = 0; i < S.length; i += 3) {const x = S[i], y = S[i+1], z = S[i+2], d = x*ax.x+y*ax.y+z*ax.z; hi = Math.max(hi, Math.abs(d)); wd += Math.sqrt(Math.max(0, x*x+y*y+z*z-d*d));}
-    p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; p.m = true;
+    p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
   }
   put(p, col, a, b, c, d) {const o = (p.k*COLS + col)*4, t = this.pd; t[o] = a; t[o+1] = b; t[o+2] = c; if (d !== undefined) t[o+3] = d; this.tp.needsUpdate = true;}
   set1(p, col, i, v) {this.pd[(p.k*COLS + col)*4 + i] = v; this.tp.needsUpdate = true;}

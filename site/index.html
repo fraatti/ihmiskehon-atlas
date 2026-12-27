@@ -110,7 +110,7 @@
 <div id="load"><p id="loadt">Ladataan kehoa…</p><div id="loadp" role="progressbar" aria-label="Lataus" aria-valuemin="0" aria-valuemax="100"><i id="loadb"></i></div><button id="retry" onclick="location.reload()" hidden>Yritä uudelleen</button></div>
 <script>
 // Without this a failed library download or missing WebGL would leave "Ladataan kehoa…" on screen for ever.
-function loadFail(t) {var p = document.getElementById('loadt'); if (!p) return; p.textContent = t; document.getElementById('loadp').hidden = true; document.getElementById('retry').hidden = false;}
+function loadFail(t, f) {var p = document.getElementById('loadt'); if (!p) return; p.textContent = t; document.getElementById('loadp').hidden = true; var r = document.getElementById('retry'); r.hidden = false; if (f) r.onclick = f;}
 addEventListener('error', function (e) {if (e.target.id === 'main') loadFail('Lataus epäonnistui. Tarkista verkkoyhteys.'); else if (/webgl/i.test(e.message || '')) loadFail('Selain ei pysty näyttämään kolmiulotteista kuvaa. Kokeile toista selainta tai laitetta.');}, true);
 </script>
 <script type="module" id="main" src="atlas.js"></script>

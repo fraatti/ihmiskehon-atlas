@@ -65,14 +65,24 @@ const SY = {}; for (const y of SYS) for (const s of y.s) SY[s] = y; const sysOf 
 
 /* ---------- scene ---------- */
 const canvas = $('c'), small = Math.min(innerWidth, innerHeight) < 600;
+/* If the page dies while it loads (the phone runs out of memory and the browser opens it again), the next try is lighter: 1 = light meshes, no strands of hair, less sharp; 2 = no shadows either; 3 = stop and say so.
+   The mark is written when loading starts and taken away when the page has run for a while or is closed in the ordinary way. */
+const fall = (() => {
+  const K = 'atlas-kevyt', H = 36e5*24*3; let v = {}; const get = () => {try {const s = localStorage.getItem(K); if (s) return s;} catch {} return /^atlas\{/.test(window.name) ? window.name.slice(5) : null;}, put = () => {const s = JSON.stringify(v); try {localStorage.setItem(K, s);} catch {} try {window.name = 'atlas' + s;} catch {}};
+  try {v = JSON.parse(get()) || {};} catch {} if (Date.now() - (v.t || 0) > H) v = {}; let n = v.n | 0; if (v.open) n = Math.min(3, n + 1);
+  const o = {n, why:v.why || (v.open ? 'sivu sulkeutui kesken' : ''), up(why) {v = {n:Math.min(3, n + 1), t:Date.now(), why}; put();}, ok() {v = {n, t:n ? v.t || Date.now() : 0, why:o.why}; put();}, clear() {v = {}; put();}};
+  if (n < 3) {v = {n, t:Date.now(), open:1, why:o.why}; put();} addEventListener('pagehide', () => {if (v.open) o.ok();}); return o;
+})(), lite = fall.n > 0;
 // film-like curve: AgX keeps reds and blues natural where ACES pushed them to neon; a little contrast and colour is added back
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', '') +
   'vec3 CustomToneMapping(vec3 c){c=AgXToneMapping(c);float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.12),0.);return clamp(pow(c,vec3(1.22))*1.10,0.,1.);}\n';
-const gl = new T.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+const gl = new T.WebGLRenderer({canvas, antialias:!lite, alpha:true, powerPreference:'high-performance'});
 gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.5;
-gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
-const maxRatio = Math.min(devicePixelRatio || 1, 2); let ratio = maxRatio, sharp = true;
-canvas.addEventListener('webglcontextrestored', () => location.reload()); // phones drop the graphics memory of background tabs
+gl.shadowMap.enabled = fall.n < 2; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
+const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = maxRatio, sharp = true;
+let steady = 0, away = false; // steady: when the page had loaded and run for a while
+canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
+canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(27, 1, .05, 200);
 const ctl = new OrbitControls(cam, canvas);
 Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoomSpeed:.9, minDistance:.35, maxDistance:150, zoomToCursor:true});
@@ -84,7 +94,7 @@ Object.assign(ctl, {enableDamping:!calm, dampingFactor:.08, rotateSpeed:.75, zoo
   const p = new T.PMREMGenerator(gl); scene.environment = p.fromScene(s, .035).texture; scene.environmentIntensity = .62;
 }
 const key = new T.DirectionalLight('#fff0dd', 2.7), rim = new T.DirectionalLight('#c4e2e4', 1.5), rim2 = new T.DirectionalLight('#ffd6b4', .8);
-key.castShadow = true; key.shadow.mapSize.setScalar(small ? 2048 : 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .035; key.shadow.radius = 3;
+key.castShadow = true; key.shadow.mapSize.setScalar(lite ? 1024 : small ? 2048 : 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .035; key.shadow.radius = 3;
 scene.add(key, key.target, rim, rim.target, rim2, rim2.target);
 
 const ground = {o:{value:1}, m:{value:new T.Vector2(0, .6)}, c:{value:[new T.Vector3(.9,.9,1), new T.Vector3(-.9,.9,1), new T.Vector3(0,0,0), new T.Vector3(0,0,0)]}}; // soft shadow: one under the body, one under each foot and hand that is close to the floor
@@ -543,7 +553,7 @@ const ENV = .62, sky = new T.DirectionalLight('#e6f1ee', 1.5); let acc = 0, aRT 
 const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : 48;
 function still() {
   if (ready && !document.hidden && !F?.playing && !fly) {const t = performance.now(); do sight(); while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
-  if (!ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
+  if (lite || !ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
   const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) seen.copy(cam.matrixWorld); else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
   if (!aRT || aRT.width !== W || aRT.height !== H) {aRT?.dispose(); aRT = new T.WebGLRenderTarget(W, H, {type:T.HalfFloatType, samples:small ? 0 : 2}); aRT.sum?.dispose(); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
     quad ||= (() => {const m = new T.ShaderMaterial({depthTest:false, depthWrite:false, blending:T.NoBlending, uniforms:{a:{value:null}, b:{value:null}, k:{value:1}, out1:{value:0}}, vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -560,21 +570,22 @@ function still() {
 
 /* ---------- start ---------- */
 (async () => {
+  if (fall.n > 2) {loadFail(`Lataus katkesi useita kertoja (${fall.why}). Kokeile toista selainta tai tietokonetta.`, () => {fall.clear(); location.reload();}); return;}
   size(); cam.position.set(9, 10, 40); ctl.target.set(0, 8.3, 0);
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
     const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]);
-    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length); core.start(); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
+    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite); core.start(); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
     // Each part appears as soon as its bytes are here. The bones come first, so that there is a skeleton to turn while the rest arrives.
     const load = async (c, g) => {
       const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
       await stream(c.f, c.n, async (buf, have, n) => {
         done += n; $('loadb').style.transform = `scaleX(${Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); $('loadt').textContent = `Ladataan kehoa, ${(done/1e6).toLocaleString('fi', {maximumFractionDigits:1})} / ${(total/1e6).toLocaleString('fi', {maximumFractionDigits:1})} Mt`;
-        while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (performance.now() - t > 14) {if (t - shade > Math.max(400, 8*heavy)) {shade = t; dirty = 1; shadowDirty = true;} await new Promise(r => setTimeout(r)); t = performance.now();}}
-      });
+        while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (core.qn > 24e6) core.flush(); if (performance.now() - t > 14) {await new Promise(r => setTimeout(r)); t = performance.now();}}
+      }); core.flush(); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
     await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
-    await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
+    if (small) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k);
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
     F = await features({T, core, setMode, ground, U, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions});
@@ -583,7 +594,8 @@ function still() {
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
-    setTimeout(() => {if (core.solid[0].cutm) return; core.cuts(true); gl.compile(scene, cam); core.cuts(false); dirty = Math.max(dirty, 1);}, 2500);
+    setTimeout(() => {steady = performance.now(); fall.ok(); if (lite && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, 6000);
+    setTimeout(() => {if (small || core.solid[0].cutm) return; core.cuts(true); gl.compile(scene, cam); core.cuts(false); dirty = Math.max(dirty, 1);}, 2500);
     $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();
