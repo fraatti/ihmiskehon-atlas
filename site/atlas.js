@@ -100,7 +100,7 @@ vaihe(`koodi ladattu, taso ${fall.n}${fall.why ? ' (' + fall.why + ')' : ''}`); 
 const gl = new T.WebGLRenderer({canvas, context, antialias:!lite, alpha:true, powerPreference:'high-performance'});
 vaihe('grafiikka auki'); gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.5;
 gl.shadowMap.enabled = fall.n < 2; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
-const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = maxRatio, sharp = true;
+const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = innerWidth > 1000 ? Math.min(maxRatio, 1.5) : maxRatio, sharp = true; // a laptop's fine screen is drawn lighter while the picture moves
 let steady = 0, away = false; // steady: when the page had loaded and run for a while
 canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); vaihe('grafiikka katkesi'); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
 canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
@@ -522,7 +522,18 @@ canvas.addEventListener('pointerup', e => {if (down && Math.hypot(e.clientX - do
 // Picking waits for click: on a touch screen a panel opened at pointerup would receive the click that follows.
 canvas.addEventListener('click', e => {if (ready && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) {const h = F?.click?.(e); if (!h) select(hit(e)?.p || null);} down = null;});
 canvas.addEventListener('dblclick', e => {const p = ready && !F?.busy?.() && F?.tab === 'rakenne' && hit(e)?.p; if (p) {select(p); frame([p], null, 1);}});
-canvas.addEventListener('wheel', () => {fly = null; touched = true;}, {passive:true});
+// Trackpads and wheels. A pinch on a trackpad comes as a wheel event with ctrlKey (Chrome, Brave, Firefox) or as gesture events (Safari on a Mac); two fingers up or down and a mouse wheel come as plain wheel events. The point under the pointer stays in place.
+const glide = {s:0, x:0, y:0}, zoomBy = (s, e) => {if (!ready || !ctl.enabled) return; fly = null; touched = true; glide.s = T.MathUtils.clamp(glide.s + s, -1.6, 1.6); glide.x = e.clientX; glide.y = e.clientY; wake();}, onPage = e => e.target === canvas || e.target === document.body || e.target === document.documentElement || !!e.target?.closest?.('#labels');
+addEventListener('wheel', e => {const pinch = e.ctrlKey || e.metaKey; if (!pinch && !onPage(e)) return; e.preventDefault(); e.stopPropagation(); // a panel under the pointer scrolls as usual
+  const d = e.deltaY*(e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), notch = Math.abs(d) >= 100; zoomBy(T.MathUtils.clamp(d*(pinch && !notch ? .011 : .0022), -.3, .3), e);}, {passive:false, capture:true});
+let pinchAt = 1; if (!navigator.maxTouchPoints) {document.addEventListener('gesturestart', e => {pinchAt = e.scale || 1;}); document.addEventListener('gesturechange', e => {if (!(e.scale > 0)) return; zoomBy(-Math.log(e.scale/pinchAt), e); pinchAt = e.scale;});} // an iPhone sends these too, but there the fingers are followed as touches
+const zoomV = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+function zoomStep(dt) {
+  if (!glide.s) return; let s = Math.abs(glide.s) < .002 ? glide.s : glide.s*(calm ? 1 : 1 - Math.exp(-dt*20)); glide.s -= s; const [dir, at, p] = zoomV, r = cam.position.distanceTo(ctl.target);
+  s = Math.log(T.MathUtils.clamp(r*Math.exp(s), ctl.minDistance, ctl.maxDistance)/r); if (!s) {glide.s = 0; return;} const k = Math.exp(s); cam.updateMatrixWorld();
+  dir.copy(ctl.target).sub(cam.position).normalize(); p.set(glide.x/innerWidth*2 - 1, 1 - glide.y/innerHeight*2, .5).unproject(cam).sub(cam.position).normalize(); at.copy(cam.position).addScaledVector(p, r/Math.max(.2, p.dot(dir)));
+  cam.position.sub(at).multiplyScalar(k).add(at); ctl.target.sub(at).multiplyScalar(k).add(at); wake();
+}
 canvas.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || e.buttons || !ready || F?.playing && slow > 24 || performance.now() - hoverAt < (slow > 30 ? 160 : 60)) return; hoverAt = performance.now();
   const p = hit(e)?.p || null; if (p !== hov) {hov = p; wake();} canvas.classList.toggle('on', !!p); const t = $('tip'); t.hidden = !p || F?.tab === 'visa';
@@ -544,7 +555,7 @@ function tick(now) {
     cam.position.copy(ctl.target).addScaledVector(d, Math.exp(T.MathUtils.lerp(Math.log(f.r0), Math.log(f.r1), k)));
     shift = {x:T.MathUtils.lerp(f.o0.x, f.o1.x, k), y:T.MathUtils.lerp(f.o0.y, f.o1.y, k)}; setShift(); if (f.t >= 1) fly = null; dirty = 2;
   }
-  ctl.update();
+  zoomStep(dt); ctl.update();
   if (ready) {
     exNow = Math.abs(ex - exNow) < .0006 ? ex : T.MathUtils.lerp(exNow, ex, calm ? 1 : 1 - Math.exp(-dt*9)); let moved = false; const g = calm ? 1 : 1 - Math.exp(-dt*11);
     if (F) {const k = F.tick(dt, now); if (k) {dirty = Math.max(dirty, 2); if (k > 1) shadowDirty = true;}}
@@ -571,7 +582,7 @@ function tick(now) {
   if (shadowDirty && (!F?.playing || slow < 20 || (odd = !odd))) {lights(live()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
   const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
   sky.visible = false; scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
-  if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > 42 || ms > 24; if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); timer.ms = 0; size();}}
+  if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > (ms ? 42 : 25) || ms > 18; /* Safari and DuckDuckGo do not tell the drawing time: there the pace of the frames decides */ if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); timer.ms = 0; size();}}
 }
 
 let sewn = 0; // the shorts: in the movement tab only, over the whole skin
