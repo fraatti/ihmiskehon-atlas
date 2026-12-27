@@ -62,7 +62,7 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 - Hampaiden sisärakenne on kahdeksassa hampaassa. Alaetuhampaiden ja alaleuan 2. poskihampaiden kerrokset on mitattu toisten ihmisten hampaista mikrotomografialla ja muovattu tämän mallin hampaisiin. Yläkulmahampaan kerrokset, juurisementti, juurikalvo ja alaleuan hammaskuopat on mallinnettu julkaistujen mittojen mukaan.
 - Lähdemallissa osa hermojen ja suonten haaroista oli irti rungostaan. Välit on yhdistetty lyhyillä mallinnetuilla osilla.
 - Välikorva ja sisäkorva on mitattu toisen ihmisen ohimoluusta (OpenEar) ja sovitettu tähän kehoon 2–3 mm:n tarkkuudella. Oikea korva on peilikuva.
-- Korva-näkymän korvalehti on mitattu toisen aikuiskokoisen ihmisen korvasta (AudioEar3D). Aineisto ei kerro sukupuolta eikä ikää. Takapinta on mallinnettu. Ihon kanssa näkyy ihon oma, yksinkertaisempi korva.
+- Korvalehti on mitattu toisen aikuiskokoisen ihmisen korvasta (AudioEar3D). Aineisto ei kerro sukupuolta eikä ikää. Takapinta on mallinnettu. Sama korva on liitetty ihoon, ja oikea on vasemman peilikuva.
 - Naisen selkä on kuvattu makuulla. Oikaistu muoto on laskettu, ja alkuperäisen saa näkyviin kytkimestä.
 - Ruoansulatuksen ajat ja virtsan määrät ovat julkaistuista mittauksista. Lukujen välissä liike on piirretty tasaisena.
 - Rypyt, harmaantumisen eteneminen, ryhti ja vaivojen kuvat ovat havainnollistuksia.
