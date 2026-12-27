@@ -22,14 +22,14 @@ Päivitetty 27.12.2026.
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | laskimot ja jalkojen valtimot valmiit; olkapään, kyynärpään, kasvojen, kaulan ja lantion valtimot kesken |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | ✅ | kuva leikattuna, kanava jatkuu ihoon asti |
-| Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
+| Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | ✅ | kaikki mallinnetut osat katsottu; siteet ja kalvot säikeisiä, ulompi sulkijalihas muotoiltu; yksi pieni rannesiteistä jää karkeaksi |
 | Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | ✅ | nielu, nenänielu ja kurkunpään limakalvo, kuva sivuleikkauksesta; ruoka ja juoma kulkevat nielun läpi |
 | Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | 🟡 | oma kerros koko keholle; lihakset täytetty, mediaani reidessä 8,5, pakarassa 17,5, säären 4,0 ja olkavarren 5,5 mm mitatuissa rajoissa, selässä 7,0 mm noin millin yli |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 60 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³ |
-| Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja, suoliluun side ja olkapään raot valmiit; alaselän peitinkalvo työn alla |
+| Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | ✅ | jalkapohja, suoliluun side, olkapään raot ja lanneselän peitinkalvo valmiit, kuvat |
 
 ## Leikkauskuvat
 

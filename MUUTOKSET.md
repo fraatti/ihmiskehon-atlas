@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.30.0, 27.12.2026
+
+**Uutta**
+- Lanneselän peitinkalvo: alaselän vaalea kalvo, johon leveä selkälihas kiinnittyy.
+
+**Korjattu**
+- Hampaiden kiille, hammasluu ja ydin näkyvät leikattuna oikein myös leukojen sisällä.
+- Pään leikkauksista poistui aukkoja, joita ei kuulu olla.
+
 ## 0.29.0, 27.12.2026
 
 **Korjattu**
