@@ -48,6 +48,9 @@ Päivitetty 27.12.2026.
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
 | Pyöräily: jalat eivät mene satulan läpi | 🔧 | reidet kulkevat satulan läpi; satulan muoto ja paikka korjataan |
+| Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🔧 | kivekset ja penis roikkuvat satulatolpan läpi |
+| Leikkaus liikkeissä ei poista ihoa väärästä paikasta | 🔧 | olkavarteen tulee aukko, vaikka säädin on ääriasennossa |
+| Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🔧 | kuhmu pyöräillessä |
 | Portaat, laatikko ja pallot liikkeisiin | 🟡 | tehty, kuvat; kädet ovat pyöreäselkäisessä nostossa 5–7 cm irti laatikosta tai sen sisällä |
 | Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
