@@ -805,7 +805,7 @@ export class Core {
     for (const p of this.P) if (p.m && ok(p) && ray.ray.intersectsBox(b.copy(p.box).translate(p.off).expandByScalar(.06 + (this.bulge || 0)))) B.add(p, false); if (!B._multiDrawCount) return null;
     const c = this.pc ||= new T.PerspectiveCamera(); c.copy(cam); const v = cam.view, ox = v?.enabled ? v.offsetX : 0, oy = v?.enabled ? v.offsetY : 0; c.setViewOffset(innerWidth, innerHeight, ox + x, oy + y, 1, 1);
     const g = this.gl, au = g.shadowMap.autoUpdate, rd = w => {B.material.uniforms.uWhat.value = w; g.setRenderTarget(this.rt); g.setClearColor(0, 0); g.clear(); g.render(this.pickS, c); g.readRenderTargetPixels(this.rt, 0, 0, 1, 1, this.px); g.setRenderTarget(null); return [...this.px];};
-    const id = rd(0), k = id[0]*256 + id[1] - 1; g.shadowMap.autoUpdate = au; if (k < 0) return null; const o = {p:this.P[k], ray:ray.ray.clone()};
+    const id = rd(0), k = id[0]*256 + id[1] - 1; g.shadowMap.autoUpdate = au; if (!this.P[k]) return null; const o = {p:this.P[k], ray:ray.ray.clone()};
     if (rest) {const a = rd(1), d = rd(2), u = (h, l) => (h*256 + l)/65535*2200; const X = u(a[0], a[1]) - 1000, Y = u(a[2], a[3]) - 200, Z = u(d[0], d[1]) - 1000; o.rest = [X, -Z, Y];} // back to z-up millimetres
     return o;
   }

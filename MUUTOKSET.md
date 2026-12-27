@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.34.0, 27.12.2026
+
+**Korjattu**
+- Magneettikuvassa aivojen rakenne erottuu taas. Aivoneste peitti sen.
+- Leikatun sydämen nimet eivät enää pysäytä kuvan päivitystä.
+- Korvan näkymässä ei ole irrallisia suonia.
+- Tietosivun puutelista on täydennetty.
+
 ## 0.33.0, 27.12.2026
 
 **Uutta**

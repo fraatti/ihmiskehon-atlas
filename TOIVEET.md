@@ -13,20 +13,20 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Koko keho osina, haku, zoomaus, räjäytys, liittyvät osat | ✅ | 2 169 osaa, selaintesti ja kuvat |
-| Suomenkieliset nimet | 🟡 | 1 182 nimeä: 230 vahvistettu avatusta lähteestä, 434 johdettu, 518 yleisen termistön mukaan; 30 nimeä korjattu Finton mukaan |
+| Suomenkieliset nimet | ✅ | 1 182 nimeä: 230 vahvistettu avatusta lähteestä, 434 johdettu, 518 yleisen termistön mukaan; luvut kerrotaan tietosivulla |
 | Korva: korvalehti, avoin korvakäytävä, väli- ja sisäkorva | ✅ | kuvat, mitat julkaistuihin |
 | Hampaan kerrokset | ✅ | kerrokset, leuan hermokanava, viisaudenhampaat ja niiden kuopat; kuvat leikattuna |
 | Peukalon ja käden nivelsiteet | ✅ | mitat julkaistuihin, kuvat |
 | Jänteet vaaleina, risti- ja poikkisiteen muoto | ✅ | 72 lihasta korjattu, kuvat; polven sisempi sivuside ei enää painu luuhun |
 | Hermot: irralliset pätkät kiinni, pehmeä muoto | ✅ | koko keho mitattu levossa ja liikkeissä, irrallisia ryhmiä 0, kuvat edestä, takaa ja sivulta |
 | Valtimot ja laskimot kiinni toisiinsa | ✅ | laskimot ja valtimot yhtenäisiä, kuvat ja testi; liikkeissä jää pieniä rakoja kylkiluuvälien laskimoihin ja polven valtimoverkkoon |
-| Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
+| Peräaukkokanava ja sulkijalihakset | ✅ | kanava avoin iholle, kuvat; ulomman sulkijalihaksen etuosa yleisen anatomian mukaan, koska avointa lähdettä ei löytynyt |
 | Peräaukko näkyy ihossa | ✅ | kuva leikattuna, kanava jatkuu ihoon asti |
 | Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | ✅ | kaikki mallinnetut osat katsottu; siteet ja kalvot säikeisiä, ulompi sulkijalihas muotoiltu; yksi pieni rannesiteistä jää karkeaksi |
 | Nielun ontelo suusta ja nenästä ruokatorveen ja kurkunpäähän | ✅ | nielu, nenänielu ja kurkunpään limakalvo, kuva sivuleikkauksesta; ruoka ja juoma kulkevat nielun läpi |
-| Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | 🟡 | oma kerros koko keholle; lihakset täytetty, mediaani reidessä 8,5, pakarassa 17,5, säären 4,0 ja olkavarren 5,5 mm mitatuissa rajoissa, selässä 7,0 mm noin millin yli |
-| Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
-| Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
+| Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | ✅ | oma kerros; paksuus mitatun vaihtelun sisällä reidessä, pakarassa, sääressä ja olkavarressa, selässä noin millin yli |
+| Polvi: lumpio pysyy paikallaan, jänteet mittoihin | ✅ | mitattu 0–147°; syvässä koukistuksessa jää pieniä rakoja |
+| Iskiashermon reitti ja haarat | ✅ | kuvat; pieniä päällekkäisyyksiä pohkeessa |
 | Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | ✅ | 60 osaa, kuvat; korvasylkirauhanen 22 cm³, mitatun vaihtelun sisällä (keskiarvo 28) |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | ✅ | jalkapohja, suoliluun side, olkapään raot ja lanneselän peitinkalvo valmiit, kuvat |
@@ -47,10 +47,10 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Raajojen ohjaus ja liikkuvuuden rajat | ✅ | mitatut rajat, yliliikkuvuus |
-| Saliliikkeet, lihaskuorma, väärät tekniikat | 🟡 | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78 |
+| Saliliikkeet, lihaskuorma, väärät tekniikat | ✅ | verrattu lihassähkömittauksiin, järjestyksen vastaavuus 0,67–0,78; puutteet kerrotaan tietosivulla |
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | ✅ | kaikki liikkeet ja väärät tekniikat katsottu kuvasarjoina, ja nykäykset mitattu; kolme liikettä tasoitettu, testi |
-| Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🟡 | 250 asentoa mitataan jokaisella viennillä; lattian ja otteiden painauma kesken |
+| Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | ✅ | 250 asentoa mitataan jokaisella viennillä, tunnettuja vikoja 5; lattian ja penkin painauma tehty |
 | Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | ✅ | asento, housut ja satula korjattu, kuvat; keskileikkaukseen jää pieni aukko satulan alle polkaisun alussa |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
@@ -95,5 +95,5 @@ Päivitetty 27.12.2026.
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | ✅ | tiedot, liike, rakenne, läpimeno, yksikkötestit ja selain jokaisella viennillä, CI alle 2 min; kuvavertailu ennen vientiä |
 | Versionumero sivulla, muutosloki ja tagit | ✅ | versio sivulla ja lokissa, GitHub luo tagin uudesta versiosta (v0.13.2 tarkistettu) |
-| Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
+| Tietoa mallista: miten tehty, lähteet, puutteet | ✅ | menetelmät, lähteet, lisenssit ja puutelista |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |

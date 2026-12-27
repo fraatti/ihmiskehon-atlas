@@ -36,6 +36,12 @@ function matter(p) { // [extra attenuation, wall thickness, how hollow, how roun
   else if (/liver/.test(e)) {mu = MU.pehmyt*1.02; k = 'maksa';} else if (/kidney/.test(e)) {mu = MU.pehmyt; k = 'munuainen';} else if (/spleen/.test(e)) {mu = MU.pehmyt; k = 'perna';} else if (/pancrea/.test(e)) {mu = MU.pehmyt; k = 'haima';}
   else if (/spinal_cord/.test(p.id)) {mu = MU.pehmyt; k = 'selkaydin';} else if (/white matter|corpus callosum|fornix|commissure|capsule|stria|optic|pons|medulla|midbrain/.test(e)) {mu = MU.pehmyt; k = 'valkea';} else if (s === 'nerve') {mu = MU.pehmyt; k = 'harmaa';} else if (s === 'nervep') {mu = MU.pehmyt; k = 'hermo';}
   else if (s === 'digest') {mu = MU.pehmyt; k = 'limakalvo';} else mu = MU.pehmyt;
+  /* The brain lies in the fluid that fills the skull (one closed volume), so its parts replace fluid and not fat, and the white matter of the cerebellum replaces its grey matter. */
+  const wet = m => [[0, 0, 0, 1], [SEQ.t1(k)*m - SEQ.t1('neste'), SEQ.fs(k)*m - SEQ.fs('neste'), 0, 0]];
+  if (p.id === 'aivoneste') return [[MU.pehmyt - BG, 0, 0, 1], [SEQ.t1('neste') - SEQ.t1('rasva'), SEQ.fs('neste') - SEQ.fs('rasva'), 0, 0]];
+  if (p.id === 'kovakalvo') dark = .93; else if (p.id === 'falx' || /^tentorium/.test(e)) return wet(.07);
+  else if (p.id === 'pikkuaivo_valkea') return [[0, 0, 0, 1], [SEQ.t1('valkea') - SEQ.t1('harmaa'), SEQ.fs('valkea') - SEQ.fs('harmaa'), 0, 0]];
+  else if (s === 'nerve' && p.id !== 'spinal_cord' && !/optic nerve|spinal/.test(e)) return wet(1);
   const d = 1 - dark; return [[mu - BG, t, hol, R], [SEQ.t1(k)*d - SEQ.t1('rasva'), SEQ.fs(k)*d - SEQ.fs('rasva'), bone, 0]];
 }
 

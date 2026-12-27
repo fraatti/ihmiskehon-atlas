@@ -222,7 +222,7 @@ const VIEWS = {
   koko:['Koko keho', null], paa:['Pää', p => (p.r === 'paa' || p.r === 'kaula' && p.box.max.y > 14.3 && !/phrenicus|accessorius/.test(p.id) /* runs on into the chest */) && p.s !== 'skin'], kallo:['Kallo', skull],
   aivot:['Aivot', p => p.s === 'nerve' && p.r === 'paa'],
   hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
-  korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
+  korva:['Korva', p => p.id.startsWith('korva') && p.s !== 'artery' && p.e === 'L'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
   selkasiteet:['Selkärangan siteet', p => /vertebra|atlas|axis|sacrum/.test(p.en) || p.n.startsWith('Välilevy ') || /^(selka_|keltaside_|okahaarakeside_|nivelrusto_fasetit_)/.test(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humer|glenoid/.test(p.en)],
