@@ -409,7 +409,7 @@ export function ghostMaterial() {
   const s = {uniforms:{...U}, transparent:true, depthWrite:false, defines:{CUTS:1},
     vertexShader:HEAD + '\nuniform float uFront;varying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;if(uFront>0.&&PT(5).x<.5)q.xyz*=1.-uFront/length(q.xyz);gl_Position=projectionMatrix*q;}', // uFront: a see-through skin is drawn this much nearer (0.1 = 1 cm), so that a bone that reaches the surface of the scan stays behind it
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
-      vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=pow(f,3.)*g.a+g.a*.03;a=min(a+PF(0).w*.25,1.);
+      vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=1.-pow(1.-min(1.,pow(f,3.)*g.a+g.a*.03),2.4);a=min(a+PF(0).w*.25,1.);
       if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=smoothstep(.02,.45,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
       vec4 s1=PF(9),s2=PF(10),s3=PF(11);float lit=1.; if(uSev>0.||s2.w>0.){vec3 N=normalize(vN);lit=.60+.75*max(0.,dot(N,normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))))+.25*f*f;}
       if(s2.w>0.){c=mix(c,PF(1).rgb,.75)*lit;a=max(a,s2.w*(.75+.6*f));}
@@ -419,7 +419,7 @@ export function ghostMaterial() {
       if(PF(8).y>11.5&&PF(8).y<12.5){vec3 L=normalize(mat3(viewMatrix)*vec3(-.62,.75,1.1)),V=normalize(vV),N=normalize(mat3(viewMatrix)*(vRest-PF(4).xyz+vec3(0.,0.,6.5)));f=1.-abs(dot(N,V));a=pow(f,4.)*.5+.02;vec3 H=normalize(L+V);vec3 s=abs(H-N*dot(H,N)),u=normalize(cross(N,vec3(0.,1.,.01)));float gx=abs(dot(H-N*dot(H,N),u)),gy=length(s);float w=(1.-smoothstep(.07,.11,gx))*(1.-smoothstep(.09,.14,gy));c=mix(c,vec3(1.6),w);a=max(a*.6,w*.85);} // window reflected in the wet cornea
       if(PF(8).y>14.5&&PF(8).y<15.5){c=vec3(.004,.004,.005);a=.97;} // the lens seen through the iris is a black pupil
       vec3 e=flowGlow(t6.x,vAF.z,t5.w);c+=e;a=min(1.,a+max(e.r,e.b)*.6);
-      gl_FragColor=vec4(c,a);}`};
+      gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`};
   return new T.ShaderMaterial(s);
 }
 function foodDepth() { // drawn before the see-through parts: a filled loop hides the filled loops behind it

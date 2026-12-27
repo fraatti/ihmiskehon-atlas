@@ -152,3 +152,4 @@ body.vaaka #kam{left:calc(8px + env(safe-area-inset-left));right:auto}.pysty #ka
 .vaaka #kierros{left:calc(8px + env(safe-area-inset-left));right:auto;bottom:8px;transform:none;width:290px}
 body.puh.kierros:not(.sheet,.vain,[data-tab=kipu],[data-tab=visa]) :is(#jaa,#kam,#vainm){display:none!important}
 #kamp .avaa{display:none}@media(max-width:1000px){#kamp[data-osa=kamera] :is(h3,.lista),#kamp[data-osa=esittelyt] .suunnat{display:none}#kamp[data-osa=kamera] .avaa{display:block;width:100%;margin-top:4px;min-height:44px;color:var(--hot)}}
+@media(max-width:1000px){body:not(.puh) #kam{left:16px;right:auto;top:210px}body:not(.puh):not([data-tab=rakenne]) #kam{top:164px}body:not(.puh) #kamp{left:16px;right:auto;top:260px;max-height:calc(100% - 290px)}}

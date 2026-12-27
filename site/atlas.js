@@ -105,7 +105,8 @@ vaihe(`koodi ladattu, taso ${fall.n}${fall.why ? ' (' + fall.why + ')' : ''}`); 
 const gl = new T.WebGLRenderer({canvas, context, antialias:!lite, alpha:true, powerPreference:'high-performance'});
 vaihe('grafiikka auki'); gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.5;
 gl.shadowMap.enabled = fall.n < 2; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
-const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = innerWidth > 1000 ? Math.min(maxRatio, 1.5) : maxRatio, sharp = true; // a laptop's fine screen is drawn lighter while the picture moves
+const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
+const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = Math.min(maxRatio, +store.get('atlas-tarkkuus') || maxRatio), sharp = true; // as sharp in motion as at rest, unless this device has been too slow for it
 let steady = 0, away = false; // steady: when the page had loaded and run for a while
 canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); vaihe('grafiikka katkesi'); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
 canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
@@ -198,7 +199,7 @@ const VIEWS = {
   hammas:['Hammas', p => p.id.startsWith('hammas_second_molar_lower') && p.e === 'L' || p.en === 'mandible'],
   korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
-  selkasiteet:['Selkärangan siteet', p => /vertebra|atlas|axis|sacrum/.test(p.en) || p.n.startsWith('Välilevy ') || /^(selka_|keltaside_|okahaarakeside_)/.test(p.id)],
+  selkasiteet:['Selkärangan siteet', p => /vertebra|atlas|axis|sacrum/.test(p.en) || p.n.startsWith('Välilevy ') || /^(selka_|keltaside_|okahaarakeside_|nivelrusto_fasetit_)/.test(p.id)],
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
   sydan:['Sydän', heartish],
   vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
@@ -328,7 +329,6 @@ function sheet(open) { // the left panel on phones and tablets
   $('layers').classList.toggle('open', open); document.body.classList.toggle('sheet', open); $('menu').setAttribute('aria-expanded', !!open); if (open) $('layers').scrollTop = 0;
   if (keys) $(open ? 'sheetx' : 'menu').focus(); nudge();
 }
-const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
 function hint(t) {$('hint').textContent = t || ''; $('hint').hidden = !t;}
 
 /* ---------- address: every view, part, movement and condition has its own link, and Back works ---------- */
@@ -645,7 +645,7 @@ const share = sharing({T, $, button, html, cam, ctl, gl, SYS, mode, hint, get hi
     fly = null; for (const k of o.hide) if (P[k]) hidden.add(k); if (!scope && o.modes.length === SYS.length) SYS.forEach((y, i) => {if (o.modes[i] <= 2) mode[y.k] = o.modes[i]; dis[y.k].value = 0;});
     if (!fixed && (o.plane || plane && F?.tab === 'rakenne')) setPlane(o.plane || null); if (o.plane) {$('cutpos').value = o.cut; cutAt();} setEx(o.ex); if (o.sev !== null && !$('sevl').hidden) {$('sev').value = o.sev; $('sev').oninput();} apply(); fly = null; ctl.target.copy(o.t); cam.position.copy(o.p); ctl.update(); moveAt = performance.now(); wake(1);
   },
-  redraw() {cam.updateMatrixWorld(); if (F?.kuva && F.kuvaus) F.kuvaus.render(cam, F.kuva, hidden); else if (acc > 3 && quad) {const m = quad.m.uniforms; m.a.value = aRT.sum[0].texture; m.out1.value = 1; gl.render(quad.s, quad.c);} else gl.render(scene, cam);}});
+  redraw() {cam.updateMatrixWorld(); if (F?.kuva && F.kuvaus) F.kuvaus.render(cam, F.kuva, hidden); else if (acc > 0 && quad) {const m = quad.m.uniforms; m.a.value = aRT.sum[0].texture; m.out1.value = 1; gl.render(quad.s, quad.c);} else gl.render(scene, cam);}});
 
 mobile({$, button, html, nudge}); // the dock of the phones
 
@@ -689,8 +689,8 @@ function tick(now) {
   core.whole = ready && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : st, fading);
   if (shadowDirty && (!F?.playing || slow < 20 || (odd = !odd))) {lights(live()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
   const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
-  sky.visible = false; scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
-  if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > (ms ? 42 : 25) || ms > 18; /* Safari and DuckDuckGo do not tell the drawing time: there the pace of the frames decides */ if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); timer.ms = 0; size();}}
+  scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
+  if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > (ms ? 42 : 25) || ms > 18; /* Safari and DuckDuckGo do not tell the drawing time: there the pace of the frames decides */ if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); store.set('atlas-tarkkuus', ratio.toFixed(2)); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); store.set('atlas-tarkkuus', ratio.toFixed(2)); timer.ms = 0; size();}}
 }
 
 let sewn = 0; // the shorts: in the movement tab only, over the whole skin
@@ -707,24 +707,23 @@ const timer = {ms:0, n:0, x:gl.getContext().getExtension('EXT_disjoint_timer_que
 
 /* ---------- the resting picture ----------
    When nothing moves, frames are averaged while the lights wander over a softbox and the whole sky dome: soft area shadows, true ambient shadowing and clean edges. */
-const ENV = .62, sky = new T.DirectionalLight('#e6f1ee', 1.5); let acc = 0, aRT = null, quad = null; sky.castShadow = true; sky.shadow.mapSize.setScalar(1024); sky.shadow.bias = -.0006; sky.visible = false; scene.add(sky, sky.target);
+const ENV = .62; let acc = 0, aRT = null, quad = null;
 const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : 48;
 function still() {
   if (ready && !document.hidden && !fly) settle(); if (ready && !document.hidden && !F?.playing && !fly) {const t = performance.now(); do sight(); while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
   if (performance.now() - moveAt < 450) return; // a short pause of the fingers is not rest yet
   if (F?.kuva || lite || !ready || acc >= (slow > 60 ? SHOTS/2 : SHOTS) || document.hidden || slow > 200 || F?.playing) return;
   const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) seen.copy(cam.matrixWorld); else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
-  if (!aRT || aRT.width !== W || aRT.height !== H) {aRT?.dispose(); aRT = new T.WebGLRenderTarget(W, H, {type:T.HalfFloatType, stencilBuffer:true, samples:small ? 0 : 2}); aRT.sum?.dispose(); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
+  if (!aRT || aRT.image.width !== W || aRT.image.height !== H) {aRT?.sum.forEach(s => s.dispose()); aRT?.dispose(); aRT = new T.FramebufferTexture(W, H); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
     quad ||= (() => {const m = new T.ShaderMaterial({depthTest:false, depthWrite:false, blending:T.NoBlending, uniforms:{a:{value:null}, b:{value:null}, k:{value:1}, out1:{value:0}}, vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader:'varying vec2 u;uniform sampler2D a,b;uniform float k;uniform float out1;void main(){vec4 x=texture2D(a,u);if(out1<.5){gl_FragColor=mix(texture2D(b,u),x,k);return;}gl_FragColor=x;if(x.a>0.)gl_FragColor.rgb=x.rgb;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}); const s = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); return {s, m, c:new T.Camera()};})();}
-  const i = ++acc, L = live(); lights(L); const R = key.position.distanceTo(key.target.position), kp = key.position.clone(), a = halton(i, 2)*6.283, r = Math.sqrt(halton(i, 3))*.16*R, d = kp.clone().sub(key.target.position).normalize(), u = new T.Vector3(0,1,0).cross(d).normalize(), w = d.clone().cross(u);
+      fragmentShader:'varying vec2 u;uniform sampler2D a,b;uniform float k;uniform float out1;void main(){vec4 x=texture2D(a,u);if(out1<.5){gl_FragColor=mix(texture2D(b,u),x,k);return;}gl_FragColor=x;}'}); const s = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); return {s, m, c:new T.Camera()};})();}
+  const i = ++acc, L = live(); lights(L); const R = key.position.distanceTo(key.target.position), kp = key.position.clone(), a = halton(i, 2)*6.283, r = Math.sqrt(halton(i, 3))*.05*R, d = kp.clone().sub(key.target.position).normalize(), u = new T.Vector3(0,1,0).cross(d).normalize(), w = d.clone().cross(u);
   key.position.addScaledVector(u, Math.cos(a)*r).addScaledVector(w, Math.sin(a)*r);
-  const b = halton(i, 5)*6.283, y = halton(i, 7)*1.15 - .15, q = Math.sqrt(1 - y*y); sky.target.position.copy(key.target.position); sky.position.copy(sky.target.position).add(new T.Vector3(Math.cos(b)*q, y, Math.sin(b)*q).multiplyScalar(R)); Object.assign(sky.shadow.camera, {left:key.shadow.camera.left, right:key.shadow.camera.right, top:key.shadow.camera.top, bottom:key.shadow.camera.bottom, near:key.shadow.camera.near, far:key.shadow.camera.far}); sky.shadow.camera.updateProjectionMatrix(); sky.shadow.normalBias = key.shadow.normalBias*2;
-  sky.visible = true; scene.environmentIntensity = ENV*.55; gl.shadowMap.needsUpdate = true;
-  cam.setViewOffset(innerWidth, innerHeight, shift.x + (halton(i, 2) - .5)/gl.getPixelRatio(), shift.y + (halton(i, 3) - .5)/gl.getPixelRatio(), innerWidth, innerHeight); const tm = gl.toneMapping;
-  gl.setRenderTarget(aRT); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); setShift(); key.position.copy(kp); const S = aRT.sum, m = quad.m.uniforms;
-  m.a.value = aRT.texture; m.b.value = S[0].texture; m.k.value = 1/i; m.out1.value = 0; gl.toneMapping = T.NoToneMapping; gl.setRenderTarget(S[1]); gl.render(quad.s, quad.c); S.reverse(); gl.setRenderTarget(null); gl.toneMapping = tm;
-  if (i > 3) {m.a.value = S[0].texture; m.out1.value = Math.min(1, 1); gl.render(quad.s, quad.c);} shadowDirty = true;
+  gl.shadowMap.needsUpdate = true; // the light is the same as in motion: only the edges and the shadow borders get smoother, so that nothing seems to change when the picture stops
+  cam.setViewOffset(innerWidth, innerHeight, shift.x + (halton(i, 2) - .5)/gl.getPixelRatio(), shift.y + (halton(i, 3) - .5)/gl.getPixelRatio(), innerWidth, innerHeight);
+  gl.render(scene, cam); gl.copyFramebufferToTexture(aRT); setShift(); key.position.copy(kp); const S = aRT.sum, m = quad.m.uniforms; // the very picture that is drawn in motion is averaged, so that colours and see-through parts stay the same at rest
+  m.a.value = aRT; m.b.value = S[0].texture; m.k.value = 1/i; m.out1.value = 0; gl.setRenderTarget(S[1]); gl.render(quad.s, quad.c); S.reverse(); gl.setRenderTarget(null);
+  m.a.value = S[0].texture; m.out1.value = 1; gl.render(quad.s, quad.c); shadowDirty = true;
 }
 
 /* ---------- start ---------- */

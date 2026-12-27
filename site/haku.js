@@ -33,7 +33,10 @@ const SCSITEET = ['rintalasta-solisluunivelen', 'rintalastan ja solisluun', 'kyl
 const LANTIOSITEET = ['risti-suoliluunivelen', 'lannenikaman ja suoliluun', 'risti-istuinkyhmyside', 'risti-istuinkarkiside', 'ristiluun ja hantaluun'], POLVISITEET = ['eturistiside', 'takaristiside', 'polven sisempi sivuside', 'polven ulompi sivuside', 'polven vino', 'polven kaareva', 'polven poikittainen', 'polvilumpion janne', 'polvilumpion sisempi', 'polvilumpion ulompi', 'ylemman saari-pohje'];
 const SORMET = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'], PULLEYT = [...SORMET, 'peukalon'].map(s => s + ' jannetupen');
 const SELKASITEET = ['selkarangan etummainen pitkittaisside', 'selkarangan takimmainen pitkittaisside', 'keltaside', 'okahaarakkeiden valinen side', 'okahaarakkeiden karkiside', 'niskaside'];
+const FASETIT = ['kannattajanikaman ja kiertonikaman sivunivelten nivelrusto', ...['c2–c3', 'c3–c4', 'c4–c5', 'c5–c6', 'c6–c7', 'c7–t1', 'l1–l2', 'l2–l3', 'l3–l4', 'l4–l5'].map(k => 'nikamien ' + k + ' pikkunivelten'), 'nikaman l5 ja ristiluun pikkunivelten'];
 export const LAY = [
+  [/^((selan |selkarangan )?(fasettinivel(et)?|fasetit?|fasetti|pikkunivel(et)?)|fasettinivel(en|ten) (nivel)?rusto|pikkunivelten (nivel)?rusto)$/, FASETIT],
+  [/^(leukanivel(en rusto)?|tmj)$/, ['leukanivelen']], [/^(alempi nilkkanivel|subtalaarinivel|subtalarinivel)$/, ['alemman nilkkanivelen nivelrusto']],
   [/^(pulley(t|n)?|rengassiteet|(sormen|sormien) rengassi(de|teet)|jannetup(pi|en|et)( siteet| side)?|koukistajajanteiden siteet|kiipeilijan sormi)$/, PULLEYT],
   ...['a1', 'a2', 'a3', 'a4', 'a5', 'c1', 'c2', 'c3'].map(k => [new RegExp('^' + k + '[ -]*(pulley|rengasside|ristiside)$'), PULLEYT.flatMap(s => [s + ' rengasside ' + k, s + ' ristiside ' + k])]),
   ...[...SORMET, 'peukalon'].map(s => [new RegExp('^' + s + ' (pulleyt?|rengassi(de|teet)|jannetup(pi|en siteet))$'), [s + ' jannetupen']]),
