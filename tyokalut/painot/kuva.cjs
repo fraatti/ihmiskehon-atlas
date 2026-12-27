@@ -1,0 +1,18 @@
+// SITE=site node kuva.cjs <prefix> spec…  spec = clip@fraction@l|i@az,el,dist@joint[,dz]   (az 0 = front, 180 = back, dist in dm)
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=__dirname+'/'+(process.env.SITE||'site'),N=__dirname+'/npm/node_modules/',W=+(process.env.W||700),H=+(process.env.H||700);
+const srv=http.createServer((q,r)=>{const f=path.join(R,decodeURI(q.url.split(/[?#]/)[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(0);
+const T0=Date.now(),el=()=>((Date.now()-T0)/1000).toFixed(1);let b;setTimeout(async()=>{console.log('TIME');await Promise.race([b?.close(),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});process.exit(1)},+(process.env.T||88000));
+(async()=>{const pre=process.argv[2],S=process.argv.slice(3).filter(s=>process.env.F||!fs.existsSync(`${__dirname}/shots/${pre}_${s.replace(/[@,]/g,'_')}.png`));if(!S.length){console.log('done');process.exit(0)}
+b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const c=await b.newContext({viewport:{width:W,height:H},reducedMotion:'reduce'});const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.route('https://cdn.jsdelivr.net/npm/**',r=>{const u=r.request().url().replace('https://cdn.jsdelivr.net/npm/','').replace(/@[\d.]+\//,'/');r.fulfill({path:N+u,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}})});await p.route('https://fonts.g**',r=>r.abort());
+await p.goto(`http://localhost:${srv.address().port}/#liike-${S[0].split('@')[0]}`);await p.waitForFunction(()=>window.atlas&&!atlas.busy,null,{timeout:80000});console.log('ready',el());
+await p.addStyleTag({content:'body::before,body::after{display:none!important}body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}'});let last='';await p.waitForTimeout(500);
+for(const s of S){const [id,f,m,cam,j]=s.split('@');
+ if(id!==last){await p.evaluate(id=>{if(atlas.F.playing)document.querySelector('#play').click();atlas.F.runClip(id);if(atlas.F.playing)document.querySelector('#play').click()},id);last=id;await p.waitForTimeout(700);await p.waitForFunction(()=>!atlas.busy,null,{timeout:15000}).catch(()=>{});}
+ await p.evaluate(([f,m,cam,j])=>{atlas.setMode('iho',m==='i'?2:0);const e=document.querySelector('#scrub');e.value=f;e.dispatchEvent(new Event('input',{bubbles:true}));if(atlas.F.playing)document.querySelector('#play').click();
+  const [az,el,d]=cam.split(',').map(Number),[n,dz]=j.split(','),c=atlas.F.joint(n),A=az*Math.PI/180,E=el*Math.PI/180;c[1]+=+(dz||0);atlas.ctl.target.set(...c);atlas.cam.position.set(c[0]+d*Math.sin(A)*Math.cos(E),c[1]+d*Math.sin(E),c[2]+d*Math.cos(A)*Math.cos(E));atlas.ctl.update();},[f,m,cam,j]);
+ await p.waitForTimeout(+(process.env.D||1500));await p.waitForFunction(()=>atlas.slow>200||atlas.acc>=3,null,{timeout:7000}).catch(()=>{});
+ await p.screenshot({path:`${__dirname}/shots/${pre}_${s.replace(/[@,]/g,'_')}.png`,timeout:50000});if(process.env.PICK)for(const q of process.env.PICK.split(';')){const [x,y]=q.split(',').map(Number);console.log(q,await p.evaluate(([x,y])=>{const r=atlas.core.pick(atlas.cam,x,y,q=>!!atlas.st(q));return r&&r.p.id+' '+r.p.n+' '+r.p.s},[x,y]))}
+ console.log(s,el(),await p.evaluate(()=>[atlas.acc,atlas.slow|0].join()))}
+await b.close();srv.close();process.exit(0)})().catch(e=>{console.log('FAIL',e.message.slice(0,250));process.exit(1)});
