@@ -668,12 +668,19 @@ export class Core {
   // While the body loads, parts wait here and go to the graphics memory together, when nothing is being drawn from it: Safari copies a whole buffer
   // every time a part of it is changed during drawing, and hundreds of such copies made phones drop the page.
   hold(b, at, data) {this.q.push([b, at, data]); this.qn += data.byteLength;}
-  flush() {if (!this.q.length) return; this.c.finish(); for (const [b, at, data] of this.q) this.send(b, at, data); for (const p of this.wait) p.m = true; this.q = []; this.wait = []; this.qn = 0;}
+  flush() {if (!this.q.length) return; this.c.finish(); for (const [b, at, data] of this.q) this.send(b, at, data); let swap = false; for (const p of this.wait) {p.m = true; if (p.next) {Object.assign(p, p.next); p.next = null; swap = true;}} this.q = []; this.wait = []; this.qn = 0; if (swap && this.posed) this.refit();}
   send(b, at, data) {const c = this.c; c.bindBuffer(c.COPY_WRITE_BUFFER, b); c.bufferSubData(c.COPY_WRITE_BUFFER, at, data);}
   fill(p, D, buf) { // decode one part, hand it to the GPU and measure it
-    const {v, v0} = p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o;
+    const {v, v0} = p, T = p.full ? {...p.full} : p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o; // T: where the figures of the true shape go; a sketch stays as it is until the new one is on the graphics card
     D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); /* four bytes each: Metal has to rewrite anything narrower; and no "flat" in the shaders, for which it rewrites the triangles of every part in every picture */
-    const lite = p.f !== p.fine || p.i0 === p.i1; for (const [n, at, b, first] of [[p.fine, p.i0, p.b[2], 1], [p.f1, p.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} if (n > RUN*2) p[first ? 'runs' : 'runl'] = this.runs(x, raw); for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
+    const lite = T.f !== p.fine || T.i0 === T.i1; for (const [n, at, b, first] of [[p.fine, T.i0, p.b[2], 1], [T.f1, T.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} if (n > RUN*2) T[first ? 'runs' : 'runl'] = this.runs(x, raw); for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
+    if (p.full) {p.next = T; p.full = null;} this.measure(p, raw, sk, v);
+  }
+  sketch(p, D, buf, o, v, f, b) { // the first, light shape of a part: it borrows the place of the light mesh
+    const raw = new Uint8Array(v*16), sk = new Uint8Array(v*8), x = new Uint32Array(f), {v0} = p; D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += b[1])); D.decodeIndexBuffer(new Uint8Array(x.buffer), f, 4, buf.subarray(o, o + b[2])); for (let i = 0; i < f; i++) x[i] += v0;
+    this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); this.hold(this.b.ix, p.i1*4, x); p.full = {f:p.f, f1:p.f1, i0:p.i0, i1:p.i1, suku:p.suku}; p.f = p.f1 = f; p.i0 = p.i1; p.suku = null; this.measure(p, raw, sk, v);
+  }
+  measure(p, raw, sk, v) {
     const q = new Uint16Array(raw.buffer), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01, bx = [], W = new Float64Array(256), st = Math.max(1, v/900|0), m = [0,0,0], S = []; let n = 0;
     for (let i = 0; i < v; i++) {
       const x = q[i*8]*f + X, y = q[i*8+2]*f + Y, z = Z - q[i*8+1]*f, b = bx[sk[i*8]] ||= [x,y,z,x,y,z]; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z;

@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {hide, Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN, forms, meant, slips} from './haku.js';
-import {shape, keep} from './muoto.js';
+import {shape, keep, whole} from './muoto.js';
 import * as nainen from './nainen.js';
 import * as about from './tietoa.js';
 import {around} from './ymparisto.js';
@@ -201,8 +201,14 @@ function region(c, x) { // c in mm, x = side of the body
   if (y < 800 && a > 25) return 'jalka'; if (y < 965) return 'lantio'; if (y < 1165) return 'vatsa'; if (y < 1372) return 'rinta'; return y < 1462 ? 'kaula' : 'paa';
 }
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
-function build(p, D, buf) {
-  p.k2 = p.k_; core.fill(p, D, buf); if (p.alt) nainen.keep(p, D, buf); p.mid = p.rc.clone().multiplyScalar(100); p.r ||= region(p.mid); dress(p);
+let allIn = false, told1; const allDone = new Promise(r => {told1 = r;}); // allIn: every part has its true shape
+function renew(p, D, buf) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
+  const {off, to, hot} = p; core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
+  core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, m); core.set1(p, 6, 1, p.wide); core.set1(p, 8, 3, T.MathUtils.smoothstep(p.slim, 8, 25));
+}
+function build(p, D, buf) {core.fill(p, D, buf); if (p.alt) nainen.keep(p, D, buf); outfit(p);}
+function outfit(p) {
+  p.k2 = p.k_; p.mid = p.rc.clone().multiplyScalar(100); p.r ||= region(p.mid); dress(p);
   p.lab = p.n + (/^(Keuhkovaltimorunko|Alaonttolaskimo|Yläonttolaskimo|Porttilaskimo)/.test(p.n) ? '' : p.e === 'L' ? ', vasen' : p.e === 'R' ? ', oikea' : '') + (!nainen.on && p.mo === 'mitoista' ? ' (mallinnettu)' : ''); p.q = fold(p.lab + ' ' + p.l + (/^Tendo calcaneus/i.test(p.l) && p.s === 'lig' ? ' akillesjänne achilles' : /Nivelkierukka|nivelkierukka/.test(p.n) ? ' polven kierukka meniski' : ''));
 }
 
@@ -527,7 +533,7 @@ function through(at) { // moves the cut to a point
 }
 let cutter = null, uncut = false; const sliced = () => plane && !uncut; // leikkaus.js: paints what the plane cuts through. Fetched at the first cut, on a computer also beforehand when all is quiet
 function cutFace(now) {
-  if (!cutter && ready && (sliced() || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(m => {const c = new m.Cutface(core, {small:thrift || lite, wake:() => wake(1)}); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
+  if (!cutter && allIn && ready && (sliced() || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(m => {const c = new m.Cutface(core, {small:thrift || lite, wake:() => wake(1)}); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
   if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), on = !scope && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && mode.lih === 2);} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
 const brain = () => {const p = brain.p ??= P.find(p => p.id === 'FMA61822'); return !!p?.m && st(p) > 0;};
@@ -698,7 +704,7 @@ async test() {if (!this.on) return; hint('Napauta, niin malli alkaa liikkua. Kuv
 let turnN = 0, fence = null, sentAt = 0, told = '', firsts = 0, slow = 0, settled = 0, heavy = 0, moveAt = 0; const warm = new Set();
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
 function tick(now) {
-  requestAnimationFrame(tick); if (poster.on) return; const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
+  requestAnimationFrame(tick); if (poster.on || core && !ready && !core.P.some(p => p.m)) return; /* nothing to show yet: all the power to loading */ const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
 }
 tick.now = () => step(performance.now());
 function step(now) {
@@ -758,7 +764,7 @@ const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas
 let sewn = 0; // the shorts: in the movement tab only, over the whole skin
 function clothe() {
   const want = ready && !nainen.on && F?.dressed && !sliced() && !ex && !exNow || ready && !nainen.on && F?.tab === 'liike' && !scope && !fixed && !ex && !exNow && (mode.iho === 2 || !mode.iho && dis.iho.value > 0 && dis.iho.value < 1) && !P.some(p => p.en === 'skin' && hidden.has(p.k));
-  if (want && !sewn) {sewn = 1; import('./housut.js').then(h => h.wear(core)).then(() => wake(1)).catch(e => {console.warn('housut', e); setTimeout(() => {sewn = 0;}, 5000);});}
+  if (want && !sewn && allIn) {sewn = 1; import('./housut.js').then(h => h.wear(core)).then(() => wake(1)).catch(e => {console.warn('housut', e); setTimeout(() => {sewn = 0;}, 5000);});}
   const s = core.shorts, on = !!(want && s); U.uHou.value = on ? veil ? 2 : 1 : 0; if (s && s.on !== on) {s.set(on); shadowDirty = true;}
 }
 
@@ -794,31 +800,43 @@ function still() {
   size(); cam.position.set(9, 10, 40); ctl.target.set(0, 8.3, 0);
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
-    const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]), sights = nainen.on ? null : json('nakyvat').catch(() => null); vaihe('tiedot luettu');
-    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite); core.start(); vaihe('muisti varattu'); await core.warm(cam, vaihe); vaihe('pinnat valmiit'); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
+    const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]), early = nainen.on ? null : whole('data/alku.bin').catch(e => {console.warn('alku', e); return null;}); vaihe('tiedot luettu');
+    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite); core.start(); vaihe('muisti varattu');
+    const breath = () => new Promise(r => {const busy = ready && !document.hidden && (F?.playing || performance.now() - moveAt < 500); if (busy) requestAnimationFrame(() => setTimeout(r)); else setTimeout(r);}), slot = () => !ready ? 14 : F?.playing || performance.now() - moveAt < 500 ? 4 : 10; // ms of work at a time: while the picture moves, one short piece after each picture
+    /* The whole body as light meshes from one small file (alku.mjs), so that it can be turned and used long before the 35 megabytes of true shapes are here. The surfaces are compiled meanwhile. */
+    const sketch = async () => {
+      const b = early && await early; if (!b) return false; vaihe('kevyt keho luettu'); const h = new Uint32Array(b, 0, 2 + P.length*6), buf = new Uint8Array(b); let o = h.byteLength, t = performance.now(); if (h[0] !== P.length || h[1] !== P.reduce((a, p, k) => (a + (p.v*31 + p.f*7 + p.f1 + p.o)*(k + 1)) % 4294967291, 0)) {console.warn('alku.muoto.json ei kuulu näihin muotoihin'); return false;}
+      if (!nainen.on) for (const f of ['liikkeet', 'sairaudet', 'vammat', 'fysiologia', 'kipu', 'lihastiedot', 'ruoansulatus', 'ika', 'iho', 'koostumus', 'emg', 'virheet']) soon[f] = fetch(`data/${f}.json`); // needed right after the body
+      for (let j = 0; j < P.length; j++) {const [k, v, f, ...n] = h.subarray(2 + j*6, 8 + j*6), p = P[k]; core.sketch(p, D, buf, o, v, f, n); o += n[0] + n[1] + n[2]; outfit(p); if (performance.now() - t > 45) {$('loadb').style.transform = `scaleX(${.3 + .6*j/P.length})`; await new Promise(r => setTimeout(r)); t = performance.now();}}
+      vaihe('kevyt keho purettu'); return true;
+    }, soon = {}, drawn = sketch().catch(e => {console.warn('alku', e); return false;}); await core.warm(cam, vaihe); vaihe('pinnat valmiit'); $('loadb').style.transform = 'scaleX(.3)'; const light = await drawn; if (light) {core.flush(); dirty = Math.max(dirty, 1); shadowDirty = true; vaihe('kevyt keho näkyy');} const sights = nainen.on ? null : json('nakyvat').catch(() => null); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
     // Each part appears as soon as its bytes are here. The bones come first, so that there is a skeleton to turn while the rest arrives.
     const load = async (c, g) => {
       const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
       await stream(c.f, c.n, async (buf, have, n) => {
-        done += n; vaihe.elossa(); $('loadb').style.transform = `scaleX(${.08 + .92*Math.min(1, done/total)})`; $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); 
-        while (i < Q.length && end(Q[i]) <= have) {build(Q[i++], D, buf); if (core.qn > 24e6) core.flush(); if (performance.now() - t > 14) {await new Promise(r => setTimeout(r)); t = performance.now();}}
+        done += n; vaihe.elossa(); if (!light) $('loadb').style.transform = `scaleX(${.08 + .92*Math.min(1, done/total)})`; if (!light) $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); 
+        while (i < Q.length && end(Q[i]) <= have) {(light ? renew : build)(Q[i++], D, buf); if (core.qn > (light ? 8e6 : 24e6)) {core.flush(); if (light) {dirty = Math.max(dirty, 1); shadowDirty = true;}} if (performance.now() - t > slot()) {await breath(); t = performance.now();}}
       }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); gl.getContext().finish(); vaihe('siirretty'); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
-    await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
-    if (thrift) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small:small || power < 2})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e)); for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k); sights?.then(o => {core.sights(o); wake(1);});
+    if (!light) await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
+    const hair = () => {if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small:small || power < 2})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e));};
+    if (!light) {if (thrift) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); hair(); allIn = true; told1();}
+    for (const p of P) if (p.ham !== undefined) CUTTEETH.add(p.ham); const ids = new Set(buried); for (const p of P) if (ids.has(p.id)) core.buried.add(p.k); sights?.then(o => {core.sights(o); wake(1);});
     const ac = {}; for (const p of P) if (p.s === 'bone') {const l = ['kasi','kasivarsi','jalka','jalkatera'].includes(p.r), s = p.c.x > .25 ? 1 : p.c.x < -.25 ? -1 : 0, k = p.r + (l ? s : ''); (ac[k] ||= []).push(p.rc);}
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
-    const ctx = {$, look:lookFrom, orbit, flying:() => !!fly, loading:() => !ready, pace:v => {pace = v;}, plane:() => plane, T, around:(L, o) => {spreadFrom = null; if (L) near.start(L, o); else near.clear(); nearSeat();}, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, alone, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000}); if (!nainen.on) tours = import('./kamera.js').then(k => k.start(ctx, F)).catch(() => null);
+    const ctx = {soon, whole:allDone, $, look:lookFrom, orbit, flying:() => !!fly, loading:() => !ready, pace:v => {pace = v;}, plane:() => plane, T, around:(L, o) => {spreadFrom = null; if (L) near.start(L, o); else near.clear(); nearSeat();}, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, alone, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000}); if (!nainen.on) tours = import('./kamera.js').then(k => k.start(ctx, F)).catch(() => null);
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
     ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
-    setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, 6000);
-    setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500);
+    const after = f => light ? allDone.then(f) : f(); // the big surfaces first, one file at a time
+    if (light) (async () => {for (const i of [1, 0, 5, 3, 4, 2, 6]) await load(m.chunks[i], i); if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); wake(1); told1();})().catch(e => {console.error(e); hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
+    after(() => setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, light ? 2000 : 6000));
+    after(() => setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500));
     poster.test(); vaihe('käynnissä'); $('loadb').style.transform = 'none'; $('load').classList.add('valmis'); setTimeout(() => $('load').remove(), 900);
-    if (!thrift && !nainen.on) setTimeout(() => keep(m.chunks.map(c => c.f)).catch(() => {}), 12000);
+    if (!thrift && !nainen.on) after(() => setTimeout(() => keep([...light ? ['data/alku.bin'] : [], ...m.chunks.map(c => c.f)]).catch(() => {}), 12000));
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();
 size(); poster.begin(); requestAnimationFrame(tick);
-if (location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) window.atlas = {info, st, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, beat, get acc() {return acc;}, get busy() {return !!fly || !ready || Math.abs(ex-exNow) > .001;}};
+if (location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) window.atlas = {info, st, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, beat, get acc() {return acc;}, get light() {return ready && !allIn;}, get busy() {return !!fly || !ready || !allIn || Math.abs(ex-exNow) > .001;}};

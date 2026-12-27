@@ -14,7 +14,7 @@ const zup = v => [v[0], v[2], -v[1]]; // atlas millimetres -> viewer axes
 
 export async function start(A) {
   const {T, core, U, cam, ctl, canvas:_, html, button, small, calm} = A, $ = i => document.getElementById(i), P = A.P, byId = new Map(P.map(p => [p.id, p]));
-  const get = f => A.nainen && f !== 'sairaudet' ? null : fetch(`data/${f}.json`).then(r => r.ok ? r.json() : null).then(d => A.nainen && d ? A.nainen(d, P) : A.keho.without(d)).catch(() => null); // she has conditions of her own, nothing else
+  const get = f => A.nainen && f !== 'sairaudet' ? null : (A.soon?.[f] || fetch(`data/${f}.json`)).then(r => r.ok ? r.json() : null).then(d => A.nainen && d ? A.nainen(d, P) : A.keho.without(d)).catch(() => null); // she has conditions of her own, nothing else
   const [clips, dis, inj, phys, pain, mt, food, ageD, skinD, compD, emgD, faults] = await Promise.all(['liikkeet', 'sairaudet', 'vammat', 'fysiologia', 'kipu', 'lihastiedot', 'ruoansulatus', 'ika', 'iho', 'koostumus', 'emg', 'virheet'].map(get));
   const el = (t, c, x) => {const e = html(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e;};
   const outer = p => p.s === 'skin' || p.s === 'sense' && /^(Kovakalvo|Sarveiskalvo|Värikalvo|Mykiö)/.test(p.n); // skin, hair and the eyes between the lids
@@ -232,7 +232,7 @@ export async function start(A) {
   function unimage() {if (U.uHam.value.x) U.uHam.value.set(0, 0, 0, 0); if (!F.kuva) return; F.kuva = null; document.body.classList.remove('kuvaus'); if (U.uCut.value) A.setPlane(null); A.wake(2);}
   function worldMarks() {return (cond?.marks || []).slice(0, MARKS).map(m => {const part = byId.get(m.osa) || byId.get(cond.hot?.[0]), at = at3(m.p, part), n = m.suunta ? at3(m.p.map((v, i) => v + m.suunta[i]), part).sub(at).normalize() : new T.Vector3(0, 1, 0); return {at, r:m.r, n, ty:m.suunta ? ({painuma:900, poikki:1000, repeama:1100}[m.k] || 800) + (m.b || 0) : 0};});}
   async function image(mode, dir) { // mode: rontgen or magneetti
-    try {F.kuvaus ||= new (await import('./kuvaus.js')).Kuvaus(core); F.kuvaus.ready = () => A.wake(1);} catch (e) {console.warn('kuvaus', e); return false;}
+    try {await A.whole; F.kuvaus ||= new (await import('./kuvaus.js')).Kuvaus(core); F.kuvaus.ready = () => A.wake(1);} catch (e) {console.warn('kuvaus', e); return false;}
     if (dir) imgDir = dir; else if (cond) imgDir = SHOT[cond.id]?.[+(mode === 'magneetti')] || (mode === 'magneetti' ? 'pysty' : 'etu'); F.kuva = mode === 'rontgen' ? 'rontgen' : imgSeq; document.body.classList.add('kuvaus'); const L = worldMarks(); F.kuvaus.marks(L); F.kuvaus.aside(mode === 'rontgen' && L[0]?.at, imgDir === 'pysty', imgDir === 'poikki');
     const D = {pysty:[1,0,0], etu:[0,0,1], poikki:[0,1,.001]}[imgDir]; if (mode === 'magneetti') {A.setPlane(imgDir); if (L[0]) A.through(L[0].at);} else if (U.uCut.value) A.setPlane(null);
     const bx = new T.Box3(); if (L[0]) bx.setFromCenterAndSize(L[0].at, new T.Vector3().setScalar(cond.kuva_ala || Math.min(Math.abs(L[0].at.x) < 1 && L[0].at.y > 9 ? 1.25 : 1.8, Math.max(1.2, L[0].r*.055)))); A.frame(L[0] ? [{box:bx, to:new T.Vector3(), dom:0}] : P.filter(p => p.s === 'bone'), D); A.wake(3); return true;
@@ -542,7 +542,7 @@ export async function start(A) {
   function cutView(k) {const plane = k === 'sivu' ? 'pysty' : 'poikki', box = k === 'sivu' ? [[-1.6, 7.4, -2], [1.6, 14.2, 3.2]] : [[-2.2, 9.6, -1.6], [2.2, 10.2, 3]]; view({solid:P.filter(p => p.s !== 'lymf' && p.kind !== 4)}, A.CUTDIR[plane]); F.pins = []; A.setPlane(plane); A.through(new T.Vector3(.02, 10, .8)); A.frame([{box:new T.Box3(new T.Vector3(...box[0]), new T.Vector3(...box[1])), to:new T.Vector3(), dom:0}], k === 'sivu' ? [1, .05, .25] : [.1, 1, .75]);}
   function dials(own, layer, pins) {
     const my = ++shapeNo, wait = el('p', 'k', 'Ladataan kehon muotoa…'), base = KEHOT.normaali; own.append(wait);
-    import('./koostumuskuva.js').then(m => m.load(core).then(s => {
+    A.whole.then(() => import('./koostumuskuva.js')).then(m => m.load(core).then(s => {
       if (my !== shapeNo) return; shape = s; s.show({elin:1, sivu:2, poikki:2}[layer] || 0); const [f0, f1] = m.RANGE.fat, [l0, l1] = m.RANGE.lean, [b0, b1] = m.RANGE.belly, kg = v => s.numbers({...shapeS, lean:v}).muscle; let vs = false;
       const grid = el('div', 'saadot'), tab = el('dl', 'mitat'), odd = el('p', 'k'), low = el('p', 'k'), put = pins.map(p => p.at.clone());
       const dial = (k, n, a, b, step, say) => {const r = el('label'), i = document.createElement('input'), o = el('b'); i.type = 'range'; i.min = a; i.max = b; i.step = step; i.value = shapeS[k]; const tell = () => {o.textContent = say(); i.setAttribute('aria-valuetext', o.textContent); pct(i);}; let due = 0; i.oninput = () => {shapeS[k] = +i.value; cmp(false); read(); if (due) return; due = 1; requestAnimationFrame(() => {due = 0; if (my !== shapeNo) return; clearInterval(shapeT); s.set(shapeS); s.now = {...shapeS}; seat(); A.wake(2);});}; r.append(el('span', '', n), o, i); grid.append(r); return tell;};
@@ -595,7 +595,7 @@ export async function start(A) {
     Object.assign(body.q, body.rest); body.mob = null; for (const q in manual) body.set(q, manual[q]); body.load = 0; body.stand = body.balance = true; body.plant(); show(body.fk(body.q)); const none = []; $('agev').textContent = fi(a) + ' vuotta'; $('age').setAttribute('aria-valuetext', fi(a) + ' vuotta'); const e = $('age'); e.value = a; pct(e); for (const c of AC) {const o = document.getElementById('ik-' + c.id); if (o) {const p = c.pisteet, z = p.length < 2 ? Math.abs(a - p[0][0]) > 10 : a < p[0][0] - 2.5 || a > p[p.length-1][0] + 2.5; o.textContent = z ? 'ei mitattu' : val(c, av(c.id, a)); o.className = z ? 'na' : ''; none.push(z);} F.ageP?.[c.id]?.at(a);} F.ageSort?.(none); A.wake(1);
   }
   function ageLayer(k) {layer = k; const S = {iho:outer, rasva:coat, lihakset:p => p.s !== 'skin', luut:p => ['bone', 'cart', 'tooth', 'lig'].includes(p.s)}[k]; view({solid:P.filter(S), ghost:k === 'luut' ? find(/^skin$/) : []}, [.5,.05,1]);}
-  let aged = null; const loadAged = () => aged ||= import('./muoto.js').then(m => m.whole('data/vanha.bin')).then(b => {const p = P.find(p => p.id === 'FMA7163'); if (b && p) {core.aged(p, new Uint8Array(b)); A.wake(1);}}).catch(() => {});
+  let aged = null; const loadAged = () => aged ||= A.whole.then(() => import('./muoto.js')).then(m => m.whole('data/vanha.bin')).then(b => {const p = P.find(p => p.id === 'FMA7163'); if (b && p) {core.aged(p, new Uint8Array(b)); A.wake(1);}}).catch(() => {});
   function runAge(b) {
     loadAged();
     A.link('keho/ika'); stop(); demo = {n:'Ikääntyminen', age:1}; mark(b); ageLayer('iho'); transport({n:'Ikääntyminen', still:1, age:1}); F.ageP = {}; const box = el('div'), list = el('div');

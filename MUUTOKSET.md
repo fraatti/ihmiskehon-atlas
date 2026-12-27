@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.27.0, 27.12.2026
+
+**Nopeampi**
+- Ensimmäinen lataus: koko keho näkyy heti, kun kevyt alkumalli (noin 2 Mt) on ladattu. Tarkat muodot vaihtuvat tilalle taustalla.
+
 ## 0.26.0, 27.12.2026
 
 **Korjattu**
