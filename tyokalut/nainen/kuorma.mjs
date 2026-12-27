@@ -1,0 +1,5 @@
+import {readFileSync as R} from 'fs';import {Body,M} from './site/liike.js';const D=Math.PI/180;
+const b=new Body(JSON.parse(R('site/data/luusto.json')),JSON.parse(R('site/data/lihasmalli.json')));const L=JSON.parse(R('site/data/liikkeet.json')).klipit;
+for(const [id,x] of [['hauiskaanto',.25],['hauiskaanto',.5],['vipunosto',.5],['pystypunnerrus',.2],['kulmasoutu',.5],['ojentajat',.5],['maastaveto',.0],['maastaveto',.5],['kyykky',.5]]){const c=L.find(c=>c.id==id),n=c.k.length,F=c.q.length/n,f=Math.floor(x*(F-1));Object.assign(b.q,b.rest);c.k.forEach((k,i)=>b.q[k]=c.q[f*n+i]/10*D);b.root=undefined;
+b.load=c.kuorma.kg[0];b.at=c.kuorma.paikka;b.stand=b.balance=true;b.solve();const m={};b.unit.forEach(u=>{m[u.b+u.s]=[u.a,u.force]});const G=b.fk(b.q);const g=M.pt(G[b.ix.handL],[257,-157,748]);
+console.log(id,x,'eF',(b.q.eFL/D).toFixed(0),'grip',g.map(Math.round).join(),Object.entries(m).filter(e=>e[0].endsWith('L')).sort((a,c)=>c[1][0]-a[1][0]).slice(0,9).map(([k,v])=>k+(v[0]*100|0)).join(' '),'| res',Object.entries(b.res).filter(e=>Math.abs(e[1])>4).map(e=>e[0]+e[1].toFixed(0)).join(' '))}

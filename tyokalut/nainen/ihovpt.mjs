@@ -1,0 +1,2 @@
+import fs from 'fs';import {MeshoptDecoder as D} from './npm/node_modules/meshoptimizer/index.module.js';await D.ready;
+const m=JSON.parse(fs.readFileSync('site/data/osat.json')),p=m.parts.find(p=>p.id=='FMA7163'),B=fs.readFileSync('site/'+m.chunks[p.g].f),v=new Uint8Array(p.v*16);D.decodeVertexBuffer(v,p.v,16,B.subarray(p.o,p.o+p.b[0]));const u=new Uint16Array(v.buffer),f=new Float32Array(p.v*3);for(let i=0;i<p.v;i++)for(let k=0;k<3;k++)f[i*3+k]=u[i*8+k]*m.sc/65535+m.lo[k];fs.writeFileSync('t/iho.f32',Buffer.from(f.buffer));

@@ -1,0 +1,5 @@
+import {readFileSync as R} from 'fs';import {Body,M} from './site/liike.js';const D=Math.PI/180;
+const b=new Body(JSON.parse(R('site/data/luusto.json')),JSON.parse(R('site/data/lihasmalli.json')));const X=JSON.parse(R('site/data/liikkeet.json'));
+for(const id of ['hauiskaanto','pystypunnerrus','vipunosto','kulmasoutu','ojentajat','askelkyykkykuorma','kyykky','maastaveto','istumaannousu']){const c=X.klipit.find(c=>c.id==id),n=c.k.length,fps=c.fps||X.fps;const P=[];for(let f=0;f<c.f;f++){const q={...b.rest};c.k.forEach((k,i)=>q[k]=c.q[f*n+i]/10*D);const r=c.r.slice(f*6,f*6+6),th=Math.hypot(...r.slice(0,3))/1000,m=th<1e-6?M.id():M.rot(r.slice(0,3).map(v=>v/th/1000),th,[0,0,0]);m[3]=r[3];m[7]=r[4];m[11]=r[5];b.root=m;const G=b.fk(q);P.push(M.pt(G[b.ix.handL],[257,-157,748]))}
+const h=3,A=P.map((p,i)=>{const N=c.f,a=P[(i-h+N)%N],e=P[(i+h)%N];if(!c.loop&&(i<h||i>=N-h))return 0;return Math.hypot(...p.map((v,k)=>(a[k]-2*v+e[k])*(fps/h)**2/1000))});
+console.log(id,'fps',fps,'f',c.f,'loop',c.loop,'max a',Math.max(...A).toFixed(1),'@',A.indexOf(Math.max(...A)),'a(.5)',A[c.f>>1].toFixed(1),'z',P.filter((_,i)=>i%10==0).map(p=>Math.round(p[2])).join(' '))}

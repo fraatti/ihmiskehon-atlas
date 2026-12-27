@@ -63,6 +63,20 @@ def oikaise(P): # <folder of corrections>/<id>_oikaistu.npz: "d" for every point
         k=next(k for k,p in enumerate(P) if p[0]['id']==i);o,v,f=P[k];e,j=cKDTree(RAW[i][0]).query(v);assert e.max()<.01,i
         ALT[i]=v.copy();P[k]=(o,v+d[j],f)
     print('oikaistu',len(ALT),'osaa, enintään',max([np.linalg.norm(p[1]-ALT[p[0]['id']],axis=1).max() for p in P if p[0]['id'] in ALT],default=0).round(1),'mm')
+def kaulan_taite(P): # the scan is rough where the skin of the neck folds against itself: only the rough points there are evened out, alike in both shapes
+    import scipy.sparse as sp
+    k=next(k for k,p in enumerate(P) if p[0]['id']=='N_iho');o,v,f=P[k];n=len(v);e=np.r_[f[:,:2],f[:,1:],f[:,[2,0]]];W=sp.coo_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr();W.data[:]=1;W=sp.diags(1/np.maximum(np.asarray(W.sum(1)).ravel(),1))@W
+    N=vn(v,f);h=v[:,2].max()-v[:,2];x=v[:,0]-np.median(v[h<120,0]);a=np.degrees(np.arccos(np.clip((N[e[:,0]]*N[e[:,1]]).sum(1),-1,1)));b=np.zeros(n);np.maximum.at(b,e[:,0],a);np.maximum.at(b,e[:,1],a)
+    m=((b>10)&(h>198)&(h<268)&(np.abs(x)>45)).astype(float)
+    for _ in range(3):m=np.maximum(m,W@m*(W@m>.05))
+    for _ in range(4):m=W@m
+    m=np.clip(m*1.3,0,1)[:,None]
+    for nimi_,u in(('oikaistu',v),('kuvattu',ALT['N_iho'])):
+        w=u.copy()
+        for _ in range(25):w=w+m*.6*(W@w-w)
+        d=np.linalg.norm(w-u,axis=1);print('kaulan taite',nimi_,int((d>.1).sum()),'pistettä, 95 %% %.2f mm, enintään %.2f mm'%(np.percentile(d[d>.1],95),d.max()))
+        if nimi_=='oikaistu':P[k]=(o,w,f)
+        else:ALT['N_iho']=w
 def siirrot(P): # osat_*/siirrot.json: rigid moves {ids, m} (4x4 or 3x4, rows first)
     for q in sorted(glob.glob(R+'/osat_*/siirrot.json')):
         J=jlue(q)
@@ -189,7 +203,7 @@ def load():
                 if g:gone.append(siisti(g))
     for i in [i for i in V if not any(p[0]['id']==i for p in P)]:print('viite osalle, jota ei ole:',i)
     if pois:print('korvattu toisilla osilla',sorted(pois));P=[p for p in P if p[0]['id'] not in pois]
-    siirrot(P);sovitus.jalat(P,LUMPY);sovitus.ihon_alle(P);oikaise(P);tekstit.valit(P);return P,gone
+    siirrot(P);sovitus.jalat(P,LUMPY);sovitus.ihon_alle(P);oikaise(P);kaulan_taite(P);tekstit.valit(P);return P,gone
 def testi():
     D=pickle.load(open(R+'/data/hra.pkl','rb'));T=lambda v:np.stack([1000*v[:,0],-1000*v[:,2]-60,1000*v[:,1]+795],1);P=[]
     for k,s in(('3d-vh-f-skin','skin'),('VH_F_Pelvis','bone'),('VH_F_Uterus','uro'),('3d-vh-f-mammary-gland-l','uro'),('3d-vh-f-mammary-gland-r','uro'),('VH_F_Knee_L','bone'),('VH_F_Knee_R','bone'),('VH_F_Liver','digest')):

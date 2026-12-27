@@ -1,0 +1,4 @@
+import {readFileSync as R} from 'fs';import {Body} from './site/liike.js';const D=Math.PI/180;
+const b=new Body(JSON.parse(R('site/data/luusto.json')),JSON.parse(R('site/data/lihasmalli.json')));
+for(const [hF,kF,nF,sFE,load] of [[92,104,28,-12,60],[105,100,28,-12,60],[112,104,28,-15,60],[105,95,28,-22,60],[112,95,30,-22,0],[112,95,30,-22,60],[112,90,30,-25,100]]){Object.assign(b.q,b.rest);for(const s of 'RL')Object.assign(b.q,{['hF'+s]:hF*D,['kF'+s]:kF*D,['nF'+s]:nF*D});b.q.sFE=sFE*D;b.load=load;b.at='back';b.stand=b.balance=true;b.solve();
+const m={};b.unit.forEach(u=>{const k=u.b;m[k]=Math.max(m[k]||0,u.a)});console.log(hF,kF,nF,sFE,load,'com',b.com.map(Math.round).join(),'nF',(b.q.nFR/D).toFixed(0),'J',['hFR','kFR','nFR','sFE'].map(k=>k+b.joint[k].toFixed(0)+'/'+b.res[k].toFixed(0)).join(' '),Object.entries(m).sort((a,c)=>c[1]-a[1]).slice(0,12).map(([k,v])=>k+(v*100|0)).join(' '))}
