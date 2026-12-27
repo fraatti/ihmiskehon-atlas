@@ -42,6 +42,13 @@ GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun 
 - Tavoite: 60 kuvaa sekunnissa MacBook Air M1:llä ja iPhonella, muisti alle 500 Mt puhelimessa. Mittaa oikealla laitteella ennen kuin sanot jotain nopeaksi.
 - Koodi, jossa kommentit ovat englanniksi ja käyttöliittymän teksti suomeksi, on tapa koko repossa.
 
+## Milloin osa on riittävän tarkka
+
+- Ihmisten rakenne vaihtelee luonnostaan. Koon, muodon ja sijainnin ei tarvitse olla millilleen, kunhan ne ovat normaalin vaihtelun rajoissa ja osa näyttää oikealta.
+- Kun lähde ei ratkaise asiaa tai hiominen ei enää näy kuvassa, käytä yleistä anatomiatietoa ja siirry seuraavaan. Kaksi yritystä ilman näkyvää parannusta riittää.
+- Tarkkana pidetään sitä, minkä katsoja näkee virheenä: osa tulee ihon läpi, on irti, menee toisen sisään, on väärällä puolella tai kiinnittyy väärään paikkaan.
+- Muutaman millimetrin ylitys, jota ei näe kuvasta missään asennossa, ei estä vientiä.
+
 ## Mikä malli mihinkin työhön
 
 Valitse kevyin malli, joka selviää työstä. Nosta tasoa vasta, kun kevyempi on epäonnistunut tai työ kuuluu selvästi raskaammalle.

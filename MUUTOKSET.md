@@ -2,6 +2,14 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.16.1, 27.12.2026
+
+**Uutta**
+- Kehonkoostumuksen rasvaprosentin saa viiteen. Alle 11,5 prosentin arvot on merkitty arvioiksi.
+
+**Korjattu**
+- Ylipainoisen miehen rinta on litteämpi ja leveämpi, ja se jatkuu pehmeästi kainaloon ja vatsaan.
+
 ## 0.16.0, 27.12.2026
 
 **Uutta**

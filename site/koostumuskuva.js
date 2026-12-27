@@ -6,7 +6,7 @@ import * as T from 'three';
 import {HEAD, U, vert, Batch} from './ydin.js';
 
 const lerp = (a, b, t) => a + (b - a)*t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const HEIGHT = 1.76, RANGE = {fat:[10, 40], lean:[16.5, 28], belly:[-1.5, 2]};
+export const HEIGHT = 1.76, RANGE = {fat:[5, 40], lean:[16.5, 28], belly:[-1.5, 2]};
 let made = null;
 export const load = core => made ||= open(core).catch(e => {made = null; throw e;}); // fetched once, when the view is first opened
 
