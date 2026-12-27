@@ -9,7 +9,7 @@ export function mobile({$, button, html, nudge}) {
   const dock = html('div'), row = html('div'), chips = {}; dock.id = 'ala'; row.id = 'tyo'; row.setAttribute('role', 'toolbar'); row.setAttribute('aria-label', 'Työkalut');
   let tool = '', on = false, tab = '', aged = false;
   const choose = k => {tool = tool === k ? '' : k; sync();};
-  for (const [k, n] of [['saadot', 'Säädöt'], ['osat', 'Lisää osia'], ['auki', 'Räjäytä'], ['halki', 'Leikkaa']]) {const b = chips[k] = button(n, () => choose(k)); b.dataset.k = k; row.append(b);}
+  for (const [k, n] of [['nivel', 'Nivelet'], ['asento', 'Asennot'], ['notkeus', 'Liikkuvuus'], ['saadot', 'Säädöt'], ['osat', 'Lisää osia'], ['auki', 'Räjäytä'], ['halki', 'Leikkaa']]) {const b = chips[k] = button(n, () => choose(k)); b.dataset.k = k; row.append(b);}
   const names = button('Nimet', () => $('lab').click(), 'vaihto'); row.append(names);
   /* only the model on the screen, and one button back */
   const only = v => {body.classList.toggle('vain', v); full.setAttribute('aria-pressed', v); nudge();}, full = button('', () => only(!body.classList.contains('vain'))); full.id = 'vainm'; full.setAttribute('aria-pressed', false);
@@ -23,11 +23,14 @@ export function mobile({$, button, html, nudge}) {
     if (v) {for (const i of [...LEAD, 'menu', 'flip']) {const m = document.createComment(i); home.set(i, m); $(i).before(m);} body.append(dock); for (const i of LEAD) dock.append($(i)); dock.append(row); row.prepend($('menu')); row.append($('flip')); size.observe(dock);}
     else {size.disconnect(); for (const [i, m] of home) m.replaceWith($(i)); home.clear(); dock.remove();} sync();
   }
-  const shows = i => !$(i).hidden;
+  const shows = i => !$(i).hidden; let spot = null;
+  function pose() { // the joint sliders of the free pose stand in the dock, under the body they move
+    const f = $('free'), v = on && !!f && !f.hidden && body.dataset.tab === 'liike'; if (v && f.parentNode !== dock) {spot = document.createComment('free'); f.before(spot); dock.insertBefore(f, row);} else if (!v && f && f.parentNode === dock) {spot.isConnected ? spot.replaceWith(f) : f.remove();} return v;
+  }
   function sync() {
     if (!on) return; const t = body.dataset.tab; if (t !== tab) {tab = t; tool = '';}
-    const L = shows('run') ? ['spdl', 'ratel', 'agel', 'kgl', 'sevl'].filter(shows) : [], age = L.includes('agel'); if (age && !aged) tool = 'saadot'; aged = age;
-    const there = {saadot:L.length, osat:shows('ymp') && !$('ymp').classList.contains('paljas'), auki:t !== 'kipu', halki:t !== 'kipu'}; if (tool && !there[tool]) tool = '';
+    const P = pose(), L = shows('run') ? ['spdl', 'ratel', 'agel', 'kgl', 'sevl'].filter(shows) : [], age = L.includes('agel'); if (age && !aged) tool = 'saadot'; aged = age;
+    const there = {nivel:P, asento:P, notkeus:P, saadot:L.length, osat:shows('ymp') && !$('ymp').classList.contains('paljas'), auki:t !== 'kipu', halki:t !== 'kipu'}; if (tool && !there[tool]) tool = '';
     chips.saadot.textContent = L.length === 1 ? {spdl:'Nopeus', ratel:$('raten').textContent, agel:'Ikä', kgl:'Paino', sevl:'Vaikeus'}[L[0]] : 'Säädöt';
     for (const k in chips) {chips[k].hidden = !there[k]; chips[k].setAttribute('aria-pressed', tool === k);} names.hidden = t === 'kipu' || t === 'visa'; names.setAttribute('aria-pressed', $('lab').getAttribute('aria-pressed')); dock.dataset.tool = tool;
     for (const i of ['info', 'note']) if (!$(i).classList.contains('tall')) $(i).scrollTop = 0;

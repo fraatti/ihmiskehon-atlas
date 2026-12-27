@@ -98,3 +98,15 @@ body.pysty[data-tab=visa] #layers .sheeth{padding-top:2px}
 .pysty #t-visa:has(.again):not(:has(.again~.again))>*{grid-column:1/-1;margin:0 0 4px;padding:0}.pysty #t-visa:has(.again):not(:has(.again~.again))>:is(.k,.ask,.la){grid-column:1}.pysty #t-visa:has(.again):not(:has(.again~.again))>.again{grid-area:2/2/span 3;align-self:center;width:auto;margin:0;padding:0 16px}.pysty #t-visa:has(.again):not(:has(.again~.again))>.k:last-child{grid-column:1/-1}
 .pysty #t-visa .ask{font-size:25px}.pysty #t-visa>.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:0 16px}.pysty #t-visa>.chips button{flex:none}
 @media(max-width:390px){.pysty #modes{left:2px;right:46px}.pysty #modes button{font-size:15px;padding:0 1px}.pysty header{padding-right:2px}.puh.pysty #tyo{padding:2px;gap:0}.puh.pysty #tyo>button{font-size:14px;padding:0 5px}}
+
+/* free pose: round handles on the body and the sliders of one joint in the dock */
+#otteet{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}#otteet[hidden],body.vain #otteet,body.sheet #otteet{display:none}
+#otteet i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2px solid rgba(246,239,226,.9);background:rgba(255,217,168,.22);box-shadow:0 0 0 1px rgba(8,32,34,.5)}#otteet i.on{background:rgba(255,217,168,.65);border-color:var(--hot)}
+#otteet i.yli{background:rgba(255,217,168,.5);border-color:var(--hot)}@media(pointer:fine){#otteet i{left:-12px;top:-12px;width:24px;height:24px}}
+body:not(.puh) #free .sl[data-dof]:not(.valittu),body:not(.puh) #free.keski .puolet>:not(.palauta){display:none}body:not(.puh) #free .nivelet{margin-top:14px}body:not(.puh) #free .mob{margin-top:20px}
+#ala>#free{padding:4px 14px 2px;overflow-y:auto;flex:0 1 auto;min-height:0}#ala>#free>*{display:none;margin:0}#ala:not([data-tool=nivel],[data-tool=asento],[data-tool=notkeus])>#free{display:none}
+#ala[data-tool=asento]>#free>.asennot,#ala[data-tool=nivel]>#free>.chips:is(.nivelet,.puolet){display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin:0 -14px;padding:2px 14px}#ala>#free>.chips>button{flex:none;min-height:44px}
+#ala[data-tool=notkeus]>#free>.mob{display:block}#ala[data-tool=notkeus]>#free{max-height:34vh}#ala[data-tool=nivel]>#free .palauta{display:block;margin-left:auto}#ala[data-tool=nivel]>#free.keski>.puolet>:not(.palauta){visibility:hidden}
+#ala[data-tool=nivel]>#free>.sl.valittu{display:grid;grid-template-columns:128px 1fr 48px;align-items:center;gap:10px;min-height:42px}#ala>#free>.sl span{font-size:14px;line-height:1.15}#ala>#free>.sl input{grid-column:2;grid-row:1;width:100%;min-height:42px}#ala>#free>.sl output{grid-column:3;grid-row:1;text-align:right;font-size:14px}
+body.puh #ala:is([data-tool=nivel],[data-tool=asento],[data-tool=notkeus]) #run{display:none}
+body:not(.puh):has(#run:not([hidden])) #hint{bottom:270px}body:not(.puh) #free .chips{gap:4px}body:not(.puh) #free .chips button{padding:0 11px;font-size:14px;min-height:36px}@media(max-width:1000px){body:not(.puh) #free .chips button{min-height:44px}}
