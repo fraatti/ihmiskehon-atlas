@@ -2,6 +2,17 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.16.0, 27.12.2026
+
+**Uutta**
+- Aivo-selkäydinneste näkyy leikkauksissa aivojen ympärillä, uurteissa ja aivokammioissa.
+
+**Korjattu**
+- Aivojen ja kallon välinen rako otsan kohdalla on noin 3 mm (ennen noin 11 mm).
+- Aivokuoren ja valkean aineen välissä ei ole tyhjiä koloja.
+- Mahalaukku, suolet, rakko, ruokatorvi ja hengitystiet näkyvät leikkauksissa onttoina.
+- Kyykyn sivuleikkaus ei ole enää rakeinen.
+
 ## 0.15.0, 27.12.2026
 
 **Uutta**

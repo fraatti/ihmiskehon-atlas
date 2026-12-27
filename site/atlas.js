@@ -47,7 +47,7 @@ const OWN = [[/articular cartilage/,'#dfeaee','#c9d9e0'],[/auricle/,'#d9a184','#
   [/bronchus|trachea/,'#dccfc0','#b9a690'],[/labial/,'#bb7a6d','#a5645a'],[/gingiva/,'#cf8a83','#b5706b'],[/bladder/,'#d8a58c','#be8069'],
   [/^Sarveiskalvo/,'#dfeef2','#c9dfe6'],[/^Värikalvo/,'#4a6f86','#23414f'],[/^Mykiö/,'#e8f2f4','#cfe0e6'],[/^Kovakalvo \(silmä/,'#e8e2d8','#d9cfc2'],[/^Verkkokalvo/,'#c4573a','#9c3a26'],[/^Kieli$/,'#bd736a','#9c544e'],[/sylki|Kyynelrau/,'#dcae8e','#c08c6c'],[/kierukka|rustoreunus|^Kurkunkansi|^Rengasrusto|väliseinän/,'#d9e0dc','#bccac9'],[/kapseli|kalvo$/,'#ddd3c2','#bfae96'],
   [/^Keuhkovaltimo/,'#566ea6','#3e5383'],[/^Keuhkolaskimo/,'#b84238','#962c26'],[/^Porttila/,'#6b5d94','#504474'],[/testis|epidid/,'#e2cdb8','#cbab90'],[/eyeball/,'#f4f1ea','#e3dcd0'],[/hairs|eyebrows/,'#4a3222','#1d120c'],[/white matter|corpus callosum|fornix|commissure|capsule|stria|optic/,'#efe3d2','#d9c6b0'],
-  [/^(?!.*papillary).*ventricle$|aqueduct|foramen|canal|fossa/,'#7fb6c9','#5c96ad'],[/caudate|putamen|pallidus|thalamus|amygdala|hippocamp|colliculus|geniculate/,'#b9777e','#96555f'],
+  [/^(?!.*papillary).*ventricle$|aqueduct|foramen|canal|fossa|cerebrospinal fluid/,'#7fb6c9','#5c96ad'],[/caudate|putamen|pallidus|thalamus|amygdala|hippocamp|colliculus|geniculate/,'#b9777e','#96555f'],
   [/cerebellum/,'#cf9f8e','#b07c6d'],[/valve/,'#eed9c4','#d8b8a0'],[/pulmonary artery/,'#566ea6','#3e5383'],[/pulmonary vein/,'#b84238','#962c26'],[/diaphragm/,'#94392f','#692420']];
 
 const SYS = [ // panel rows
@@ -162,7 +162,7 @@ function dress(p) {
   let seed = 0; for (const ch of p.id) seed = (seed*31 + ch.charCodeAt(0)) % 997;
   const j = (seed/997 - .5), amt = {muscle:.12, nerve:.16, bone:.05, digest:.05}[p.s] || .03;
   for (const c of [a, b]) c.offsetHSL(j*amt*.16, j*amt*.4, (((seed*7)%997)/997 - .5)*amt*.55);
-  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
+  const hair = /hairs|eyebrows/.test(p.en), y = SYS.indexOf(sysOf(p.s)); if (!nainen.on && p.s === 'nerve') p.taso = p.en === 'cerebrospinal fluid' ? 103 : p.id === 'FMA61822' ? 110 : /poimu|poimut|lohko|^Aivosaari/.test(p.n) ? 105 : undefined; /* cut face: white matter over the inside of the cortex, both over the fluid */ p.kind = hair ? 4 : /diaphragm/.test(p.en) ? 2 : L.kind; p.glass = /^(Sarveiskalvo|Mykiö)/.test(p.n) && !(nainen.on && /cornea/.test(p.en)); // she has no iris to be seen through it
   const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : /articular cartilage/.test(p.en) ? .2 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : /articular cartilage/.test(p.en) ? .85 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
   core.put(p, 0, 0, 0, 0, 0); core.put(p, 1, a.r, a.g, a.b, rough); core.put(p, 2, b.r, b.g, b.b, cc); core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0);
   const heart = p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || !nainen.on && /^(Keuhko(valtimo|laskimot) haaroineen|Nouseva aortta|Aortan kaari|Keuhkovaltimorunko|(Ala|Ylä)onttolaskimo)/.test(p.n), lung = /lung|bronchus/.test(p.en);
@@ -230,7 +230,7 @@ if (nainen.on) {nainen.views(VIEWS); LOOKS.NAIS = 1; OWN.unshift(...nainen.OWN);
 const show = () => {hidden.clear(); faint.clear();};
 // the layers of a tooth stand in for the whole tooth when it is cut open or looked at in its own view
 const layered = p => view === 'hammas' || !!plane || !!scope && P.some(q => q.ham === (p.ham ?? p.k) && scope.has(q.k)) && !scope.has(p.ham ?? p.k), CUTTEETH = new Set();
-const st = p => hidden.has(p.k) || p.ham !== undefined && !layered(p) || CUTTEETH.has(p.k) && layered(p) || !scope && auricle(p) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
+const st = p => hidden.has(p.k) || p.taso === 103 && !plane && !(scope?.size < 12 && scope.has(p.k)) || p.ham !== undefined && !layered(p) || CUTTEETH.has(p.k) && layered(p) || !scope && auricle(p) ? 0 : scope ? (scope.has(p.k) ? (faint.has(p.k) ? 1 : 2) : F?.ghosts.has(p.k) ? 1 : 0) : exNow > .05 && p.s === 'skin' && mode.iho === 1 ? 0 : mode[sysOf(p.s).k]; // the outline of the skin does not stay round an exploded body
 const live = () => P.filter(p => p.m && st(p) === 2);
 
 function apply() { // recompute the exploded layout after a visibility change
@@ -517,7 +517,7 @@ function through(at) { // moves the cut to a point
 let cutter = null, uncut = false; const sliced = () => plane && !uncut; // leikkaus.js: paints what the plane cuts through. Fetched at the first cut, on a computer also beforehand when all is quiet
 function cutFace(now) {
   if (!cutter && ready && (sliced() || !small && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(m => {const c = new m.Cutface(core, {small:small || lite, wake:() => wake(1)}); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
-  if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), on = !scope && !fixed && exNow < .01 && !!s && st(s) > 0; cutter.setFat(on, on && mode.lih === 2);} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
+  if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), on = !scope && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && mode.lih === 2);} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
 function cutAt() {
   if (fixed) {U.uPl.value.copy(fixed()); U.uCut.value = 2; wake(2); return;}
