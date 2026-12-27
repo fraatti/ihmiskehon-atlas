@@ -26,7 +26,7 @@ Päivitetty 27.12.2026.
 | Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
-| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | mitat julkaistuihin, kuvat; hiippa- ja kolmiliuskaläppä eivät vielä liiku |
+| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; aivojen ja kallon rako otsalla korjattavana |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | 🟡 | 42 osaa lisätty, kuvat; korvasylkirauhanen 18 cm³, mitattu keskiarvo 28 cm³; makuhermo ja muutama haara puuttuu |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | 🔧 | jalkapohja valmis, muut kesken |
 
@@ -35,8 +35,8 @@ Päivitetty 27.12.2026.
 | Toive | Tila | Miten tarkistettu tai mitä puuttuu |
 |---|---|---|
 | Jokainen leikkaussuunta tarkastetaan erikseen | ✅ | sivulta, edestä ja ylhäältä tarkastettu, löydökset jaettu korjattaviksi |
-| Umpinainen kudos näkyy umpinaisena | 🔧 | syy löytyi piirtotavasta, uusi leikkauspinta tekeillä |
-| Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | 🔧 | samassa työssä |
+| Umpinainen kudos näkyy umpinaisena | 🟡 | väärää pintaa mitatuissa leikkauksissa enintään 1,2 % (ennen 23–46 %); suolen ontelo näkyy vielä rasvana |
+| Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | ✅ | kuvat edestä, sivulta ja liikkeessä |
 | Ontto terska ja lihasten sisäiset kuplat | ✅ | osien reunat mitattu umpinaisiksi, kuvat |
 | Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🔧 | ontelot valmiit paitsi ohutsuolessa, jonka mutkat menevät vielä toistensa läpi |
 | Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
@@ -50,9 +50,9 @@ Päivitetty 27.12.2026.
 | Maastavedon jalat pysyvät paikallaan | ✅ | mitattu alle 2 mm |
 | Liikkeet sulaviksi, jokainen läpi kuvasarjana | 🟡 | kaikki 33 liikettä ja 11 väärää tekniikkaa katsottu kuvasarjoina; toiston tasaisuus vielä mitattava |
 | Mikään osa ei tule liikkeissä ihon, välineiden tai toisten osien läpi, ja sille on testi | 🔧 | pyörän satulan kohdalla suonia ja hermoja roikkuu ilmassa ja menee satulan läpi |
-| Pyöräily: jalat eivät mene satulan läpi | 🔧 | reidet kulkevat satulan läpi; satulan muoto ja paikka korjataan |
-| Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🔧 | kivekset ja penis roikkuvat satulatolpan läpi |
-| Leikkaus liikkeissä ei poista ihoa väärästä paikasta | 🔧 | olkavarteen tulee aukko, vaikka säädin on ääriasennossa |
+| Pyöräily: jalat eivät mene satulan läpi | ✅ | testi viidellä pyörätyypillä: mikään osa ei ole satulan tai tolpan sisällä, kuvat |
+| Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🟡 | asento ja housut korjattu, kuvat; leikkauksessa vielä pieniä raitoja satulan vieressä |
+| Leikkaus liikkeissä ei poista ihoa väärästä paikasta | ✅ | pyöräily, kyykky, punnerrus ja vapaauinti kolmessa suunnassa, kuvat |
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🔧 | kuhmu pyöräillessä |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
 | Tasainen kuvanopeus liikkeissä | 🟡 | 60 kuvaa/s MacBook Air M1:llä; puhelimella ja läheltä katsottuna vielä mittaamatta |
@@ -68,6 +68,7 @@ Päivitetty 27.12.2026.
 |---|---|---|
 | Lepotila seisten: sydän, hengitys, tasapaino, silmät | ✅ | kuvasarja, 60 kuvaa/s |
 | Ruoansulatus ajassa, eri ruoat ja juomat | ✅ | julkaistut ajat |
+| Virtsa: juoman koko matka mahasta suolen ja munuaisten kautta rakkoon | 🔧 | maha ja suoli puuttuvat esityksestä, vaikka juoma valitaan |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
@@ -83,10 +84,10 @@ Päivitetty 27.12.2026.
 | Puhelimen säätimet ja tilankäyttö | ✅ | kuvat 402 × 780 |
 | Kameran ohjaus ja esittelyt | ✅ | kaikki seitsemän esittelyä katsottu kohtaus kerrallaan |
 | Ulkonäkö sama levossa ja liikutettaessa | ✅ | kuvien ero mitattu |
-| Nopeus läheltä ja leikattuna | 🔧 | nyt noin 30–45 kuvaa/s MacBook Air M1:llä |
+| Nopeus läheltä ja leikattuna | 🟡 | MacBook Air M1: läheltä ja leikattuna 50–62 kuvaa/s; puhelimella vielä mittaamatta |
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
-| Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
+| Testit, etteivät muutokset riko vanhaa | ✅ | tiedot, liike, rakenne, läpimeno, yksikkötestit ja selain jokaisella viennillä, CI alle 2 min; kuvavertailu ennen vientiä |
 | Versionumero sivulla, muutosloki ja tagit | ✅ | versio sivulla ja lokissa, GitHub luo tagin uudesta versiosta (v0.13.2 tarkistettu) |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |
