@@ -26,6 +26,7 @@ npx serve site
 | `site/nainen.js` | naisen malli, sen lähteet ja vertailu mittauksiin |
 | `site/tekniikka.js` | väärät suoritustekniikat ja vertailu oikeaan |
 | `site/karvat.js` | hiukset, kulmakarvat ja ihokarvat |
+| `site/housut.js` | treenishortsit liikkeiden ajaksi, itse mallinnettu, ei osa anatomiaa |
 | `site/haku.js` | haun arkisanat |
 | `site/laskuri.js` | ratkaisun ajo taustasäikeessä |
 | `site/ihopala.js` | ihon leikkausmalli |

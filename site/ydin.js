@@ -13,8 +13,9 @@ export const U = { // shared uniforms
   tP:{value:null}, tB:{value:null}, tG:{value:null}, tN:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
   uBr:{value:0}, uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
-  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()},
+  uAge:{value:new T.Vector4(0,0,0,0)}, uAge2:{value:new T.Vector4(0,0,0,0)}, uAgeW:{value:new T.Vector2()}, tA:{value:null}, uAn:{value:new T.Vector2()}, uKal:{value:new T.Vector4()}, uHou:{value:0},
 };
+/* uHou: shorts of the movement tab (housut.js): 1 the skin under them is not drawn, 2 nor is anything else there */
 /* uKal: male-pattern hair loss shown as a condition, hair falls out inside the marks (alopecia areata), body hair is gone inside the marks (burn), 1 when hair is drawn as strands (karvat.js) */
 /* uAge: shape change of the skin, wrinkles, share of grey hair, hair loss front (Norwood order); uAge2: muscle thinning, mm per step of the skin displacement, age spots, sag of brightness
    uHb: atrial contraction, ventricular contraction (0..1); uTau: seconds since the last and the previous heartbeat, pulse wave speed mm/s, pulse strength
@@ -28,7 +29,11 @@ float mb(float w){return w<0.?w:w<1000.?mod(w,100.):mod(w,100.)-50.;}
 float span(vec4 s,float f){if(s.y<=s.x)return 1.;float e=max((s.y-s.x)*s.w,1e-5);return smoothstep(s.x,s.x+e,f)*(1.-smoothstep(s.y-e,s.y,f));}`;
 export const NOR = `float norw(vec3 p){p.x=abs(p.x);float k=.09;return -k*log(exp(-(.05+distance(p,vec3(47.,1597.,158.))/85.)/k)+exp(-(.36+distance(p,vec3(0.,1626.,38.))/105.)/k)+exp(-(.38+distance(p,vec3(0.,1596.,174.))/95.)/k))+max(0.,1592.-p.y)/38.;}
 `; // order of hair loss on the scalp (norwood in karvat.js)
+// where the shorts cover the body, by the place at rest: their edges are at 588 mm on the thighs and at the waist at 962 mm in front, 976 mm behind. The hands hang at the same height and are told apart by their bones (9-29, 35-55 in luusto.json).
+const HOU = `float hou(vec3 q){return min(q.y-588.,962.-q.y+14.*smoothstep(-60.,20.,-q.z));}
+`;
 export const HEAD = `
+uniform float uHou;${HOU}bool arm(float g){return g>8.5&&g<29.5||g>34.5&&g<55.5;}
 attribute vec4 pa,nt,fb,bi,bw;attribute float pid;
 uniform highp sampler2D tP,tB;uniform sampler2D tG,tA;uniform vec2 uAn;uniform vec3 uLo;uniform float uSc,uBr,uSev,uRest;uniform vec2 uAgeW;uniform vec4 uKal,uAge,uAge2,uHb,uTau,uFx,uAir,uMk[${MARKS}],uMc[${MARKS}];
 ${KNOB}
@@ -77,14 +82,14 @@ void body(out vec3 P,out vec3 N){
   float mk;vec3 p=q;deform(p,n,q,flow,t5,t6,mk);p*=.01;
   vec4 w=bw/255.;vec3 o=vec3(0.),m=vec3(0.);
   if(uRest>.5){o=p;m=n;}else for(int i=0;i<4;i++){float k=w[i];if(k<=0.)continue;float g=bi[i];vec4 a=fetchB(g,0),b=fetchB(g,1),c=fetchB(g,2);vec4 h=vec4(p,1.);o+=k*vec3(dot(a,h),dot(b,h),dot(c,h));m+=k*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}
-  P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(t6.x>9.5)vFib=vec3(0.);
+  P=o+t0.xyz;N=m;vRest=q;vW=P;vFib=t6.x>8.5?zup(sg(fb.xyz)):vec3(0.);float ao=floor(pa.w/256.);vAF=vec4((pa.w-ao*256.)/255.,ao/255.,t6.x>8.5?nt.w/255.:flow,mk);vPid=pid;vEx=t6.x>9.5?sk?-fb.w/255.:max(fb.w,1.)/255.:0.;if(uHou>0.&&(sk||uHou>1.5)&&hou(q)>-40.&&!arm(bi.x))vEx=-2.;if(t6.x>9.5)vFib=vec3(0.);
   #ifdef KIND
   #if KIND==4||KIND==3
   vFib=n;
   #endif
   #endif
 }`;
-const FHEAD = `centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
+const FHEAD = `uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;flat varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN;uniform float uCut,uGrp,uDis[16],uSev,uHeat;uniform vec4 uKal,uAge,uAge2,uPl,uTau,uFx,uFlow,uMk[${MARKS}],uMc[${MARKS}];
 ${KNOB}
 ${NOR}
 float kalju(){return uKal.x<0.?-uKal.x:uKal.x*(.2+.8*uSev);}
@@ -113,6 +118,7 @@ vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
  if(uFx.z>0.&&ty>3.5&&ty<4.5&&hotm>0.){float s=(fract((f-uFlow.z)/520.)-.5)*520.;o+=vec3(1.,.93,.55)*exp(-s*s/900.)*2.2*uFx.z;}
  return o;}`;
 const DISC = `
+ if(uHou>0.&&vEx<-1.&&hou(vRest)>16.)discard; // 16 mm of skin goes in under the edges of the shorts
  if(uSev>0.&&PF(5).w>0.)for(int i=0;i<${MARKS};i++)if(uMc[i].w>999.&&uMc[i].w<1099.&&torn(vRest-uMk[i].xyz,uMc[i].xyz,uMk[i].w,uMc[i].w-1000.)<0.)discard;
 #ifndef KIND
  if(PF(8).y>13.5&&PF(6).y<30.)discard; // the thin sheet of eyebrow hairs throws no speckled shadow on the skin under it
@@ -126,7 +132,7 @@ const DISC = `
  if(dis>0.){float dn=vn(vRest*.055)*.6+vn(vRest*.21)*.4;float dh=dis*1.5-.25+(dn-.5)*.5;float dv=vRest.y/1685.;if(dv>1.-dh)discard;dedge=smoothstep(.035,.0,1.-dh-dv);}
 #endif`;
 const share = s => Object.assign(s.uniforms, U);
-const vert = src => (HEAD + '\n' + src).replace('#include <batching_pars_vertex>', '').replace('#include <batching_vertex>', 'vec3 gP,gN;body(gP,gN);')
+export const vert = src => (HEAD + '\n' + src).replace('#include <batching_pars_vertex>', '').replace('#include <batching_vertex>', 'vec3 gP,gN;body(gP,gN);')
   .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=gN;').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*gN;')
   .replace('#include <begin_vertex>', 'vec3 transformed=gP;').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(gP,1.);gl_Position=projectionMatrix*mvPosition;')
   .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(gP,1.);');
@@ -167,7 +173,7 @@ export function tissue(kind, cuts) {
       .replace('#include <color_fragment>', `
         vec4 t0=PF(0),t1=PF(1),t2=PF(2),t5=PF(5),t6=PF(6),t8=PF(8);vec2 AO=clamp(vAF.xy,0.,1.);float lost=0.;
         #if KIND==3
-        if(vEx<-.004){float g=max(uAge.w,kalju());if(g>0.)lost=smoothstep(-.16,.17,g-norw(vRest)+(vn(vRest*.11)-.5)*.10)*smoothstep(0.,.06,g);}
+        if(vEx<-.004&&vRest.y>1400.){float g=max(uAge.w,kalju());if(g>0.)lost=smoothstep(-.16,.17,g-norw(vRest)+(vn(vRest*.11)-.5)*.10)*smoothstep(0.,.06,g);}
         #endif
         AO.y=mix(AO.y,1.,lost); /* a bald scalp is no longer in the shade of hair */ float occ=AO.x*mix(1.,AO.y,uGrp*.75);float mkw=0.,matt=0.;vec3 uB=t2.rgb;vec3 gh=vec3(0.);float rgh=0.;vec3 cA=t1.rgb;float big=vn(vRest*.045);
         #if KIND==1
@@ -210,7 +216,7 @@ export function tissue(kind, cuts) {
           vec3 cc=vRest/27.,ci=floor(cc);float mr=h3(ci+9.);if(mr>.90){vec3 o=.25+.5*fract(mr*vec3(173.,391.,947.));float d=length((cc-ci-o)*27.);cA=mix(cA,vec3(.30,.16,.10),(1.-smoothstep(.5,1.1+fract(mr*61.)*1.3,d))*.62);} // a few moles
           #endif
           rgh+=(n1-.5)*.10*kf+(big-.5)*.10;
-          if(vEx<-.004){ // roots of the hair on the scalp, a thin down where it has gone
+          if(vEx<-.004&&vRest.y>1400.){ // roots of the hair on the scalp, a thin down where it has gone
             float rt=-vEx,ed=smoothstep(.0,.34,rt+(blo-.5)*.12),ha=1.-lost,gy=clamp(uAge.z,0.,1.);
             if(uKal.y>0.&&uSev>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w>0.)ha*=smoothstep(.86,1.02,distance(vRest,k.xyz)/(k.w*(.5+.5*uSev)));}
             cA=mix(cA,mix(vec3(.050,.030,.021),vec3(.26,.235,.205),gy)*(.8+.4*g2.x),ed*(uKal.w>0.?.92*ha*ha:.16+.62*ha)*(.80+.4*(n1-.5)*kf));rgh+=.12*ha*ed-.13*(1.-ha);cA=mix(cA,cA*vec3(1.05,.95,.92),lost*.5);}

@@ -99,6 +99,7 @@ export async function grow(core, {small}) {
     if(kind<.5){float g=max(uAge.w,uKal.x<0.?-uKal.x:uKal.x*(.2+.8*uSev)),x=g-kd.x*2.;op=smoothstep(0.,.06,g);float mini=smoothstep(-.34,.10,x)*op,gone=smoothstep(-.16,.17,x)*op;if(kd.y<gone*1.01)show=0.;flat1=mini;w*=1.-.62*mini;cut=(1.-.62*mini)*(1.-.38*uAge.x);op=gone;} // hairs turn finer and shorter before they are gone
     else if(kind<1.5){cut=1.+.28*smoothstep(.5,1.,uAge.x);w*=1.+.35*smoothstep(.5,1.,uAge.x);if(kd.y<.30*uAge.x)show=0.;}
     else if(kd.y<ke.w*smoothstep(.45,1.,uAge.x))show=0.; // shins and armpits thin out in old age
+    if(uHou>0.&&(hou(q)>0.&&!arm(bi.x)||kind>1.5&&abs(abs(q.x)-145.)<34.&&abs(q.y-1165.)<74.))show=0.; // under the shorts, and in the fold under the arm, whose skin lies elsewhere while the body moves
     if(uSev>0.&&(uKal.y>0.||uKal.z>0.))for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];if(k.w<=0.||kind<.5&&uKal.y<=0.||uKal.z>0.&&kind<.5)continue;float d=distance(q,k.xyz)/(k.w*(.5+.5*uSev));if(d+(kd.y-.5)*.16<(uKal.z>0.?.85:.92)){show=0.;}else if(uKal.y>0.&&distance(q+c3.xyz*L*kd.z*2.,k.xyz)<k.w*(.5+.5*uSev)*1.02)cut*=.42;else if(uKal.y>0.&&d+(kd.w-.5)*.2<1.06)cut*=.3;}
     mat3 M=mat3(1.);if(uRest<.5){vec4 bk=bw/255.;vec3 r0=vec3(0.),r1=vec3(0.),r2=vec3(0.);for(int i=0;i<4;i++)if(bk[i]>0.){r0+=bk[i]*fetchB(bi[i],0).xyz;r1+=bk[i]*fetchB(bi[i],1).xyz;r2+=bk[i]*fetchB(bi[i],2).xyz;}M=transpose(mat3(r0,r1,r2));}
     float t=position.y*cut,s=1.-t,m=L*kd.z*2.;vec3 b1=c1.xyz*m,b2=c2.xyz*m,b3=c3.xyz*m,c=3.*s*s*t*b1+3.*s*t*t*b2+t*t*t*b3,d=3.*s*s*b1+6.*s*t*(b2-b1)+3.*t*t*(b3-b2);

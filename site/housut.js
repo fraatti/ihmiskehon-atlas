@@ -1,0 +1,41 @@
+// Training shorts of the movement tab, and the flank under the lifted arm. The shorts are not a part of the body: no name, cannot be touched, not counted. The cloth (data/housut.bin) moves with the same bones and body shape as the skin,
+// and the skin and the hairs under it are not drawn (uHou in ydin.js), so nothing can come through.
+import * as T from 'three';
+import {HEAD, U, vert} from './ydin.js';
+
+let made = null;
+export const wear = core => made ||= sew(core).catch(e => {made = null; throw e;}); // fetched once, the first time the shorts are needed; a failed fetch can be tried again
+async function sew(core) {
+  const r = await fetch('data/housut.bin'); if (!r.ok) throw Error('housut ' + r.status); const b = await r.arrayBuffer(), [n, m] = new Uint32Array(b, 0, 2), skin = core.P.find(p => p.en === 'skin');
+  // The flank under the arm: in the still body the skins of arm and trunk run through each other there. While the body moves, those vertices lie on a smooth flank instead.
+  const at = 8 + n*24 + m*2 + (m & 1)*2, q = new Uint32Array(b, at, 1)[0], who = new Uint32Array(b, at + 4, q), row = new Uint8Array(b, at + 4 + q*4, q*16), c = core.c, still = new Uint8Array(skin.v*16);
+  c.bindBuffer(c.COPY_READ_BUFFER, core.b.v); c.getBufferSubData(c.COPY_READ_BUFFER, skin.v0*16, still); c.bindBuffer(c.COPY_READ_BUFFER, null); const moving = still.slice(); who.forEach((v, i) => moving.set(row.subarray(i*16, i*16 + 16), v*16));
+  const g = new T.BufferGeometry(), v16 = new T.InterleavedBuffer(new Uint16Array(b, 8, n*8), 8), v8 = new T.InterleavedBuffer(new Uint8Array(b, 8, n*16), 16), w = new T.InterleavedBuffer(new Uint8Array(b, 8 + n*16, n*8), 8);
+  for (const [k, d, o] of [['pa', v16, 0], ['nt', v8, 8], ['fb', v8, 12], ['bi', w, 0], ['bw', w, 4]]) g.setAttribute(k, new T.InterleavedBufferAttribute(d, 4, o));
+  g.setAttribute('pid', new T.BufferAttribute(new Uint16Array(n).fill(skin.k), 1)); g.setIndex(new T.BufferAttribute(new Uint16Array(b, 8 + n*24, m), 1));
+  const own = s => s.replace('if(sk&&uAn.y>0.', 'if(false&&uAn.y>0.').replace('127.*uAge2.y*ageF(q);', '127.*uAge2.y*ageF(q)+n*3.*max(uAgeW.x,min(uAgeW.y,1.));'), /* an aged belly needs 3 mm more room */ gone = 'if(uCut>.5&&dot(vW,uPl.xyz)>uPl.w||uDis[0]>0.&&vRest.y/1685.>1.25-uDis[0]*1.5)discard;'; // cut and faded in with the skin
+  const VARY = 'centroid varying vec3 vRest,vW;centroid varying vec4 vAF;uniform float uCut,uDis[16];uniform vec4 uPl;uniform highp sampler3D tN;\n';
+  const mat = new T.MeshStandardMaterial({roughness:.92, metalness:0, side:T.DoubleSide}); mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U); s.vertexShader = own(vert(s.vertexShader));
+    s.fragmentShader = (VARY + `float vn(vec3 x){vec3 i=floor(x),f=x-i;return texture(tN,(i+f*f*(3.-2.*f)+.5)/64.).r;}
+float fold(vec3 p,float e){ // height of the cloth in mm: long soft folds that run out from the groin and down the legs, gathers under the waistband
+  float s=p.x<0.?-1.:1.;vec2 d=vec2(abs(p.x)-20.,p.y-745.);float r=length(d),a=atan(d.y,d.x),leg=smoothstep(790.,700.,p.y);
+  float h=(vn(vec3(a*3.4+s*5.,r*.012,p.z*.016+s*3.))-.5)*3.2*smoothstep(12.,60.,r)*(1.-.65*leg);
+  h+=(vn(vec3(p.x*.040,p.y*.011,p.z*.040)+s*7.)-.5)*3.6*leg;h+=(vn(p*vec3(.10,.018,.10)+31.)-.5)*1.1*smoothstep(26.,40.,e)*(1.-smoothstep(60.,130.,e))*smoothstep(850.,885.,p.y);
+  return h*.7*smoothstep(4.,34.,e)*mix(1.,smoothstep(3.,40.,abs(p.x)),smoothstep(690.,740.,p.y));}\n` + s.fragmentShader).replace('#include <clipping_planes_fragment>', gone)
+      .replace('#include <color_fragment>', `float e=vAF.z*85.,band=step(850.,vRest.y);vec3 c=vec3(.0125,.0140,.0175);float px=max(length(fwidth(vRest)),.02);
+        c*=.86+.28*vn(vRest*.05)+.16*(vn(vRest*1.3)-.5)*(1.-smoothstep(.3,1.2,px));
+        float cu=mix(17.,29.,band),li=(1.-smoothstep(.5,.5+max(px,.35),abs(e-cu)))*min(1.,1.2/max(px,.4));c*=1.-.45*li; // stitches of the hem and the lower edge of the waistband
+        if(!gl_FrontFacing)c*=.55;diffuseColor.rgb=c;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {float h=fold(vRest,e)+.5*smoothstep(cu+1.2,cu-1.2,e)+(band>.5?.22*sin(atan(vRest.x,vRest.z-60.)*190.)*smoothstep(29.,26.,e)*(1.-smoothstep(.4,1.4,px)):0.);
+         vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*.01*(dFdx(h)*r1+dFdy(h)*r2);float mg=length(gr)/max(abs(dt),1e-12);gr*=1./(1.+mg*.7);vec3 nn=abs(dt)*normal-gr;float nl=dot(nn,nn);if(nl>1e-30)normal=nn/sqrt(nl);}`)
+      .replace('#include <opaque_fragment>', `{float f=pow(1.-clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.),2.5);outgoingLight+=vec3(.010,.0115,.014)*f*2.;} // the nap of the cloth catches light at the edges
+        #include <opaque_fragment>`);
+  }; mat.customProgramCacheKey = () => 'housut';
+  const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
+  const dm = mesh.customDepthMaterial = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:T.DoubleSide}); dm.onBeforeCompile = s => {Object.assign(s.uniforms, U); s.vertexShader = own(vert(s.vertexShader)); s.fragmentShader = VARY + s.fragmentShader.replace('#include <clipping_planes_fragment>', gone);}; dm.customProgramCacheKey = () => 'housut-varjo';
+  const veil = new T.Mesh(g, new T.ShaderMaterial({uniforms:{...U}, side:T.DoubleSide, blending:T.NoBlending, vertexShader:own(HEAD) + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader:'void main(){gl_FragColor=vec4(0.);}'})); veil.frustumCulled = false; veil.matrixAutoUpdate = false; veil.visible = false; // a tap on the cloth finds nothing
+  core.scene.add(mesh); core.pickS.add(veil);
+  return core.shorts = {on:false, set(on) {this.on = mesh.visible = veil.visible = on; core.send(core.b.v, skin.v0*16, on ? moving : still);}};
+}
