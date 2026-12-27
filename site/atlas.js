@@ -47,7 +47,7 @@ const OWN = [[/articular cartilage/,'#dfeaee','#c9d9e0'],[/auricle/,'#d9a184','#
   [/bronchus|trachea/,'#dccfc0','#b9a690'],[/labial/,'#bb7a6d','#a5645a'],[/gingiva/,'#cf8a83','#b5706b'],[/bladder/,'#d8a58c','#be8069'],
   [/^Sarveiskalvo/,'#dfeef2','#c9dfe6'],[/^Värikalvo/,'#4a6f86','#23414f'],[/^Mykiö/,'#e8f2f4','#cfe0e6'],[/^Kovakalvo \(silmä/,'#e8e2d8','#d9cfc2'],[/^Verkkokalvo/,'#c4573a','#9c3a26'],[/^Kieli$/,'#bd736a','#9c544e'],[/sylki|Kyynelrau/,'#dcae8e','#c08c6c'],[/kierukka|rustoreunus|^Kurkunkansi|^Rengasrusto|väliseinän/,'#d9e0dc','#bccac9'],[/kapseli|kalvo$/,'#ddd3c2','#bfae96'],
   [/^Keuhkovaltimo/,'#566ea6','#3e5383'],[/^Keuhkolaskimo/,'#b84238','#962c26'],[/^Porttila/,'#6b5d94','#504474'],[/testis|epidid/,'#e2cdb8','#cbab90'],[/eyeball/,'#f4f1ea','#e3dcd0'],[/hairs|eyebrows/,'#4a3222','#1d120c'],[/white matter|corpus callosum|fornix|commissure|capsule|stria|optic/,'#efe3d2','#d9c6b0'],
-  [/ventricle$|aqueduct|foramen|canal|fossa/,'#7fb6c9','#5c96ad'],[/caudate|putamen|pallidus|thalamus|amygdala|hippocamp|colliculus|geniculate/,'#b9777e','#96555f'],
+  [/^(?!.*papillary).*ventricle$|aqueduct|foramen|canal|fossa/,'#7fb6c9','#5c96ad'],[/caudate|putamen|pallidus|thalamus|amygdala|hippocamp|colliculus|geniculate/,'#b9777e','#96555f'],
   [/cerebellum/,'#cf9f8e','#b07c6d'],[/valve/,'#eed9c4','#d8b8a0'],[/pulmonary artery/,'#566ea6','#3e5383'],[/pulmonary vein/,'#b84238','#962c26'],[/diaphragm/,'#94392f','#692420']];
 
 const SYS = [ // panel rows
@@ -200,9 +200,9 @@ const VIEWS = {
   korva:['Korva', p => p.id.startsWith('korva') && p.e === 'L'],
   selkaranka:['Selkäranka', p => /vertebra|atlas|axis|sacrum/.test(p.en) || ['spinal_cord','cauda','spinal_n_L','spinal_n_R'].includes(p.id)],
   selkasiteet:['Selkärangan siteet', p => /vertebra|atlas|axis|sacrum/.test(p.en) || p.n.startsWith('Välilevy ') || /^(selka_|keltaside_|okahaarakeside_|nivelrusto_fasetit_)/.test(p.id)],
-  rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humerus/.test(p.en)],
+  rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humer|glenoid/.test(p.en)],
   sydan:['Sydän', heartish],
-  vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
+  vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r) && !/penis|cavernos|spongios|testis|epididym|scrot|urethra|deferen|spermatic|glans/.test(p.en)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
   lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäk|Korppilisäkkeen|Olkaluun poikittainen|Lapaluun (ylempi|alempi) poikittainen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
