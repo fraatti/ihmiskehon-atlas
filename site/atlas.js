@@ -106,7 +106,7 @@ const gl = new T.WebGLRenderer({canvas, context, antialias:!lite, alpha:true, po
 vaihe('grafiikka auki'); gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1.5;
 gl.shadowMap.enabled = fall.n < 2; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
 const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
-const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = Math.min(maxRatio, +store.get('atlas-tarkkuus') || maxRatio), sharp = true; // as sharp in motion as at rest, unless this device has been too slow for it
+const maxRatio = Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][fall.n]); let ratio = Math.min(maxRatio, +store.get('atlas-terävyys') || maxRatio), sharp = true; // as sharp in motion as at rest, unless this device has been too slow for it
 let steady = 0, away = false; // steady: when the page had loaded and run for a while
 canvas.addEventListener('webglcontextlost', e => {e.preventDefault(); vaihe('grafiikka katkesi'); away = document.hidden; if (!away && (!steady || performance.now() - steady < 2e4)) fall.up('grafiikkamuisti katkesi');});
 canvas.addEventListener('webglcontextrestored', () => {if (fall.n < 3) location.reload();}); // phones drop the graphics memory of background tabs
@@ -690,7 +690,16 @@ function tick(now) {
   if (shadowDirty && (!F?.playing || slow < 20 || (odd = !odd))) {lights(live()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
   const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
   scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} labels();
-  if (ready && gap < 400 && now - moveAt < 700) {slow = slow*.9 + gap*.1; const ms = timer.ms, over = slow > (ms ? 42 : 25) || ms > 18; /* Safari and DuckDuckGo do not tell the drawing time: there the pace of the frames decides */ if (over && ratio > 1) {ratio = Math.max(1, ratio*.8); store.set('atlas-tarkkuus', ratio.toFixed(2)); slow = 20; timer.ms = 0; size();} else if (ms && ms < 8 && slow < 24 && ratio < maxRatio) {ratio = Math.min(maxRatio, ratio*1.2); store.set('atlas-tarkkuus', ratio.toFixed(2)); timer.ms = 0; size();}}
+  if (ready && gap < 400 && now - moveAt < 700) pacing(gap);
+}
+
+// Sharpness in motion: it gives way only when the pictures have come slowly for over a second (a single hitch, such as the first turn after loading, is not a reason), and it comes back when there is time again.
+let lag = 0, easy = 0, tries = 0;
+function pacing(gap) {
+  slow = slow*.9 + gap*.1; const ms = timer.ms, low = maxRatio > 1.5 ? 1.25 : 1; // Safari and DuckDuckGo do not tell the drawing time: there the pace of the frames decides
+  if (slow > (ms ? 42 : 30) || ms > 20) {lag += gap; easy = 0;} else {lag = Math.max(0, lag - gap); easy = slow < (ms ? 24 : 19) && ms < 10 ? easy + gap : 0;}
+  if (lag > 1200 && ratio > (slow > 45 ? 1 : low)) {ratio = Math.max(slow > 45 ? 1 : low, ratio*.85); tries++;} else if (easy > 3000*(1 + tries) && ratio < maxRatio) ratio = Math.min(maxRatio, ratio*1.18); else return;
+  store.set('atlas-terävyys', ratio.toFixed(2)); lag = easy = 0; timer.ms = 0; size();
 }
 
 let sewn = 0; // the shorts: in the movement tab only, over the whole skin
