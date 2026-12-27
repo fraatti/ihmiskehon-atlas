@@ -203,7 +203,7 @@ const VIEWS = {
   rintakeha:['Rintakehä', p => (p.r === 'rinta' && ['bone','cart','resp','heart','artery','vein'].includes(p.s) || /rib$|costal cart|sternum|xiphoid|clavicle|diaphragm|esophagus/.test(p.en)) && !p.x && !/cervical|lumbar|scapula|humer|glenoid/.test(p.en)],
   sydan:['Sydän', heartish],
   vatsa:['Vatsan elimet', p => (['digest','uro','endo'].includes(p.s) && ['vatsa','lantio'].includes(p.r) && !/penis|cavernos|spongios|testis|epididym|scrot|urethra|deferen|spermatic|glans/.test(p.en)) || /kidney|adrenal|stomach|liver/.test(p.en) || /^(Vatsa-aort|Munuais|Maksaval|Maksala|Perna|Porttila|Ylempi suolil|Alempi suolil|Mahalaukun|Sisusval|Alaontto)/.test(p.n)],
-  lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
+  lantio:['Lantio', p => p.r === 'lantio' && p.s !== 'skin' && !/oblique|abdominis|gracilis/.test(p.en) && !/^(Käden|Jalkaterän|Syvä reisiv)/.test(p.n) && p.rbox.max.y - p.rbox.min.y < 7],
   kasivarsi:['Käsivarsi', p => (p.r === 'kasivarsi' || p.r === 'kasi' || /scapula|clavicle|spinatus|teres|subscap/.test(p.en) || /^(Kainalo|Olkanivelen|Olkalisäk|Korppilisäkkeen|Olkaluun poikittainen|Lapaluun (ylempi|alempi) poikittainen|Hartiapunos$)/.test(p.n)) && p.c.x > 0 && p.s !== 'skin'],
   kasi:['Käsi', p => p.r === 'kasi' && p.c.x > 0 && p.s !== 'skin'],
   kasisiteet:['Käden siteet', p => p.c.x > 0 && (p.r === 'kasi' && ['bone','lig','cart'].includes(p.s) && !/^kasi_/.test(p.id) || p.s === 'bone' && /(radius|ulna)$/.test(p.en))],
