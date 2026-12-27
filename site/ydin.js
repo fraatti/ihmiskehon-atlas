@@ -396,7 +396,8 @@ export function tissue(kind, cuts, deep = cuts) { // deep: sets the depth itself
               else if(t8.y>8.5&&t8.y<9.5)cc=mix(vec3(.80,.62,.52),uB*uB*.7,smoothstep(.6,1.8,dp));
               else cc*=.9+.2*c1;
             #elif KIND==2
-              cc=mix(cc*.92,t1.rgb*1.08,c2)*(.88+.24*mix(.5,c1,ks));cc=mix(cc,cc*vec3(.5,.3,.3),line(c2,.02)*.4);
+              cc=mix(cc*.92,t1.rgb*1.08,c2)*(.88+.24*mix(.5,c1,ks));if(t8.y>19.5&&t8.y<20.5){if(vAF.z<50.)cc=vec3(.84,.74,.65)*(.93+.14*c1);else{vec3 Q=RO*R;float a=fade(Q*1.5),b=fade(Q*3.4),m=(vn(Q*1.5)-.5)*1.2,k=(vn(Q*3.4)-.5)*1.1,w=max(1.-smoothstep(.05,.21,abs(m+k*.35)),.8*(1.-smoothstep(.04,.2,abs(k))));cc=mix(vec3(.27,.065,.06),vec3(.70,.40,.33),mix(.47,w,a*(.45+.55*b)))*(.9+.2*c2);}} /* erectile tissue: beams and blood spaces inside a light fibrous coat */
+              else cc*=1.+.10*(vn(R*2.6)-.5)*ks; // even, finely grained
             #endif
             if(uHam.x>.5&&uHam.x<1.5&&uSev>0.){float s=hamS(uSev),nz=vn(R*2.6);
               if(t8.y>18.5){float d=decay(R,s,nz);cc=mix(cc,mix(vec3(1.3,1.29,1.24),mix(vec3(.36,.18,.07),vec3(.025,.014,.01),smoothstep(.3,.85,d)),smoothstep(.12,.32,s)),d*.97);}
@@ -521,7 +522,7 @@ export class Core {
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
     U.uRest.value = this.posed ? 0 : 1; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    const cut = U.uCut.value > .5 && this.solid[0].material === this.solid[0].plain ? this.slices() : null; for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.ghost.material.side = cut ? T.DoubleSide : T.FrontSide; /* a cut skin keeps its whole outline */ this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0; const L = this.L ||= []; L.length = 0; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     const kv = this.strands; if (kv) {kv.un.uKv.value.set(0, 0, 0); this.kp = [];}
     for (const p of this.P) {
       if (!p.m || skip?.has(p.k)) continue; const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); if (this.bulge) b.expandByScalar(this.bulge); const solid = s === 2 && !p.glass; if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}

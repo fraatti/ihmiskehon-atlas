@@ -33,8 +33,8 @@ Päivitetty 27.12.2026.
 | Jokainen leikkaussuunta tarkastetaan erikseen | 🔧 | ylhäältä valmis (64 tasoa), sivulta ja edestä kesken |
 | Umpinainen kudos näkyy umpinaisena | 🔧 | syy löytyi piirtotavasta, uusi leikkauspinta tekeillä |
 | Rasva näkyy ihon ja lihaksen välissä, jänteet vaaleina | 🔧 | samassa työssä |
-| Ontto terska ja muut ontelot | 🔧 | |
-| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🔧 | |
+| Ontto terska ja lihasten sisäiset kuplat | ✅ | osien reunat mitattu umpinaisiksi, kuvat |
+| Henkitorvi, suolet ja virtsarakko onttoina, suolenmutkat erilleen | 🔧 | ontelot valmiit paitsi ohutsuolessa, jonka mutkat menevät vielä toistensa läpi |
 | Aivojen leikkauspinta ei värise | ✅ | kuvien ero mitattu |
 
 ## Liike
@@ -77,5 +77,6 @@ Päivitetty 27.12.2026.
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
+| Versionumero sivulla, muutosloki ja tagit | ✅ | versio 0.9.0 |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |
