@@ -22,6 +22,7 @@ Päivitetty 27.12.2026.
 | Valtimot ja laskimot kiinni toisiinsa | 🔧 | hermojen jälkeen |
 | Peräaukkokanava ja sulkijalihakset | 🟡 | kanava avoin iholle, kuvat leikattuna ja kolmessa liikkeessä; ulomman sulkijalihaksen etuosan mitalle ei löytynyt avointa lähdettä |
 | Peräaukko näkyy ihossa | 🔧 | kanava on tehty, mutta ihossa ei ole aukkoa |
+| Mallinnetut osat näyttävät oikeilta, ei yksinkertaisia putkia tai levyjä lähteen puutteen takia | 🔧 | kaikki mallinnetut osat katsotaan yksitellen; ulompi sulkijalihas muotoillaan uudelleen |
 | Ihonalainen rasvakerros ihon ja lihasten välissä | 🔧 | puuttuu omana osana; näkyviin kerroksena ja leikkauksissa |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | 🟡 | mitattu 0–147°, syvässä koukistuksessa pieniä rakoja |
 | Iskiashermon reitti ja haarat | 🟡 | pieniä päällekkäisyyksiä pohkeessa |
@@ -53,8 +54,8 @@ Päivitetty 27.12.2026.
 | Pyöräily: sukuelimet oikeassa asennossa istuessa, housut päällä myös leikattaessa | 🔧 | kivekset ja penis roikkuvat satulatolpan läpi |
 | Leikkaus liikkeissä ei poista ihoa väärästä paikasta | 🔧 | olkavarteen tulee aukko, vaikka säädin on ääriasennossa |
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🔧 | kuhmu pyöräillessä |
-| Portaat, laatikko ja pallot liikkeisiin | 🟡 | tehty, kuvat; kädet ovat pyöreäselkäisessä nostossa 5–7 cm irti laatikosta tai sen sisällä |
-| Tasainen kuvanopeus liikkeissä | 🔧 | nyt 43–53 kuvaa/s MacBook Air M1:llä, tavoite tasainen 60 |
+| Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
+| Tasainen kuvanopeus liikkeissä | 🟡 | 60 kuvaa/s MacBook Air M1:llä; puhelimella ja läheltä katsottuna vielä mittaamatta |
 | Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
 | Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | nivelkulmat julkaistuihin, kuvat; tyypit ja säätimet katsottava vielä läpi julkaistulla sivulla |
@@ -86,6 +87,6 @@ Päivitetty 27.12.2026.
 | Huomaamaton lataus | 🔧 | ohut viiva, ensimmäinen avaus vielä 9–25 s |
 | Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
 | Testit, etteivät muutokset riko vanhaa | 🔧 | tiedot ja sivu testataan jo, liike-, rakenne- ja kuvatestit tekeillä |
-| Versionumero sivulla, muutosloki ja tagit | 🟡 | versio 0.10.0 sivulla ja lokissa, Git-tagi puuttuu GitHubista |
+| Versionumero sivulla, muutosloki ja tagit | 🟡 | versio sivulla ja lokissa; GitHub luo tagin uudesta versiosta, ensimmäinen ajo tarkistettava |
 | Tietoa mallista: miten tehty, lähteet, puutteet | 🟡 | puutelista täydennettävä |
 | Naisen keho | ⏸ | piilotettu toistaiseksi, malli tallessa |

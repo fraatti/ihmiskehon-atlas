@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Neljä testiä rinnakkain
+      - name: Viisi testiä rinnakkain
         run: |
           for t in data liike rakenne lapi; do node testit/$t.mjs > $t.txt 2>&1 & echo "$t $!" >> ajot.txt; done
           virhe=0
@@ -65,3 +65,20 @@ jobs:
     steps:
       - id: sivu
         uses: actions/deploy-pages@v4
+  tagi:
+    name: Versiotagi
+    needs: julkaise
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Luo tagi, jos versio on uusi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .versio.n site/data/tietoa.json)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versionumero puuttuu"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" > /dev/null 2>&1; then echo "v$v on jo olemassa"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$v" -f sha="$GITHUB_SHA" --jq .ref

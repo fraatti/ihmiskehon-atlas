@@ -4,7 +4,7 @@ Suomenkielinen 3D-anatomian atlas miehen kehosta. Sivu: https://tonihoohoo.githu
 
 ## Säännöt
 
-1. **Mitään ei arvata.** Muodot, mitat, ajat ja luvut tulevat mitatusta aineistosta tai julkaistusta tutkimuksesta. Jos lähdettä ei ole, asia jätetään ennalleen ja puute kirjataan.
+1. **Lähde ensin.** Muodot, mitat, ajat ja luvut otetaan mitatusta aineistosta tai julkaistusta tutkimuksesta. Jos osan muodolle tai kululle ei löydy lähdettä, sen saa muotoilla yleisen anatomisen tiedon mukaan niin, että se näyttää oikealta. Silloin osan kuvauksessa lukee, että muoto perustuu yleiseen anatomiseen tietoon eikä sitä ole mitattu. Sama koskee muitakin hankalia kohtia, kuten liikkeiden tekniikkaa, toimintojen kulkua ja kuvien ulkonäköä: vakiintunutta yleistietoa saa käyttää, kun se merkitään. Tarkkoja lukuja, tutkimustuloksia ja lähdeviitteitä ei koskaan keksitä.
 2. **Mallinnettu merkitään.** Mitoista rakennetun osan nimeen tulee "(mallinnettu)" ja kaaviomaiseen "kaavamainen". Rakennettu liike kertoo sen kortissaan (`mitattu: false`, `huom`).
 3. **Lähde avataan.** Kirjaa, avattiinko lähde vai nähtiinkö siitä vain hakutulos. Älä kierrä bottitarkistuksia, estoja tai kirjautumista.
 4. **Lisenssi.** Aineiston pitää sopia lisenssiin CC BY-SA 4.0 (CC0, CC BY, CC BY-SA, MIT, Apache; ei NC eikä ND). Lisää lähde tiedostoon `LISENSSIT.md` ja sivulle Tietoa mallista (`site/data/tietoa.json`).
@@ -52,4 +52,6 @@ GitHub Actions ajaa testit jokaisesta viennistä, ja sivu päivittyy vasta, kun 
 
 - `testit/data.mjs`, `liike.mjs`, `rakenne.mjs` ja `lapi.mjs` ajetaan CI:ssä jokaisella viennillä. `sivu.mjs` avaa sivun selaimessa.
 - `testit/kuvat.mjs --osa 1/4` … `4/4` vertaa kuvia hyväksyttyihin. Aja se ennen vientiä, kun malli tai piirto muuttuu, ja katso muuttuneet kuvat itse.
+- Kun korjaat vian, joka voidaan mitata, lisää samalla testi, joka olisi löytänyt sen. Varmista, että testi epäonnistuu vanhalla versiolla. Älä testaa asioita, jotka vain toistavat koodin.
+- Laskenta ja logiikka testataan yksikkötesteillä tiedostossa `testit/yksikko.mjs`. Niiden pitää valmistua muutamassa sekunnissa.
 - Tunnetut viat ovat tiedostossa `testit/viat.json` ja mitat kansiossa `testit/taso/`. `--paivita` hyväksyy vain parannukset. `--pakota` hyväksyy myös huononnukset, joten käytä sitä vain, kun muutos on katsottu kuvista ja tarkoitettu.
