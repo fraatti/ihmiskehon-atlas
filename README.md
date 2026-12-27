@@ -1,18 +1,31 @@
 # Ihmiskehon atlas
 
-Suomenkielinen kolmiulotteinen anatomian atlas selaimeen. Miehen ja naisen keho, joiden rakenteet voi räjäyttää, leikata ja eristää. Miehen mallissa on lähes 1 300 rakennetta. Sen raajoja voi liikuttaa, ja lihasten kuormitus lasketaan liikkeen aikana. Mukana on mitattuja liikkeitä, elintoimintoja, vammoja ja murtumia, sairauksia, syöpiä, kiellettyjen aineiden vaikutuksia, ihon rakenne, ikääntyminen, kipukartta ja visa.
-
-Naisen malli perustuu yhden 59-vuotiaan naisen kuviin (Visible Human Female). Mitään ei ole otettu miehen mallista.
+Suomenkielinen kolmiulotteinen anatomian atlas selaimeen: https://tonihoohoo.github.io/ihmiskehon-atlas/
 
 Opetuskäyttöön, ei diagnoosiin.
 
-## Käyttö
+## Mitä siinä on
+
+- **Rakenne:** miehen kehossa on 1 300 osaa suomeksi ja latinaksi. Osia voi hakea, eristää, räjäyttää ja leikata. Mukana ovat myös korvan sisäosat: kuuloluut, simpukka ja kaarikäytävät.
+- **Liike:** 32 liikettä, joista osa on kuntosaliliikkeitä. Lihasten kuormitus lasketaan liikkeen aikana, ja vääriä suoritustekniikoita voi verrata oikeaan. Raajoja voi myös liikuttaa itse.
+- **Elintoiminnot:** muun muassa sydän, hengitys, ruoansulatus ja virtsan kulku säädettävällä nopeudella.
+- **Vammat ja sairaudet:** 38 vammaa, jotka voi rajata lajin mukaan, ja lähes sata sairautta, lähteineen.
+- **Kipu, ikääntyminen ja kehonkoostumus:** kipukartta, vanheneminen, ylipaino, sisäelinrasva, lihaksikkuus ja kiellettyjen aineiden vaikutukset.
+- **Visa** osien tunnistamiseen.
+
+Naisen keho on toistaiseksi piilossa. Malli on tallessa kansiossa `site/data/`, ja sen saa takaisin vaihtamalla kaksi kytkintä: `SHOWN` tiedostossa `site/nainen.js` ja `NAINEN` tiedostossa `site/index.html`. Malli perustuu yhden 59-vuotiaan naisen kuviin (Visible Human Female), eikä siihen ole otettu mitään miehen mallista.
+
+## Käyttö omalla koneella
 
 Sivu on kansiossa `site/`. Se tarvitsee vain tiedostopalvelimen:
 
 ```bash
 npx serve site
 ```
+
+## Julkaisu
+
+`.github/workflows/pages.yml` vie kansion `site/` GitHub Pagesiin aina, kun se muuttuu haarassa `main`. Repon asetuksissa pitää olla **Settings → Pages → Source: GitHub Actions**.
 
 ## Rakenne
 
@@ -42,6 +55,7 @@ Muotojen käsittely kulkee järjestyksessä `add.py`, `parts.py`, `ihovaihto.py`
 - Mitatuiksi merkityt liikkeet on tallennettu ihmisiltä ja sovitettu tähän kehoon.
 - Lihasten kuormitus on laskettu arvio, ei mittaus. Laskentaa on sovitettu julkaistuihin lihassähkömittauksiin (`site/data/emg.json`).
 - Mitoista rakennetut osat on merkitty sanalla "mallinnettu". Niiden mitat on verrattu julkaistuihin mittauksiin, ja myös poikkeamat näkyvät sivulla.
+- Välikorva ja sisäkorva on mitattu toisen ihmisen ohimoluusta (OpenEar) ja sovitettu tähän kehoon 2–3 mm:n tarkkuudella. Oikea korva on peilikuva.
 - Naisen selkä on kuvattu makuulla. Oikaistu muoto on laskettu, ja alkuperäisen saa näkyviin kytkimestä.
 - Ruoansulatuksen ajat ja virtsan määrät ovat julkaistuista mittauksista. Lukujen välissä liike on piirretty tasaisena.
 - Rypyt, harmaantumisen eteneminen, ryhti ja vaivojen kuvat ovat havainnollistuksia.

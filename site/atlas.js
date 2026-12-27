@@ -280,8 +280,9 @@ function frame(L, dir, keep) {
   for (let i = 0; i < 8; i++) {t.set(i&1?b.max.x:b.min.x, i&2?b.max.y:b.min.y, i&4?b.max.z:b.min.z).sub(C); w = Math.max(w, Math.abs(t.dot(right))); h = Math.max(h, Math.abs(t.dot(up))); dp = Math.max(dp, t.dot(d));}
   const q = pads(), W = Math.max(120, innerWidth - q.l - q.r), H = Math.max(120, innerHeight - q.t - q.b), k = Math.tan(cam.fov*Math.PI/360);
   let dist = Math.max(h*innerHeight/H, w*innerHeight/W)/k*1.04 + dp*.72;
-  if (L[0].pts) { // a whole movement: fitted point by point, closer than its bounding box would allow
-    const S = L[0].pts, e = [1e9, -1e9, 1e9, -1e9], each = f => {for (let i = 0; i < S.length; i += 3) f(t.set(S[i], S[i+1], S[i+2]).add(L[0].at).sub(C));};
+  const apart = ex > .02 && !L[0].pts ? {at:t.clone().set(0, 0, 0), pts:L.flatMap(p => {const o = turned(p, Rd.copy(p.to)).multiplyScalar(ex), {min:a, max:c} = p.box, r = []; for (let i = 0; i < 8; i++) r.push((i&1 ? c.x : a.x) + o.x, (i&2 ? c.y : a.y) + o.y, (i&4 ? c.z : a.z) + o.z); return r;})} : L[0];
+  if (apart.pts) { // a whole movement, or parts pulled apart: fitted point by point, closer than its bounding box would allow
+    const S = apart.pts, e = [1e9, -1e9, 1e9, -1e9], each = f => {for (let i = 0; i < S.length; i += 3) f(t.set(S[i], S[i+1], S[i+2]).add(apart.at).sub(C));};
     each(t => {const a = t.dot(right), b = t.dot(up); e[0] = Math.min(e[0], a); e[1] = Math.max(e[1], a); e[2] = Math.min(e[2], b); e[3] = Math.max(e[3], b);}); C.addScaledVector(right, (e[0] + e[1])/2).addScaledVector(up, (e[2] + e[3])/2);
     dist = 0; each(t => {dist = Math.max(dist, Math.max(Math.abs(t.dot(up))*innerHeight/H, Math.abs(t.dot(right))*innerHeight/W)/k*1.05 + t.dot(d));});
   }
@@ -381,7 +382,9 @@ function labels(rest) {
     const near = sel ? new Set([sel.k, ...(joint ? sel.c3.map(c => c[0]) : [])]) : null, all = (isolated() || exNow > .12) && !F?.quiet && !(F?.few && F.tab === 'vaivat' && exNow < .12);
     if (!all && !sel && F?.tab !== 'vaivat') {for (const e of pool) e.hidden = true; return;} // no names to place
     const q = roomy(), limit = F?.tab !== 'rakenne' ? 9 : small ? 12 : nainen.on && !scope && exNow > .5 ? 12 : 22;
-    const c = L.filter(p => !masked.has(p.k)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
+    const sx = cam.position.x - ctl.target.x, side = exNow < .3 && Math.abs(sx) > .5*cam.position.distanceTo(ctl.target) ? Math.sign(sx) : 0; // seen from the side, the far one of a pair is behind the near one: only the near one is named
+    const far = p => side && p !== sel && p.e && p.c.x*side < 0 && st(P[p.twin ??= P.find(o => o.n === p.n && o.e && o.e !== p.e && o.s === p.s)?.k ?? p.k]) === 2 && P[p.twin] !== p;
+    const c = L.filter(p => !masked.has(p.k) && !far(p)).map(p => {v.copy(p.c).add(p.off); const depth = v.distanceTo(cam.position), size = p.box.getSize(v.clone()).length()/depth*(p === sel ? 1 : THIN[p.s] || 1); v.copy(p.c).add(p.off).project(cam); const [ax, ay] = aside.get(p.k) || [0, 0]; return {p, x:(v.x+1)/2*w + ax, y:(1-v.y)/2*h + ay, z:v.z, s:size + (near?.has(p.k) ? 10 : 0) + (p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) ? 10 : 0)};})
       .filter(o => o.z < 1 && !(plane && U.uPl.value.x*(o.p.c.x+o.p.off.x) + U.uPl.value.y*(o.p.c.y+o.p.off.y) + U.uPl.value.z*(o.p.c.z+o.p.off.z) > U.uPl.value.w) && o.x > q.l && o.x < w - q.r && o.y > q.t && o.y < h - q.b && (p => p === sel || F?.tab === 'vaivat' && F.hot?.has(p.id) || near?.has(p.k) && joint || all && o.s > .05*(THIN[o.p.s] || 1))(o.p)).sort((a,b) => b.s - a.s);
     for (const o of c) {
       if (n >= limit) break; const e = put(n, o.p.lab, o.x, o.y, used, q, o.p === sel); if (!e) continue; if (o.p === sel) e.style.color = '#ffd9a8'; if (rest && o.p !== sel && !clear.has(o.p.k)) e.hidden = true; shown[n] = {e, p:o.p, x:o.x, y:o.y}; n++; // at rest a new name waits until its part is seen to be in sight
@@ -497,7 +500,7 @@ addEventListener('pointerdown', e => {if (!e.target.closest('.find')) $('hits').
 $('menu').onclick = () => {select(null); sheet(true);}; $('sheetx').onclick = () => sheet(false); $('unhide').onclick = () => {show(); apply();};
 $('reset').onclick = () => {setPlane(null); setEx(0); setView('koko');};
 $('lab').onclick = e => {names = !names; e.currentTarget.setAttribute('aria-pressed', names); wake();};
-$('ex').oninput = e => setEx(e.target.value); $('ex').onchange = () => frame(focus(), null, 1);
+let exT = 0; $('ex').oninput = e => {setEx(e.target.value); const t = performance.now(); if (!touched && t - exT > 140) {exT = t; frame(focus(), null, 1);}}; // the picture backs off as the parts spread $('ex').onchange = () => frame(focus(), null, 1);
 $('cutpos').oninput = cutAt;
 addEventListener('keydown', e => { // Esc closes the topmost thing, one step at a time
   if (e.key !== 'Escape' || e.target.closest?.('.find')) return;

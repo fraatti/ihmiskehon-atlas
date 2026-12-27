@@ -331,7 +331,7 @@ export async function start(A) {
   }
   function meters() {
     const h = $('meters'); if (!h) return; if (!posed || !want) {h.hidden = true; return;} if (fresh > 0) {$('topm').hidden = false; $('topm').textContent = 'Lasketaan…'; return;} const now = performance.now(); if (now - metAt < 240) {clearTimeout(metT); metT = setTimeout(() => F.tab === 'liike' && meters(), 260); return;} metAt = now; h.hidden = false;
-    const pk = scan?.done && clip ? scan.v : null, all = GROUPS.map((g, k) => {const a = share(g, last.u); return {g, a, m:pk ? pk[k] : a};}), L = all.filter(w => !w.g.deep && w.m > .05).sort((a, b) => b.m - a.m).slice(0, 7), pc = v => fi(Math.round(v*100)) + ' %';
+    const pk = scan?.done && clip ? scan.v : null, all = GROUPS.map((g, k) => {const a = share(g, last.u); if (pk && scan.key) {scan.hi ||= [...pk]; scan.hi[k] = Math.max(scan.hi[k], pk[k], Math.min(a, pk[k]*1.25));} return {g, a:pk ? Math.min(a, scan.hi[k]) : a, m:pk ? scan.hi[k] : a};}), L = all.filter(w => !w.g.deep && w.m > .05).sort((a, b) => b.m - a.m).slice(0, 7), pc = v => fi(Math.round(v*100)) + ' %';
     // The strip names a leader only when something is clearly loaded, and names two when they are practically level.
     const now2 = all.filter(w => !w.g.deep).sort((a, b) => b.a - a.a), easy = now2[0].a < .1, tie = now2[1].a > .9*now2[0].a, lead = low(now2[0].g.n) + (tie ? ' ja ' + low(now2[1].g.n) : ''), one = !tie && !/(t|at|ät)$/.test(now2[0].g.n);
     h.replaceChildren(el('h3', '', 'Eniten kuormittuvat lihakset')); if (easy) h.append(el('p', 'k', 'Kuormitus on tässä kohdassa kevyt.'));
