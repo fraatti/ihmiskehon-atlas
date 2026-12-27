@@ -9,6 +9,7 @@ import * as nainen from './nainen.js';
 import * as about from './tietoa.js';
 import {around} from './ymparisto.js';
 import {sharing} from './jaa.js';
+import {mobile} from './mobiili.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -279,14 +280,14 @@ let fly = null;
 const DIR = {koko:[.32,.05,1], sydan:[.25,.12,1], aivot:[-1,.28,.55], korva:[.62,.18,1], hammas:[1,.12,.35], selkaranka:[-1,.05,.35], jalkatera:[1,.55,.75], polvi:[.75,.1,1], kasi:[.25,.1,1], kasisiteet:[.25,.1,1], jalkasiteet:[1,.55,.75], lantio:[.3,.3,1], kallo:[.55,.08,1], paa:[.6,.06,1]}; if (nainen.on) Object.assign(DIR, nainen.DIR);
 function pads() { // room taken by panels, so that the subject sits in the free area
   const w = innerWidth, h = innerHeight, box = i => {const e = $(i); return e && !e.hidden && e.offsetParent !== null || e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden ? e.getBoundingClientRect() : null;};
-  const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max(64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h) + 10;
-  if (w <= 640 && h > 500 && !near.box.hidden) t = Math.max(t, near.box.getBoundingClientRect().bottom + 8);
+  const run = box('run'), note = box('note') || box('info'), lay = box('layers'), bar = box('bar'); let l = 14, r = 14, t = Math.max($('ala') ? 40 : 64, box('views')?.bottom || 0, box('modes')?.bottom || 0, w <= 1000 && h > 500 && F?.tab === 'vaivat' && box('menu')?.top < h/2 ? box('menu').bottom : 0) + 8, b = h - Math.min(run?.top || h, bar?.top || h, box('hint')?.top || h, box('ala')?.top || h) + 10;
+  if (w <= 640 && h > 500 && !near.box.hidden && !$('ala')) t = Math.max(t, near.box.getBoundingClientRect().bottom + 8);
   if (w > 1000) {r = 40; t = Math.max(t, (box('flip')?.bottom || 0) + 6, (box('korva')?.bottom || 0) + 6);}
   const sw = w <= 640 && !lay && !note && box('keho'); if (sw) b = Math.max(b, h - sw.top + 4); // the feet stay clear of the Mies/Nainen switch
-  if (h <= 500 && run && !lay) {b = 12; l = Math.min(run.right + 12, w*.62);} // phone on its side: the strip stands beside the body, not under it
+  if (h <= 500 && run && !lay && !$('ala')) {b = 12; l = Math.min(run.right + 12, w*.62);} // phone on its side: the strip stands beside the body, not under it
   if (lay) {if (lay.width > w*.6) b = Math.max(b, h - lay.top + 8); else l = lay.right + 16;}
-  if (note) {if (note.width > w*.6) b = Math.max(b, h - note.top + 8); else r = w - note.left + 16;}
-  return {l, r, t, b, ob:['menu', 'flip', 'keho', 'korva', 'piilot', 'jaa'].map(box).filter(Boolean)};
+  if (note?.width) {if (note.width > w*.6) b = Math.max(b, h - note.top + 8); else r = w - note.left + 16;}
+  return {l, r, t, b, ob:['menu', 'flip', 'keho', 'korva', 'piilot', 'jaa', 'vainm'].map(box).filter(Boolean)};
 }
 function frame(L, dir, keep) {
   if (!L.length) return; framed = L; touched = false; const b = new T.Box3(), t = new T.Vector3();
@@ -459,7 +460,7 @@ let before = null, solo = false;
 /* the slider that brings back the surroundings of a part or an injury */
 let spreadFrom = null; const near = around({parts:() => P, set(S, skin, n) {if (!spreadFrom) spreadFrom = {ghosts:F ? [...F.ghosts] : [], ex}; scope = S; if (F) F.ghosts = new Set([...spreadFrom.ghosts, ...skin]); setEx(n ? 0 : spreadFrom.ex); apply();},
   moved(n, L, o) {if (o.moved) o.moved(n); else frame(n ? L.filter(p => p.s === 'bone' || p.k === sel?.k) : focus(), null, 1);}});
-const phone = matchMedia('(max-width:640px) and (min-height:501px)'), nearSeat = () => {near.box.hidden = !nearShown(); near.place(!near.box.hidden && phone.matches && F?.tab === 'vaivat');}; phone.addEventListener('change', nearSeat);
+const phone = matchMedia('(max-width:640px) and (min-height:501px)'), nearSeat = () => {near.box.hidden = !nearShown(); near.place(!$('ala') && !near.box.hidden && phone.matches && F?.tab === 'vaivat');}; phone.addEventListener('change', nearSeat);
 const nearShown = () => near.on && !!scope && (F?.tab === 'rakenne' ? !view : F?.tab === 'vaivat');
 const apart = () => !view && !!scope && !!before && F?.tab === 'rakenne';
 function keepBefore() {if (F?.tab === 'rakenne' && (view || !scope)) before = {view:view || 'koko', hidden:new Set(hidden), faint:new Set(faint), mode:{...mode}, ex, plane:fixed ? null : plane, cut:$('cutpos').value, p:cam.position.clone(), t:ctl.target.clone()};}
@@ -547,7 +548,7 @@ function info() {
 /* on a phone the card is low, so that the body shows; the arrow, or opening more text in it, makes it taller */
 function tall(e, on) {if (innerWidth > 640 || e.classList.contains('tall') === on) return; e.classList.toggle('tall', on); const b = e.querySelector('.grow'); b?.setAttribute('aria-expanded', on); b?.setAttribute('aria-label', on ? 'Pienennä kortti' : 'Suurenna kortti'); nudge();}
 function grower(e) {const on = e.classList.contains('tall'), b = button('', () => tall(e, !e.classList.contains('tall')), 'grow'); b.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5l5-5 5 5"/></svg>'; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Pienennä kortti' : 'Suurenna kortti'); return b;}
-for (const i of ['info', 'note']) $(i).addEventListener('toggle', e => e.target.open && tall($(i), true), true);
+for (const i of ['info', 'note']) $(i).addEventListener('toggle', e => e.target.open && e.target.offsetParent && tall($(i), true), true);
 /* search */
 let hits = [];
 const cut = (x, n) => x.length > n + 3 ? x.slice(0, -n || undefined) : x, KIPU = {lab:'Osoita kipukohta kehosta', l:'Kipu', go:() => F.go('kipu')};
@@ -629,6 +630,8 @@ const share = sharing({T, $, button, html, cam, ctl, gl, SYS, mode, hint, get hi
     if (!fixed && (o.plane || plane && F?.tab === 'rakenne')) setPlane(o.plane || null); if (o.plane) {$('cutpos').value = o.cut; cutAt();} setEx(o.ex); if (o.sev !== null && !$('sevl').hidden) {$('sev').value = o.sev; $('sev').oninput();} apply(); fly = null; ctl.target.copy(o.t); cam.position.copy(o.p); ctl.update(); moveAt = performance.now(); wake(1);
   },
   redraw() {cam.updateMatrixWorld(); if (F?.kuva && F.kuvaus) F.kuvaus.render(cam, F.kuva, hidden); else if (acc > 3 && quad) {const m = quad.m.uniforms; m.a.value = aRT.sum[0].texture; m.out1.value = 1; gl.render(quad.s, quad.c);} else gl.render(scene, cam);}});
+
+mobile({$, button, html, nudge}); // the dock of the phones
 
 /* ---------- loop ---------- */
 function size() {sharp = performance.now() - moveAt > 700; gl.setPixelRatio(sharp ? maxRatio : ratio); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; setShift(); wake();}
