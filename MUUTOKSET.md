@@ -2,6 +2,12 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.39.0, 27.12.2026
+
+**Korjattu**
+- Ruoansulatus ja virtsa: mahan sisältö lepää pohjalla, ja sen pinta on vaakasuora ja laskee mahan tyhjentyessä. Mahan ja pohjukaissuolen välissä ei ole enää repaleista aukkoa.
+- Ruoansulatuksen aika etenee ilman äkillisiä nopeuden muutoksia.
+
 ## 0.38.0, 27.12.2026
 
 **Korjattu**

@@ -21,7 +21,7 @@ function slopes(h, n) { // 128^3: the same lattice with a texel at every corner 
 }
 export const U = { // shared uniforms
   tP:{value:null}, tB:{value:null}, uElo:{value:1}, tG:{value:null}, tN:{value:null}, tD:{value:null}, uRest:{value:1}, uLo:{value:new T.Vector3()}, uSc:{value:1}, uGrp:{value:1}, uCut:{value:0}, uFront:{value:0}, uPl:{value:new T.Vector4()}, uDis:{value:new Float32Array(16)},
-  uBr:{value:0}, uLev:{value:new T.Vector4(1,1,0,0)}, /* uLev: share of the full swing of the ribs and of the belly, closing of the eyelids */ uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
+  uGl:{value:new T.Vector2(1185,0)}, /* the surface of what is in the stomach: height mm, and how much the squeezing lifts it towards the pylorus, 0..1 */ uBr:{value:0}, uLev:{value:new T.Vector4(1,1,0,0)}, /* uLev: share of the full swing of the ribs and of the belly, closing of the eyelids */ uHb:{value:new T.Vector4(0,0,0,0)}, uTau:{value:new T.Vector4(9,9,0,0)}, uFx:{value:new T.Vector4(0,0,0,0)}, uFlow:{value:new T.Vector4(0,0,0,0)}, uAir:{value:new T.Vector4(0,0,0,0)},
   uMk:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,1))}, uMc:{value:Array.from({length:MARKS}, () => new T.Vector4(0,0,0,0))}, uSev:{value:0}, uHeat:{value:0},
   uKeh:{value:new T.Vector4(0,0,0,0)}, uKel:{value:new T.Vector4(0,0,0,10)}, uKen:{value:new T.Vector3(1,1,1)}, tK:{value:(t => {t.needsUpdate = true; return t;})(new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))},
   uRel:{value:new T.Vector4(0,0,0,0)}, uRc:{value:Array.from({length:9}, () => new T.Vector4(0,0,0,1))}, tR:{value:null}, tF:{value:null},
@@ -113,7 +113,7 @@ void elo(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t6){
     p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
-  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow>.22&&flow<.64?1.2:3.6)-g.g*3.2)*uFx.y;}
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*3.2)*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   float sw=PT(5).z;if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
 }
@@ -176,7 +176,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
-  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow>.22&&flow<.64?1.2:3.6)-g.g*3.2)*uFx.y;}
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*3.2)*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   if(t6.x>9.5){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
@@ -233,7 +233,7 @@ const FHEAD = HAM + `
 #ifdef CUTS
 uniform mat4 projectionMatrix;
 #endif
-uniform float uHou;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN,tD;uniform float uCut,uGrp,uDis[16],uHeat;uniform vec4 uKal,uPl,uTau,uFx,uFlow;
+uniform float uHou;uniform vec2 uGl;${HOU}centroid varying vec3 vRest,vW,vFib;centroid varying vec4 vAF;centroid varying float vEx;varying float vPid;uniform highp sampler2D tP;uniform sampler2D tG;uniform highp sampler3D tN,tD;uniform float uCut,uGrp,uDis[16],uHeat;uniform vec4 uKal,uPl,uTau,uFx,uFlow;
 #ifdef RAUHA
 #define t5 PF(5)
 #define t6 PF(6)
@@ -266,6 +266,8 @@ const mat3 RO=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // turns the noise lattice
 float brow(vec3 p,float far){float x=abs(p.x);vec2 d=normalize(vec2(1.,.34-x*.011));float u=x*d.x+p.y*d.y,v=p.y*d.x-x*d.y;vec3 q=vec3(u*.17,v*2.6,p.z*.5+sign(p.x)*9.);float w=max(max(fwidth(v),far*.045)*2.6,.02);return mix(smoothstep(.40,.60,vn(q)*.65+vn(q*vec3(1.4,2.1,1.))*.35),.55,smoothstep(.5,1.4,w));} // single brow hairs
 float line(float n,float w){float a=max(fwidth(n),1e-4);return (1.-smoothstep(w,w+a*1.5,abs(n-.5)))*min(1.,w*2.2/a);} // thin vessel-like line that fades instead of flickering
 float fade(vec3 q){vec3 w=fwidth(q);return 1.-smoothstep(.22,.75,max(w.x,max(w.y,w.z)));}
+// how full the gut is here: along its length from the texture, in the stomach up to the level surface of the contents
+float fill(float r,float f,vec3 R){return f<.1||f>.22?r:r*(1.-smoothstep(-.7,.7,R.y-mix(uGl.x,max(uGl.x,1103.),uGl.y*smoothstep(.135,.212,f))));}
 vec3 foodCol(float h){return h<.5?mix(vec3(1.,.72,.30),vec3(.80,.62,.16),h*2.):mix(vec3(.80,.62,.16),vec3(.42,.22,.08),h*2.-1.);}
 float pressF(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
@@ -404,7 +406,7 @@ export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets th
           else if(ty>1.5&&ty<2.5){float w=vn(vRest*.31+3.),v1=vn(vRest*.075+w*.55),v2=vn(vRest*.13+w*.35+11.);float su=.10+.75*smoothstep(1.,.62,occ);cA=mix(cA,vec3(.36,.10,.14),line(v1,.020*smoothstep(.35,.7,big)+.002)*su*smoothstep(.30,.55,n1));cA=mix(cA,vec3(.50,.08,.07),line(v2,.012*smoothstep(.7,.3,big)+.001)*su*.8);cA=mix(cA,vec3(.60,.33,.30),smoothstep(.75,.35,occ)*.45);} // pial veins and arteries
           else if(ty>2.5&&ty<3.5){float s=line(n1,.022);cA=mix(cA,cA*vec3(.62,.48,.50),s*.55*kf);cA=mix(cA,vec3(.20,.16,.18),smoothstep(.70,.86,g2.x)*smoothstep(.42,.75,big)*.42*k2);} // lobules and carbon specks of the lung
           else if(ty>4.5&&ty<5.5){float f=smoothstep(.98,1.62,(1.-AO.y)*1.5+(1.-AO.x)*.75+(big-.5)*.6+(n1-.5)*.22*kf);cA=mix(cA,mix(vec3(.84,.61,.31),vec3(.91,.74,.46),n1),f*.88);gh+=g1.yzw*.33*.5*kf*f;rgh+=.08*f;} // epicardial fat in the grooves and around the coronary vessels
-          if(uFx.y>0.&&t6.x>2.5&&t6.x<3.5){vec4 g=texture2D(tG,vec2(vAF.z,.5));cA=mix(cA,mix(vec3(.42,.66,.92),foodCol(g.b),g.a),g.r*.55*uFx.y);}
+          if(uFx.y>0.&&t6.x>2.5&&t6.x<3.5){vec4 g=texture2D(tG,vec2(vAF.z,.5));g.r=fill(g.r,vAF.z,vRest);cA=mix(cA,mix(vec3(.42,.66,.92),foodCol(g.b),g.a),g.r*.55*uFx.y);}
         #elif KIND==3
           vec3 q=RO*(vRest*.9);vec4 g1=vd(q);float n1=g1.x,kf=fade(q);vec3 qq=RO*(vRest*2.7)+4.;float k2=fade(qq);vec4 g2=vec4(.5,0.,0.,0.);if(k2>.01)g2=vd(qq);
           gh+=((g1.yzw*RO)*.9*.05*kf+(g2.yzw*RO)*2.7*.048*k2)*t8.x*smoothstep(.12,.55,abs(dot(normalize(vNormal),normalize(vViewPosition))));
@@ -610,7 +612,7 @@ export function ghostMaterial() {
     vertexShader:HEAD + '\nuniform float uFront;varying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;if(uFront>0.&&PT(5).x<.5)q.xyz*=1.-uFront/length(q.xyz);gl_Position=projectionMatrix*q;}', // uFront: a see-through skin is drawn this much nearer (0.1 = 1 cm), so that a bone that reaches the surface of the scan stays behind it
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
       vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=1.-pow(1.-min(1.,pow(f,3.)*g.a+g.a*.03),2.4);a=min(a+PF(0).w*.25,1.);
-      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));float w=smoothstep(.02,.45,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
+      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));q.r=fill(q.r,vAF.z,vRest);float w=smoothstep(.02,.45,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
       vec4 s1=PF(9),s2=PF(10),s3=PF(11);float lit=1.; if(uSev>0.||s2.w>0.){vec3 N=normalize(vN);lit=.60+.75*max(0.,dot(N,normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))))+.25*f*f;}
       if(s2.w>0.){c=mix(c,PF(1).rgb,.75)*lit;a=max(a,s2.w*(.75+.6*f));}
       if(uSev>0.&&s1.a>0.){float w=span(s3,vAF.z)*s1.a*uSev*(s3.y>s3.x?1.:1.-.8*f);c=mix(c,s1.rgb*lit,w);if(s3.y>s3.x)a=mix(a,.95,min(1.,w*1.3));else a=mix(a,a*(1.-.45*f),w);}
@@ -624,7 +626,7 @@ export function ghostMaterial() {
 }
 function foodDepth() { // drawn before the see-through parts: a filled loop hides the filled loops behind it
   return new T.ShaderMaterial({uniforms:{...U}, transparent:true, colorWrite:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2, defines:{CUTS:1}, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader:FHEAD + `\nvoid main(){${DISC}\n vec4 t6=PF(6);if(t6.x<2.5||t6.x>3.5||texture2D(tG,vec2(vAF.z,.5)).r*uFx.y<.16)discard;gl_FragColor=vec4(1.);}`});
+    fragmentShader:FHEAD + `\nvoid main(){${DISC}\n vec4 t6=PF(6);if(t6.x<2.5||t6.x>3.5||fill(texture2D(tG,vec2(vAF.z,.5)).r,vAF.z,vRest)*uFx.y<.16)discard;gl_FragColor=vec4(1.);}`});
 }
 export function calmDepth() {
   const m = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking, side:T.DoubleSide}); m.defines = {RAUHA:1};
