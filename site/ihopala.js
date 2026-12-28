@@ -91,10 +91,12 @@ function bake(T, N) {
 
 /* ---------- GLSL shared by every material ---------- */
 const COMMON = `
-uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB; uniform float uSt[${IDS.length}],uLv[${IDS.length}],uSel,uEx,uExt,uPig,uBurn,uGone,uDet; uniform vec4 uFol;
+uniform float uAge,uHair,uEpi,uFlake,uInf,uAcne,uTum,uDeep,uBlis,uWheal; uniform vec3 uCol; uniform sampler2D uA,uB; uniform float uSt[${IDS.length}],uLv[${IDS.length}],uSel,uEx,uExt,uPig,uBurn,uGone,uDet,uScar; uniform vec4 uFol;
 varying vec3 vP,vN; varying float vId;
 float hump(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
 float lesR(vec2 p){vec2 d=p-vec2(${LES},${Z}); return length(d*vec2(1.,1.15))+.22*sin(p.x*3.1+p.y*2.)*.5+.1*sin(p.y*7.+p.x*4.);}
+// the damaged area round the front follicle: skin surface, epidermis and dermis, narrower with depth
+float scr(vec3 p){vec2 q=(p.xz-vec2(-1.7,${Z}))*vec2(1.,1.1); float r=length(q)+.1*sin(p.x*4.+p.z*2.)+.06*sin(p.y*7.+p.x*3.),R=1.2-.3*clamp((2.-p.y)*.5,0.,1.); return smoothstep(R+.16,R-.16,r);}
 float blis(vec2 p){float r=length((p-vec2(${LES}-.1,${Z}))*vec2(1.,1.12))/1.02; return uBlis*.66*pow(max(0.,1.-r*r),.62);}`;
 const VERT = `
 uniform vec3 uO[8]; attribute float aId;
@@ -105,7 +107,7 @@ float wrk(vec2 p){float n=textureLod(uA,p*.13,2.).r-.5,s=abs(sin(p.x*2.35+n*5.+.
 float baseH(vec2 p){
   float n=textureLod(uA,p*.13,2.).r-.5, h=.05*sin(p.x*1.1+.6)+.035*sin(p.y*1.9+p.x*.5)+n*.12;
   h-=.02*(1.-textureLod(uB,p*.5,1.5).a);
-  h+=wrk(p)-uAge*(.045-.05*n);
+  h+=wrk(p)-uAge*(.045-.05*n); if(uScar+uBurn>0.){float w=scr(vec3(p.x,2.,p.y)); h-=w*(.07*uScar+.03*uBurn*(.5+2.*n));}
   vec2 q=p-vec2(${LES}-.2,.9); float w=dot(q*vec2(.5,.72),q*vec2(.5,.72));
   h+=uWheal*.42*exp(-w*w*1.3)+(uEpi-1.)*.085;
   float l=lesR(p); h+=uTum*(.36*exp(-l*l*2.4)+.05*exp(-pow(l,4.)*.6));
@@ -169,7 +171,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   const [tA, tB] = bake(T, small ? 256 : 512); trash.push(tA, tB);
   const P = {age:0, hair:1, orvaskesi:1, hilse:0, tulehdus:0, tukos:0, kasvain:0, syvyys:.3, rakkula:0, paukama:0, rajahdys:0};
   const NAME = {age:'uAge', hair:'uHair', orvaskesi:'uEpi', hilse:'uFlake', tulehdus:'uInf', tukos:'uAcne', kasvain:'uTum', syvyys:'uDeep', rakkula:'uBlis', paukama:'uWheal', rajahdys:'uEx'};
-  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}, uSt:{value:IDS.map(() => 1)}, uLv:{value:IDS.map(i => i[1])}, uSel:{value:0}, uExt:{value:1}, uPig:{value:1}, uBurn:{value:0}, uGone:{value:0}, uDet:{value:0}, uFol:{value:new T.Vector4(3, 1, 1, 0)}}, goal = {...P}, colGoal = uni.uCol.value.clone();
+  const uni = {uA:{value:tA}, uB:{value:tB}, uCol:{value:new T.Color('#2a1712')}, uO:{value:[]}, uAO:{value:null}, uSt:{value:IDS.map(() => 1)}, uLv:{value:IDS.map(i => i[1])}, uSel:{value:0}, uExt:{value:1}, uPig:{value:1}, uBurn:{value:0}, uGone:{value:0}, uDet:{value:0}, uScar:{value:0}, uFol:{value:new T.Vector4(3, 1, 1, 0)}}, goal = {...P}, colGoal = uni.uCol.value.clone();
   for (const k in P) uni[NAME[k]] = {value:P[k]};
 
   /* ---- layout ---- */
@@ -301,7 +303,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
     mid:'aC', attr:'attribute vec3 aC,aT;attribute vec4 aI;', vary:'varying vec4 vI;varying vec3 vT;',
     shape:`float k=aI.x,s=1.; vec3 c=aC; float cut=1.-smoothstep(0.,.08,blis(c.xz))*smoothstep(1.64,1.72,c.y);
       if(k<1.5)s=1.+uInf*.6; else if(k>5.5&&k<6.5){s=1.+uInf*.75; c.y=mix(c.y,min(c.y,1.38+(c.y-1.38)*.25),uAge*.85);} else if(k>2.5&&k<3.5)s=1.-.3*uAge; else if(k>6.5)s=1.-.45*uAge; else if(k>3.5&&k<4.5)s=1.-.18*uAge;
-      if(k>1.5&&k<5.5)s*=cut; if(k>2.5&&k<3.5&&c.z>1.3&&c.x<-1.3){float w=uDet*smoothstep(1.05,.45,c.y); c.xy+=w*vec2(-.2,.17); p.xy+=w*vec2(-.2,.17); s*=1.-.45*w;} if(k<1.5)s*=1.-.93*(1.-uExt)*smoothstep(-.15,-.35,c.y)*step(c.x,-.65)*step(1.3,c.z)*step(-2.,c.x); p=c+(p-c)*s; p.x+=push(c); p.y+=lift(c); vI=aI; vT=aT;`,
+      if(uScar>0.&&k>5.5&&k<6.5){float w=uScar*scr(vec3(c.x,1.9,c.z)); c.y=mix(c.y,min(c.y,1.4+(c.y-1.4)*.15),w); s*=1.-.6*w;} if(k>2.5&&k<3.5&&c.z>1.3&&c.x<-1.3&&uScar>0.)s*=1.-uScar; if(k>1.5&&k<5.5)s*=cut; if(k>2.5&&k<3.5&&c.z>1.3&&c.x<-1.3){float w=uDet*smoothstep(1.05,.45,c.y); c.xy+=w*vec2(-.2,.17); p.xy+=w*vec2(-.2,.17); s*=1.-.45*w;} if(k<1.5)s*=1.-.93*(1.-uExt)*smoothstep(-.15,-.35,c.y)*step(c.x,-.65)*step(1.3,c.z)*step(-2.,c.x); p=c+(p-c)*s; p.x+=push(c); p.y+=lift(c); vI=aI; vT=aT;`,
     fh:`float th(vec2 u,float k){
       if(k<.5)return .6*texture(uA,vec2(u.x*1.6,u.y)).r+.05*sin(u.x*170.+5.*texture(uA,u).r);
       if(k<1.5||(k>5.5&&k<6.5))return .7*texture(uA,vec2(u.x*1.2,u.y)).r;
@@ -509,7 +511,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
       float pore(vec2 p){vec2 q=p*.27+.3; return smoothstep(.13,.02,texture(uB,q).r)*step(.55,texture(uB,q).g);}
       float topB(vec2 p){float s=texture(uB,p*.5).a, f=texture(uA,p*1.9).g; return .95*s+.16*smoothstep(0.,.3,f)+.45*texture(uA,p*1.4).r-pore(p)*.6+uFlake*1.1*smoothstep(0.,.2,texture(uA,p*.4).g)*texture(uB,p*1.3).b;}
       // epidermis thickness at a: x = suprapapillary (thin) part, y = bottom of the ridge there
-      vec2 epi(float a){float E=.36*uEpi*(1.-.36*uAge),t=min(.19*pow(uEpi,.35)*(1.-.15*uAge),E*.82); return vec2(t,mix(t,E,mix(peg(a),.3,uAge*.88)));}
+      float SC=0.,BU=0.; vec2 epi(float a){float E=.36*uEpi*(1.-.36*uAge)*(1.-.3*SC),t=min(.19*pow(uEpi,.35)*(1.-.15*uAge),E*.82); return vec2(t,mix(t,E,mix(mix(peg(a),.3,uAge*.88),.14,SC)));}
       float fib(vec2 u,float pap){float c=texture(uA,u*vec2(.5,.62)).b, f=texture(uA,vec2(u.y,u.x)*vec2(.9,1.5)).b; return mix(c,f*.7,pap)+.12*texture(uA,u*3.).r;}
       float lamH(float a,float d,float cn){float t=texture(uA,vec2(a*.7,d*3.)).r; return smoothstep(.3,.7,texture(uA,vec2(a*.55+d*2.,d*7.5+t*.25)).r)*.7+.3*(.5+.5*sin((d/cn*3.+t*4.)*6.2832));}
       float cellz(vec2 u){return smoothstep(0.,.28,texture(uA,u*vec2(1.55,1.9)).g);}
@@ -530,6 +532,8 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
         vec3 pg=uCol*(.6+1.1*texture(uB,p*.5).b)+${C('#6b3a22')}*.5*smoothstep(.45,.7,n)*(1.-pe); pg=mix(pg,${C('#454a5c')},(1.-pe)*.35*smoothstep(.55,.7,m)); pg=mix(pg,mix(uCol,${C('#ffe9df')},.45),pe*.6); pg=mix(pg,red,pe*.75*smoothstep(.016,.0,abs(texture(uB,p*.33).b-.5)));
         pg+=(1.-pe)*${C('#8a4a28')}*(.25+.9*n)*smoothstep(.45,.85,l); col=mix(col,pg,t*mix(.96,.8,pe)); rough=mix(rough,mix(.55,.3,pe),t); wet=mix(wet,mix(.12,.85,pe),t);
         float bz=smoothstep(.02,.3,vS.z); col=mix(col,mix(${C('#e5a372')},${C('#f8d9a4')},n),bz*.62); col=mix(col,red,uBlis*.45*exp(-pow((length((p-vec2(${LES}-.1,${Z}))*vec2(1.,1.12))-1.1)*4.,2.))); rough=mix(rough,.2,bz); wet=mix(wet,1.,bz); nrm=normalize(mix(nrm,normalize(vN),bz*.55));
+        if(uScar+uBurn>0.){float w=scr(vec3(p.x,2.,p.y)),S=uScar*w,B=uBurn*w*(1.-uScar); col=mix(col,mix(mix(${C('#4a1d15')},${C('#b9836a')},smoothstep(.35,.7,n)),red,.25*smoothstep(.5,.7,m)),B*.9); rough=mix(rough,.55,B);
+          col=mix(col,mix(${C('#e3a491')},${C('#f7d9cb')},n*.7+.3*m),S*.92); nrm=normalize(mix(nrm,normalize(vN+vec3(.05*(n-.5),0.,.12*(texture(uA,vec2(p.x*.2,p.y*1.3)).r-.5))),S*.9)); rough=mix(rough,.3,S); wet=mix(wet,.55,S); f=mix(f,1.,S);}
         float sc=uFlake*smoothstep(.36,.6,n*.5+m*.55+.1*uFlake); col=mix(col,mix(${C('#cdb5a4')},${C('#fffaf2')},texture(uB,p*1.3).b*1.2),sc*.85); rough=mix(rough,.7,sc); wet*=1.-.8*sc; ao=.75+.25*smoothstep(0.,.5,f); glow=col*vec3(.03,.012,.008);
       } else if(vA.y>2.5){ // ---- top of a deeper layer
         sid=floor(vA.y-.5); vec2 p=vP.xz; float e=.01,n=texture(uA,p*.35).r; vec3 a1,a2; float h,hx,hy;
@@ -537,12 +541,16 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
         col=mix(a1,a2,.6*h+.5*n); nrm=bump(nrm,vec3(1.,0.,0.),vec3(0.,0.,1.),h,hx,hy,.8); rough=.45; wet=.6; }
       else if(vA.y>1.5){sid=5.; col=${C('#b98a4c')}; ao=.5; }
       else { // ---- cut faces: painted from the depth under the surface
+        if(uScar+uBurn>0.){float w=scr(vP); SC=uScar*w; BU=uBurn*w*(1.-uScar);}
         float a=vA.x,y=vP.y,d=vS.x-y,db=vS.y-y,aa=max(fwidth(d),.002); vec2 u=vec2(a,y),ep=epi(a); float bl=smoothstep(.01,.07,vS.z),roof=mix(ep.y,ep.x,bl);
         float wob=(texture(uA,u*2.1).r-.5)*.03; float E=smoothstep(roof+aa+wob,roof-aa+wob,d), fl=(1.-E)*bl*smoothstep(ep.y+aa,ep.y-aa,db);
         float dd=db-ep.y,pap=smoothstep(.7,.05,dd-.1*peg(a)+(texture(uA,vec2(a,y)*.4).r-.5)*.8); vec2 fu=vec2(a,y-.4*(vS.y-2.)); float F=fib(fu,pap),tone=texture(uA,fu*vec2(.5,.62)).a,n=texture(uA,u*.45).r,cz=cellz(vec2(a,d)),nu=1.-smoothstep(.12,.27,texture(uB,vec2(a,d)*vec2(1.55,1.9)).r);
         // dermis: collagen bundles over a darker ground; ageing thins them, oedema pushes them apart
         float gap=smoothstep(.12+.24*uAge+.2*uWheal,.62+.2*uAge+.12*uWheal,F); vec3 co=mix(${C('#cf7c69')},${C('#f3bfa6')},tone*.7+.3*n); co=mix(co,${C('#e79a88')},pap*.5);
         vec3 gr=mix(${C('#7d2f2a')},${C('#a8503f')},n); gr=mix(gr,${C('#e9b7a4')},uWheal*.7); col=mix(gr,co,gap)*(.8+.3*F); col=mix(col,${C('#dcb189')}*(.6+.5*F),uAge*.38);
+        if(SC>0.){float s1=texture(uA,vec2(a*.22,y*2.3+.12*sin(a*2.2))).b,s2=texture(uA,vec2(a*.5+.3,y*4.6+.08*sin(a*3.1))).r; // scar: dense collagen in sheets along the surface, few vessels, nothing of the skin's own structures
+          col=mix(col,mix(${C('#c98a7c')},${C('#fbe3d8')},smoothstep(.2,.8,s1*.75+.35*s2-.05)),SC*.93);}
+        if(BU>0.)col=mix(col,mix(${C('#35140f')},${C('#94604c')},n*.6+.4*F),BU*.85*smoothstep(-.1,.9,y+.4*n));
         float hy=smoothstep(.0,-.1,y-(.13+.05*sin(a*3.1)+.04*sin(a*7.3+1.))); 
         col=mix(col,col*vec3(1.1,.5,.45),uInf*.6*smoothstep(1.,.0,dd)); col=mix(col,${C('#f2c7b6')},uWheal*.3*smoothstep(1.3,.2,dd)); float ar=length((u-vec2(${ACNE}+.06,1.4))*vec2(1.,.8)); col=mix(col,col*vec3(1.1,.36,.3),uAcne*smoothstep(.95,.4,ar)*step(a,3.2));
         rough=.44; wet=.72;
@@ -550,16 +558,16 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
         float bd=roof-d,cn=.05*(1.+1.5*uFlake+.35*(uEpi-1.))*(1.-.1*uAge)*(.85+.3*n); vec3 sp=mix(${C('#c87462')},${C('#eda68b')},cz); sp=mix(sp,${C('#8a3f52')},nu*.6);
         vec3 ec=mix(sp,mix(${C('#6d3122')},${C('#a85c42')},.35+.4*cz),smoothstep(.055,.012,bd)*.85); float gn=smoothstep(cn+.075,cn+.03,d); ec=mix(ec,mix(${C('#8c4a48')},${C('#dd9f86')},texture(uA,u*6.).r),gn*.75*(1.-.7*uFlake));
         float lam=lamH(a,d,cn); vec3 ho=mix(${C('#b98d6c')},${C('#fbe9d2')},lam*.65+.35*n); ec=mix(ec,${C('#f9dcc0')},smoothstep(.014,.0,abs(d-cn))*.7); float hs=smoothstep(cn+aa,cn-aa,d); ec=mix(ec,ho,hs);
-        ec=mix(ec,ec*vec3(1.06,.62,.56),uInf*.45*(1.-hs)); col=mix(col,ec,E); wet=mix(wet,mix(.75,.3,hs),E); rough=mix(rough,mix(.4,.6,hs),E);
+        ec=mix(ec,ec*vec3(1.06,.62,.56),uInf*.45*(1.-hs)); ec=mix(ec,mix(${C('#1d0c09')},${C('#6e4030')},n),BU*.92); col=mix(col,ec,E); wet=mix(wet,mix(.75,.3,hs),E); rough=mix(rough,mix(.4,.6,hs),E);
         // blister fluid
         vec3 fc=mix(${C('#d98a45')},${C('#ffe3a0')},smoothstep(0.,.5,d-roof)*.6+.4*n); col=mix(col,fc,fl*.9); float fr=smoothstep(.09,.0,d-roof)*fl;
         // tumour nests
         float tf=a<3.6?tumF(a,db-.12):-1., tm=smoothstep(-.03,.09,tf)*(1.-hs), pe=smoothstep(.02,.3,dot(uCol,vec3(.33))); vec3 tc=mix(uCol*.6,uCol*1.5+${C('#7a3b2c')}*.12,cz*n*1.3)+(1.-pe)*${C('#8a4a28')}*.55*smoothstep(.42,.75,n*.6+cz*.25+.2*(1.-tf)); tc=mix(tc,mix(${C('#8d5a78')},${C('#f2cfcb')},cz),pe*.45); tc=mix(tc,mix(uCol*.4,${C('#6b3a62')},pe),smoothstep(.16,.02,tf)*.7); col=mix(col,tc,tm*.96); wet=mix(wet,1.,tm);
-        float sh=texture(uAO,vec2((a+${X}.)/${PERI.toFixed(2)},y/2.1)).r*step(-.1,y)*(1.-E*.7)*(1.-fl); 
-        sid=hy>.5?5.:fl>.5?2.:E>.5?(hs>.5?1.:2.):dd<.42?3.:4.;
+        float sh=texture(uAO,vec2((a+${X}.)/${PERI.toFixed(2)},y/2.1)).r*step(-.1,y)*(1.-E*.7)*(1.-fl)*(1.-.92*SC); 
+        sid=hy>.5?5.:fl>.5?2.:E>.5?(hs>.5?1.:2.):dd<.42?3.:4.; if(SC>.5&&(sid==3.||sid==4.))sid=${ID.arpi}.;
         // relief: bundles, cells and the step where the epidermis stands proud of the dermis
         float ee=.009; vec3 tx=abs(nrm.z)>.5?vec3(sign(nrm.z),0.,0.):vec3(0.,0.,-sign(nrm.x)); vec2 ux=vec2(ee,0.),uy=vec2(0.,ee);
-        float ka=(1.-E)*(1.-fl),h=fib(fu,pap),hx=fib(fu+ux,pap),hy2=fib(fu+uy,pap); vec3 nd=bump(nrm,tx,vec3(0.,1.,0.),h,hx,hy2,mix(2.3,1.3,uAge));
+        float ka=(1.-E)*(1.-fl),h=fib(fu,pap),hx=fib(fu+ux,pap),hy2=fib(fu+uy,pap); vec3 nd=bump(nrm,tx,vec3(0.,1.,0.),h,hx,hy2,mix(2.3,1.3,uAge)*(1.-.8*SC));
         vec2 cu=vec2(a,d); float c0=cellz(cu),c1=cellz(cu+ux),c2=cellz(cu-uy); vec3 ne=bump(nrm,tx,vec3(0.,1.,0.),c0,c1,c2,.38); ne=mix(ne,normalize(nrm+vec3(0.,(lamH(a,d+.004,cn)-lam)*1.6,0.)),hs);
         float bx=mix(epi(a+.02).y,epi(a+.02).x,bl)-roof, st=smoothstep(.045,.0,abs(bd-.012)); ne=normalize(ne+.9*st*normalize(vec3(0.,-1.,0.)+tx*bx/.02)*(1.-bl*.4));
         nrm=normalize(mix(nrm,nd,ka)+ne*E*2.); nrm=mix(nrm,normalize(vN),fl*.9); nrm=normalize(mix(nrm,normalize(ne*.6+nd*.6),tm));
@@ -590,16 +598,16 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
   }
   function grow(S) {
     S0 = S; hairs.length = hairsAll; const [s, h] = first, on = !!S; gm[2].geometry.setDrawRange(on ? s : 0, Infinity); gm[3].geometry.setDrawRange(on ? h : 0, Infinity); for (const o of dyn) o.visible = on;
-    dynSolid = []; const Z = S?.size ?? 1, gone = S?.gone || 0, scar = S?.scar || 0, E = (S?.ext ?? 1)*clamp((Z - .05)/.95), k = mix(REST, 1, E)*(1 - .96*gone), bs = (.5 + .5*E*E)*(1 - .6*gone)*mix(.75, 1, Z), slim = mix(.62, 1, Z)*(1 - .6*gone), u = Math.min(119, Math.floor(k*120)), len = mix(way[u][0], way[u+1][0], k*120 - u); uni.uExt.value = E; uni.uPig.value = S?.pig ?? 1; uni.uBurn.value = S?.burn || 0; uni.uGone.value = gone; uni.uDet.value = Math.max(scar, sstep(.6, .25, Z)); open[0].z = Math.max(.004, .13*mix(.6, 1, Z)*(1 - gone)); Object.assign(uni.uFol.value, {x:len - .18*bs, y:bs, z:S?.act ?? 1, w:S?.stem ?? 0});
+    dynSolid = []; const Z = S?.size ?? 1, gone = S?.gone || 0, scar = S?.scar || 0, E = (S?.ext ?? 1)*clamp((Z - .05)/.95), k = mix(REST, 1, E)*(1 - .96*gone), bs = (.5 + .5*E*E)*(1 - .6*gone)*mix(.75, 1, Z), slim = mix(.62, 1, Z)*(1 - .6*gone), u = Math.min(119, Math.floor(k*120)), len = mix(way[u][0], way[u+1][0], k*120 - u); uni.uExt.value = E; uni.uPig.value = S?.pig ?? 1; uni.uBurn.value = S?.burn || 0; uni.uGone.value = gone; uni.uScar.value = scar; uni.uDet.value = Math.max(scar, sstep(.6, .25, Z)); open[0].z = Math.max(.004, .13*mix(.6, 1, Z)*(1 - gone)); Object.assign(uni.uFol.value, {x:len - .18*bs, y:bs, z:S?.act ?? 1, w:S?.stem ?? 0});
     if (on) {
       const ax = t => ax0(t*k), rf = (t, L) => {const e = len - L; let r = (.098 + .02*sstep(.5, 1, t*k) + .03*Math.exp(-(((L - 1.5)/.13)**2)))*mix(1, slim, sstep(.1, .7, L)) + .27*Math.exp(-((L/.2)**1.5)); r = mix(r, .2*bs, sstep(.62*bs, .3*bs, e)); return (1 - .97*sstep(.6, 1, gone))*Math.max(.004, e < .2*bs ? .2*bs*Math.sqrt(Math.max(0, 1 - (1 - e/(.2*bs))**2)) : r);};
       sb = buf(T, spec); section(ax, rf, 84, .25, wall(...ax(.42)), 1 - .75*bs/len, ID.karvatuppi, len - .48*bs); hb = buf(T, specH); const bottom = -len + .34*bs;
-      if (E < .97) for (let h = 0; h < (scar > .02 ? 5 : 1); h++) {const n = 26, r = scar ? .028 + .032*scar : .035*Math.sqrt(1 - E), sc = scar ? ID.arpi : ID.karvatuppi, up = Math.max(scar ? .4 : .16, len - .04), wd = scar*[0, -.075, .075, -.03, .04][h], ph = h*1.9; for (let i = 0; i <= n; i++) {const q = mix(up, FULL - .05 - (h ? .25*(h % 3) : 0), i/n), p = deep(q), taper = Math.sin(Math.PI*clamp(i/n, .08, .92))**.5, c = wall(p[0] + wd*taper + .02*Math.sin(q*9 + ph), p[1], .015 + .02*(h % 2)), w = r*(i && i < n ? 1 + .25*Math.sin(q*23 + ph) : .3)*(scar ? sstep(-.05, .22, i/n)*sstep(1.05, .85, i/n) : 1); dynSolid.push({c, r:w, id:sc}); for (let j = 0; j <= 7; j++) {const f = j/7*6.2832, e = [Math.cos(f), 0, -Math.sin(f)], m = hb.add({position:V.add(c, e, w), normal:e, aC:c, aB:[...c, 0], aH:[.02, i/n, 3], aId:[sc]}); if (i && j) hb.tri(m - 9, m - 1, m - 8, m - 8, m - 1, m);}}} // strand left behind, the way back down
+      if (E < .97) for (let h = 0; h < 1; h++) {const n = 26, r = scar > .02 ? .04 : .035*Math.sqrt(1 - E), sc = scar ? ID.arpi : ID.karvatuppi, up = scar > .02 ? 1.9 : Math.max(.16, len - .04), wd = scar*[0, -.075, .075, -.03, .04][h], ph = h*1.9; for (let i = 0; i <= n; i++) {const q = mix(up, FULL - .05 - (h ? .25*(h % 3) : 0), i/n), p = deep(q), taper = Math.sin(Math.PI*clamp(i/n, .08, .92))**.5, c = wall(p[0] + wd*taper + .02*Math.sin(q*9 + ph), p[1], .015 + .02*(h % 2)), w = r*(i && i < n ? 1 + .25*Math.sin(q*23 + ph) : .3)*(scar ? sstep(-.05, .22, i/n)*sstep(1.05, .85, i/n) : 1); dynSolid.push({c, r:w, id:sc}); for (let j = 0; j <= 7; j++) {const f = j/7*6.2832, e = [Math.cos(f), 0, -Math.sin(f)], m = hb.add({position:V.add(c, e, w), normal:e, aC:c, aB:[...c, 0], aH:[.02, i/n, 3], aId:[sc]}); if (i && j) hb.tri(m - 9, m - 1, m - 8, m - 8, m - 1, m);}}} // strand left behind, the way back down
       const o = S.old, w = S.neu, both = o && w ? 1 : 0; if (o) strand(mix(bottom, Math.max(bottom, -1.36), sstep(0, .8, o.club)) + o.up, o.tip + (o.up || 0), {...o, side:-.03*both}); if (w) strand(bottom, w.grown != null ? bottom*(1 - w.grown) + .001 : w.tip, {...w, side:.03*both});
       [sb, hb].forEach((b, i) => {dyn[i].geometry.dispose(); dyn[i].geometry = b.make();}); shade.length = 0; let L = 0, was = null; for (let i = 0; i <= 60; i++) {const p = ax(i/60); if (was) L += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; dynSolid.push({c:wall(...p), r:rf(i/60, L), id:L > len - .48*bs ? ID.karvasipuli : ID.karvatuppi});}
     }
     dynSpots = on ? tiny(F0, k, bs, 0) : []; const at = (id, c) => {const p = parts.find(p => p.id === id); p.rest.fromArray(c); p.anchor.fromArray(V.add(c, off(ID[id], c)));}, list = on ? dynSpots : spots.slice(0, 4); for (const s of list) {at(IDS[s.id][0], s.c); const p = parts.find(p => p.id === IDS[s.id][0]); p.gone = on && (S.act < .4 && /matriksi|melano/.test(p.id) || p.id === 'melanosyytit' && (S.pig ?? 1) < .1 || gone > .3); p.hidden = p.gone || !shows(s.id);}
-    for (const id of ['karvatuppi', 'karvasipuli', 'talirauhanen']) {const p = parts.find(p => p.id === id); p.gone = gone > .3; p.hidden = p.gone || !shows(ID[id]);}
+    for (const id of ['karvatuppi', 'karvasipuli', 'talirauhanen', 'karvankohottajalihas']) {const p = parts.find(p => p.id === id); p.gone = gone > .3; p.hidden = p.gone || !shows(ID[id]);}
     {const i = parts.findIndex(p => p.id === 'arpi'); if (scar > .3 && i < 0) {const p = L('arpi', 'Arpikudos', wall(...deep(1.35).slice(0, 2), .08)); p.rest = p.anchor.clone(); p.hidden = !shows(ID.arpi); parts.push(p);} else if (!(scar > .3) && i >= 0) parts.splice(i, 1);}
     {const [a, y] = deep(Math.max(.1, len - .32*bs)); at('karvasipuli', wall(a + .13*bs, y, .08)); const t = deep(Math.max(.1, Math.min(1.95, len - .3))); at('karvatuppi', wall(t[0], t[1], .08)); const p = parts.find(p => p.id === 'karva'), h = on ? [...hairs.slice(hairsAll)].reverse().find(h => h.o && h.c[1] > TOP + .1 && h.c[1] < TOP + .8) : null; if (!on) at('karva', p.at0); else if (h) at('karva', h.c); p.gone = on && !h; p.hidden = p.gone || !shows(ID.karva);}
   }
@@ -624,7 +632,7 @@ export function skinBlock(T, {small = false, fresh = false} = {}) {
     for (const s of [...dynSpots, ...spots]) {if (S0 && (s.f === 0 && !dynSpots.includes(s) || s.f === 0 && S0.gone > .3 || s.f === 0 && (S0.pig ?? 1) < .1 && s.id === ID.melanosyytit || s.f === 0 && S0.act < .4 && (s.id === ID.matriksi || s.id === ID.melanosyytit))) continue; const c = V.add(s.c, off(s.id, s.c)), v = V.sub(c, o), t = V.dot(v, d), w = s.r + tol*t*.5; if (t > 0 && shows(s.id) && V.dot(v, v) - t*t < w*w && (!best || t - .28 < best.t)) best = {t:t - .28, id:s.id};} // painted on the cut
     // the block: the top of the first layer shown, and the sides
     let top = 1; while (top < 6 && !shows(top)) top++; if (top < 6) {const yT = TOP - LAY[top-1], hit = (t, id) => {if (t > 0 && shows(id) && (!best || t < best.t)) best = {t, id};}; if (d[1] < 0) {const t = (yT - o[1])/d[1], x = o[0] + d[0]*t, z = o[2] + d[2]*t; if (Math.abs(x) < X && Math.abs(z) < Z) hit(t, top);}
-      for (const [k, h, q, g] of [[0, X, 2, Z], [2, Z, 0, X]]) for (const e of [-1, 1]) if (d[k]*e < 0) {const t = (e*h - o[k])/d[k], y = o[1] + d[1]*t; if (y < yT && y > BOT && Math.abs(o[q] + d[q]*t) < g) hit(t, layer(TOP - y));}}
+      for (const [k, h, q, g] of [[0, X, 2, Z], [2, Z, 0, X]]) for (const e of [-1, 1]) if (d[k]*e < 0) {const t = (e*h - o[k])/d[k], y = o[1] + d[1]*t; if (y < yT && y > BOT && Math.abs(o[q] + d[q]*t) < g) hit(t, S0?.scar > .5 && y > .15 && y < 1.65 && Math.hypot(o[0] + d[0]*t + 1.7, (o[2] + d[2]*t - Z)*1.1) < 1.1 ? ID.arpi : layer(TOP - y));}}
     return thin && (!best || best.id < 6 && thin.t < best.t + .12) ? IDS[thin.id][0] : best ? IDS[best.id][0] : null;
   }
   const bounds = ids => {if (ids.some(n => ID[n] < 6)) return null; const a = [9, 9, 9], b = [-9, -9, -9]; for (const o of [...(S0 ? solid.filter(s => s.tag !== fT[0]).concat(dynSolid, dynSpots) : [...solid, ...spots]), ...(S0 ? hairs.slice(first[2]) : hairs)]) if (ids.includes(IDS[o.id][0]) || ids.includes('karvasipuli') && o.id === ID.karvatuppi && o.c[1] < 0) {const c = V.add(o.c, off(o.id, o.c)); for (let i = 0; i < 3; i++) {a[i] = Math.min(a[i], c[i] - o.r - .15); b[i] = Math.max(b[i], c[i] + o.r + .15);}} return a[0] > b[0] ? null : [a, b];}; // room the chosen ones take, none for the layers

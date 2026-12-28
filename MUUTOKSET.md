@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.38.0, 27.12.2026
+
+**Korjattu**
+- Karvan kasvun arpi: vaurio ja arpi kattavat koko ihon karvatupen ympärillä. Arven kohdalla orvaskesi on sileä ja verinahka on korvautunut sidekudoksella.
+
 ## 0.37.0, 27.12.2026
 
 **Muutettu**
