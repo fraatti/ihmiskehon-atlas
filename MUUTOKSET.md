@@ -2,6 +2,13 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.35.0, 27.12.2026
+
+**Korjattu**
+- Röntgenkuva polvesta sivulta on ehjä, ja olkaluun murtumassa näkyy murtunut käsi.
+- Hermon tai valtimon näyttäminen osan kortista ei jätä haamuosia seuraavaan näkymään.
+- Aivotärähdyksen magneettikuva on terveen näköinen, koska vamma ei yleensä näy kuvassa.
+
 ## 0.34.0, 27.12.2026
 
 **Korjattu**
