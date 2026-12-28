@@ -2,6 +2,13 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.36.0, 27.12.2026
+
+**Korjattu**
+- Vapaassa asennossa jalka seuraa vetoa myös monen vedon jälkeen, eikä kamera karkaa.
+- Röntgenkuvissa ei ole repaleisia reunoja eikä mustia aukkoja.
+- Nikamamurtuman rengas on nikaman kohdalla.
+
 ## 0.35.0, 27.12.2026
 
 **Korjattu**

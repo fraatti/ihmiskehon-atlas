@@ -58,9 +58,9 @@ Päivitetty 27.12.2026.
 | Iho sileä lapaluun kohdalla, kun kädet ovat edessä | 🟡 | kuhmu pienentynyt; olkapään taakse jää terävä poimu, kun käsi on ylhäällä. Pehmennys kokeiltu kahdesti: lihaksia ja suonia tuli ihon läpi, joten jätetty ennalleen |
 | Portaat, laatikko ja pallot liikkeisiin | ✅ | portaat, laatikko ja pallot kuvasarjoina, kämmenet 1 mm:n päässä laatikosta |
 | Tasainen kuvanopeus liikkeissä | ✅ | MacBook Air M1: 60 kuvaa/s, käännettäessä 50; iPhone 17 Pro: ei pätki (käyttäjän havainto) |
-| Uintitekniikat ja väärät tekniikat | 🟡 | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvat; toistoa ei ole vielä katsottu puhelimella |
+| Uintitekniikat ja väärät tekniikat | ✅ | neljä uintia ja yhdeksän väärää tekniikkaa julkaistuista mitoista, kuvasarjat, nykimisen testi; kokeiltu myös puhelimen koossa |
 | Pallon potku | ✅ | polvikulmat ja nopeus julkaistuihin, kuvat |
-| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | 🟡 | polvi ylhäällä 116–117° (mitattu 106–118°), testi; tyypit ja säätimet katsottava vielä läpi sivulla |
+| Pyöräily, viisi pyörätyyppiä, säädettävä geometria, väärän kokoinen runko | ✅ | polvi ylhäällä 116–117° (mitattu 106–118°), testi; tyypit ja säätimet käyty läpi |
 | Kerrokset säädettävissä liikkeissä | ✅ | kuvat, puhelin ja tietokone |
 | Lihakset samanvärisiä kaikissa liikkeissä, väri selitetty | ✅ | kuvat |
 
@@ -92,7 +92,7 @@ Päivitetty 27.12.2026.
 | Nopeus läheltä ja leikattuna | 🟡 | MacBook Air M1: läheltä ja leikattuna 50–62 kuvaa/s; puhelimella vielä mittaamatta |
 | Sujuva puhelimella ja heikommalla läppärillä: kuvanopeus lukittuu tasaiseksi (60 tai 30), laatu joustaa, valinta asetuksissa | ✅ | kuvanopeus 60 tai 30, laatu joustaa, valinta asetuksissa; ei enää pätki iPhone 17 Prolla |
 | Huomaamaton lataus | 🟡 | ohut viiva; koko keho näkyi testikoneella 4 s:ssa (20 Mbit/s), ennen noin 30 s; laitteilla vielä mittaamatta |
-| Kaikki toiminnot läpi järjestyksessä | 🔧 | Chromium, lopuksi WebKit |
+| Kaikki toiminnot läpi järjestyksessä | 🟡 | Chromium läpi tietokoneen ja puhelimen koossa, viat korjattu; WebKit puuttuu |
 | Testit, etteivät muutokset riko vanhaa | ✅ | tiedot, liike, rakenne, läpimeno, yksikkötestit ja selain jokaisella viennillä, CI alle 2 min; kuvavertailu ennen vientiä |
 | Versionumero sivulla, muutosloki ja tagit | ✅ | versio sivulla ja lokissa, GitHub luo tagin uudesta versiosta (v0.13.2 tarkistettu) |
 | Tietoa mallista: miten tehty, lähteet, puutteet | ✅ | menetelmät, lähteet, lisenssit ja puutelista |

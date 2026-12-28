@@ -100,6 +100,13 @@ const ang = Math.abs(pit('R') - pit('L'))/D; let low = put('RL'), f = 'RL';
     let c = run()[0];
     if (this.balance) {const y = -78 - 80*Math.min(1, Math.max(0, this.q.tFR + this.q.tFL)/.6), q0 = {R:this.q.nFR, L:this.q.nFL}; let a = 0; for (let i = 0; i < 5 && Math.abs(c - y) > 4; i++) {a += Math.max(-.12, Math.min(.12, (c - y)/950)); a = Math.max(-.6, Math.min(.6, a)); for (const s of this.on) {const [lo, hi] = this.lim('nF'+s); this.q['nF'+s] = Math.max(lo, Math.min(hi, q0[s] + a));} c = run()[0];} this.lean = q0;}
   }
+  // A leg that is pulled off the floor cannot carry the body: when the other foot is up as well, it comes down first, as in a step. s is the pulled leg. Gives the old angles of the other leg, or null when nothing had to change.
+  step(s) {
+    const o = s === 'R' ? 'L' : 'R', K = ['hF','hA','hR','kF','nF','tF'], own = {R:this.q.nFR, L:this.q.nFL}, plant = () => {this.q.nFR = own.R; this.q.nFL = own.L; this.plant();}; plant();
+    if (this.on.includes(o)) {this.q.nFR = own.R; this.q.nFL = own.L; return null;} const was = Object.fromEntries(K.map(k => [k+o, k === 'nF' ? own[o] : this.q[k+o]]));
+    for (const u of [.75, .5, .25, 0]) {for (const k in was) this.q[k] = this.rest[k] + (was[k] - this.rest[k])*u; own[o] = this.q['nF'+o]; plant(); if (this.on.includes(o)) break;}
+    this.q.nFR = own.R; this.q.nFL = own.L; return was;
+  }
   points() {
     const p = this.g.map((x, i) => [i, x.c, x.m]).filter(x => x[2] > 0), ix = this.ix;
     if (this.load) {if (this.at === 'back') p.push([ix.chest, BACK, this.load]); else for (const s of this.at === 'handR' ? 'R' : this.at === 'handL' ? 'L' : 'RL') p.push([ix['hand'+s], this.palm[s], this.load/(this.at === 'hand' || this.at === 'bar' ? 2 : 1)]);}
