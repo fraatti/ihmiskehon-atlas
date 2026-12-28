@@ -100,7 +100,7 @@ void main(){vec2 t=((vec2(dot(vP,uU),dot(vP,uV))-uWin.xy)/uWin.zw*.5+.5)*uSize-.
 export const enough = (W, next, px, still) => px > W.t*.95 || !W.rough && W.t <= next*(still ? 1.1 : 1.7);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), v3 = () => new T.Vector3();
 export class Cutface {
-  constructor(core, {small = false, wake = () => {}} = {}) {
+  constructor(core, {small = false, wake = () => {}, later = false} = {}) {
     const g = core.gl, c = g.getContext(), P = core.P, N = P.length; this.core = core; core.leikkaus = this; this.wake = wake; this.small = small || core.P[0]?.f === core.P[0]?.f1; this.max = this.small ? 2048 : 2560; this.on = false; this.fat = [0, 0, 0]; this.renders = 0;
     this.ok = !!(c.getExtension('EXT_color_buffer_float') || c.getExtension('EXT_color_buffer_half_float')); if (!this.ok) return;
     const near = {minFilter:T.NearestFilter, magFilter:T.NearestFilter, generateMipmaps:false}, G = this.un = {uU:{value:v3()}, uV:{value:v3()}, uWin:{value:new T.Vector4(0, 0, 1, 1)}, uSize:{value:new T.Vector2(1, 1)}, uHalf:{value:new T.Vector2(1, 1)}, uMm:{value:1}, tS:{value:null}, tI:{value:null}, tD:{value:null}, tM:{value:null}, tQ:{value:null}, tH:{value:null}, tF:{value:null}, uF0:{value:v3()}, uF1:{value:v3()}, uFat:{value:v3()}, uRow:{value:0}, uN:{value:N}, uHole:{value:64*Math.ceil(N/64)}, uTaa:{value:0}};
@@ -129,7 +129,11 @@ export class Cutface {
       void main(){vec2 t=((vec2(dot(vP,uU),dot(vP,uV))-uWin.xy)/uWin.zw*.5+.5)*uSize;vec4 c=texelFetch(tI,clamp(ivec2(t),ivec2(0),ivec2(uSize)-1),0);float k=num(c),fl=floor(c.z*255.+.5);vec3 R=rest(max(k,1.),fl);if(bare(k,fl,R))discard;vec3 r=(R+vec3(1000.,200.,1000.))/2200.;
         gl_FragColor=fl>1.5?vec4(0.):uWhat==0?vec4(pk(k/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`}), core.pickS, 0); this.hit.material.uniforms.uWhat = core.pickB.material.uniforms.uWhat;
     P.forEach(p => {p.lr = 1 + ({muscle:0, bone:1, cart:2, lig:2, artery:3, vein:4, nervep:5}[p.s] ?? 6); /* round, until the file tells better */});
-    this.win = null; this.sig = ''; this.L = []; this.join();
+    this.win = null; this.sig = ''; this.L = []; if (!later) this.join();
+  }
+  async warm(cam) { // one at a time beside the page
+    for (const [S, to] of [[this.S1, this.sum], [this.S2, this.ids], [this.S3, this.dist], [this.S4, this.mean]]) for (const o of [...S.children]) await this.core.link(o, this.cam, S, to); await this.core.link(this.face, cam, this.core.scene);
+    this.join();
   }
   async load(url) { // rounds, the lids of open shells and the field of fat and open spaces; without them the cut works, only less exactly
     let D; try {D = parse(await whole(url));} catch (e) {this.ok = false; this.wake(); throw e;} // the plain cut, painted by the surfaces themselves, is used instead
@@ -152,7 +156,7 @@ export class Cutface {
     c.pick = (cam, x, y, ok, rest) => {if (!this.on) return pick.call(c, cam, x, y, ok, rest); this.hit.visible = this.face.visible; let o = pick.call(c, cam, x, y, ok, rest); this.hit.visible = false; if (o && !(o.p && ok(o.p))) o = pick.call(c, cam, x, y, ok, rest); return o;};
   }
   finish(cam, fr) { // brings the map up to date
-    if (this.face) this.face.visible = this.on; if (!this.on) return; const {core, L, un} = this, w = U.uPl.value, n = v3().set(w.x, w.y, w.z), u = un.uU.value.crossVectors(Math.abs(w.y) > .9 ? new T.Vector3(0, 0, -1) : new T.Vector3(0, 1, 0), n).normalize(), v = un.uV.value.crossVectors(n, u), O = n.clone().multiplyScalar(w.w); un.uFat.value.set(...this.fat, 0); const fat = this.fat[0] || this.fat[1];
+    this.core.fatCut?.hollows?.(this.on && this.un); if (this.face) this.face.visible = this.on; if (!this.on) return; const {core, L, un} = this, w = U.uPl.value, n = v3().set(w.x, w.y, w.z), u = un.uU.value.crossVectors(Math.abs(w.y) > .9 ? new T.Vector3(0, 0, -1) : new T.Vector3(0, 1, 0), n).normalize(), v = un.uV.value.crossVectors(n, u), O = n.clone().multiplyScalar(w.w); un.uFat.value.set(...this.fat, 0); const fat = this.fat[0] || this.fat[1];
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, h = 7, m = 0; const mix = x => {h = Math.imul(h ^ (x*8192 | 0), 16777619);};
     for (let i = 0; i < L.length; i += 8) {const p = L[i], s = L[i + 1]; if (!s && !fat) continue; m++; mix(p.k*4 + s); mix(p.off.x); mix(p.off.y); mix(p.off.z); if (!(s === 2 || p.en === 'skin' && s)) continue; let a = 0, b = 0, ra = 0, rb = 0; for (let k = 0; k < 3; k++) {const c = (L[i+2+k] + L[i+5+k])*.5, r = (L[i+5+k] - L[i+2+k])*.5, U_ = u.getComponent(k), V_ = v.getComponent(k); a += c*U_; b += c*V_; ra += r*Math.abs(U_); rb += r*Math.abs(V_);} x0 = Math.min(x0, a - ra); x1 = Math.max(x1, a + ra); y0 = Math.min(y0, b - rb); y1 = Math.max(y1, b + rb);}
     if (x1 < x0) {this.face.visible = false; this.win = null; return;}

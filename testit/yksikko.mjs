@@ -294,6 +294,14 @@ await test('Röntgenkuvan hienorakenne', () => { // the net repeats without a se
   const avg = (a, b) => {const l = L.filter(q => far(q) >= a && far(q) < b); return l.reduce((s, q) => s + q.r, 0)/l.length;}; rises([avg(60, 90), avg(35, 60), avg(0, 25)], 'suonten paksuus keuhkoporttia kohti'); const u = H.tubes(L); ok(u.volume > 0 && u.volume/V.volume < .1, 'suonten tilavuus'); ok(u.x.every(Number.isFinite) && u.ix.every(i => i < u.r.length), 'suonten muoto on rikki');
 });
 
+/* ---------- the floor of a movement read in pieces ---------- */
+await test('Lattian luku paloina', () => { // the page draws and answers presses between the pieces, so the body must be as it was after each of them
+  const c = json('liikkeet').klipit.find(c => c.id === 'juoksu'), b = body(), n = c.k.length, R = r => {const t = Math.hypot(r[0], r[1], r[2])/1000, m = t < 1e-6 ? M.id() : M.rot([r[0]/t/1000, r[1]/t/1000, r[2]/t/1000], t, [0, 0, 0]); m[3] = r[3]; m[7] = r[4]; m[11] = r[5]; return m;};
+  const X = i => c.loop ? (i%c.f + c.f)%c.f : clamp(i, 0, c.f - 1), pose = i => ({q:{...b.rest, ...Object.fromEntries(c.k.map((k, j) => [k, c.q[X(i)*n + j]*D/10]))}, root:R(c.r.slice(X(i)*6, X(i)*6 + 6))}), a = [pose, c.f, c.loop, 1, 1/(c.fps || json('liikkeet').fps)];
+  const q = b.q, root = b.root, stand = b.stand, g = b.tourBy(...a); let r, k = 0, whole = true; while (!(r = g.next()).done) {k++; whole &&= b.q === q && b.root === root && b.stand === stand;}
+  ok(whole, 'kehon asento ei ole ennallaan palojen välissä'); ok(k >= c.f, `paloja on ${k}, pitäisi olla vähintään ${c.f}`); ok(JSON.stringify(r.value) === JSON.stringify(b.tour(...a)), 'paloina laskettu tulos poikkeaa yhdellä kertaa lasketusta');
+});
+
 const V = path.join(import.meta.dirname, 'viat.json'), known = (fs.existsSync(V) && JSON.parse(fs.readFileSync(V)).yksikko) || [], used = new Set(), left = bad.filter(m => {const i = known.findIndex(f => new RegExp(f.kohde).test(m)); if (i < 0) return true; used.add(i); return false;});
 if (!only) for (const [i, f] of known.entries()) if (!used.has(i)) console.log(`Vika on korjattu, poista se tiedostosta viat.json: ${f.kohde}`);
 finish(left, `${areas} aluetta, ${count} tarkistusta, tunnettuja vikoja ${used.size}`);

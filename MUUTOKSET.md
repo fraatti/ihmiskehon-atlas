@@ -2,6 +2,17 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.40.0, 27.12.2026
+
+**Lisätty**
+- Jokainen painike vastaa heti: valinta näkyy ennen kuin raskas työ alkaa, ja nopeista painalluksista viimeisin voittaa.
+
+**Korjattu**
+- Kehonkoostumus: suolet, rakko ja sydämen lokerot eivät enää näytä halkaisussa rasvalta.
+- Ikääntyminen: luustosta poistuivat ilmassa roikkuneet jänteen palat ja reisien rasvasta ruskeat laikut.
+- Hengitys: keuhkot näkyvät kylkiluiden välistä.
+- Sydän: keuhkovaltimon runko ei enää välähdä punaisena.
+
 ## 0.39.0, 27.12.2026
 
 **Korjattu**

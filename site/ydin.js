@@ -181,7 +181,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
   if(t6.x>9.5){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age
     else if(uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);}
-  else if(t6.x>5.5&&t6.x<6.5&&uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q);
+  else if(t6.x>5.5&&t6.x<6.5&&uAge.x>0.)p+=zup(sg(fb.xyz))*127.*uAge2.y*ageF(q)+n*fb.w/255.*10.*uAgeW.x*smoothstep(420.,520.,q.y)*(1.-smoothstep(760.,860.,q.y)); // the inner side of the thigh fat goes in with the thinned muscles, or the shrunken outer side would sink under it
   float sw=t5.z-(t6.x>8.5&&t6.x<9.5?uAge2.x:0.);if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
   if(uSev>0.&&t5.w>0.)for(int i=0;i<${MARKS};i++){vec4 k=uMk[i];float w=1.-smoothstep(.25,1.,distance(q,k.xyz)/k.w);if(w>0.){
     if(uMc[i].w>999.&&uMc[i].w<1999.){float b=mod(uMc[i].w,100.)*.5*uSev;p-=n*(uMc[i].w<1099.?1.5:1.+b*.35)*(1.-smoothstep(b*.7,b+6.,abs(dot(q-k.xyz,uMc[i].xyz))))*w*uSev;} // torn soft tissue: 10 cut through, 11 a split in a muscle, b mm wide; the ends taper
@@ -271,7 +271,7 @@ float fill(float r,float f,vec3 R){return f<.1||f>.22?r:r*(1.-smoothstep(-.7,.7,
 vec3 foodCol(float h){return h<.5?mix(vec3(1.,.72,.30),vec3(.80,.62,.16),h*2.):mix(vec3(.80,.62,.16),vec3(.42,.22,.08),h*2.-1.);}
 float pressF(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
- if(uFx.x>0.&&ty>.5&&ty<2.5){bool ar=ty<1.5;float s=ar?fract((f-uFlow.x)/70.):fract((f+uFlow.y)/70.);float b=smoothstep(.0,.12,s)*(1.-smoothstep(.12,.55,s));float d=f/max(uTau.z,1.);float a=uTau.x-.09-d;float pw=ar?(a>=0.?pressF(a):pressF(uTau.y-.09-d)):.35;o+=(ar?vec3(1.,.36,.22):vec3(.34,.55,1.))*(b*.75+pw*.35)*uFx.x;}
+ if(uFx.x>0.&&ty>.5&&ty<2.5){bool ar=ty<1.5;float s=ar?fract((f-uFlow.x)/70.):fract((f+uFlow.y)/70.);float b=smoothstep(.0,.12,s)*(1.-smoothstep(.12,.55,s));float d=f/max(uTau.z,1.);float a=uTau.x-.09-d;float pw=ar?(a>=0.?pressF(a):pressF(uTau.y-.09-d)):.35;o+=(ar==(fract(ty+.05)<.15)?vec3(1.,.36,.22):vec3(.34,.55,1.))*(b*.75+pw*.35)*uFx.x;}
  if(uFx.z>0.&&ty>3.5&&ty<4.5&&hotm>0.){float s=(fract((f-uFlow.z)/520.)-.5)*520.;o+=vec3(1.,.93,.55)*exp(-s*s/900.)*2.2*uFx.z;}
  return o;}`;
 const DISC = `
@@ -718,7 +718,7 @@ export class Core {
     this.pickB = new Batch(g, pickMaterial(), N); this.pickS = new T.Scene(); this.pickS.add(this.pickB); this.rt = new T.WebGLRenderTarget(1, 1); this.px = new Uint8Array(4);
   }
   async warm(cam, say) { // the surfaces are compiled one at a time before the first picture; all at once was too much for a phone
-    for (const [n, b] of [...this.solid.map((b, k) => ['pinta ' + (k + 1), b]), ['läpikuultava', this.ghost]]) {say(n); await this.gl.compileAsync(b, cam, this.scene); for (const p of this.gl.info.programs) p.getUniforms(); /* waits until it is truly ready */ b.visible = true; await new Promise(r => setTimeout(r));}
+    for (const [n, b] of [...this.solid.map((b, k) => ['pinta ' + (k + 1), b]), ['läpikuultava', this.ghost]]) {say(n); await this.gl.compileAsync(b, cam, this.scene); for (const p of this.gl.info.programs) p.getUniforms(); /* waits until it is truly ready */ b.visible = true; (this.okay ||= new WeakMap()).set(b.material, b.material.version); await new Promise(r => setTimeout(r));}
   }
   cuts(on) {for (const b of this.solid) {b.fade = on;}} // on: a layer is fading in or out
   slices() { // surfaces for the parts that a cut plane really goes through; the rest keep the light ones, where what is hidden is never shaded
@@ -726,10 +726,16 @@ export class Core {
   }
   // Two sets of surfaces: the lean one of a healthy body and the full one with diseases, age and body composition. The full one is made when it is first needed, or in the background.
   sick(k) {const z = v => !v.x && !v.y && !v.z && !v.w, a = U.uAge2.value, l = U.uKal.value; return U.uSev.value > 0 || !z(U.uAge.value) || a.x !== 0 || a.z !== 0 || U.uKeh.value.x > .5 || l.x !== 0 || l.y !== 0 || l.z !== 0 || U.uHam.value.x > 0 || U.uHou.value > 1.5 && k !== 3;}
+  surf(b, k) {return this.sick(k) ? b.fade ? b.cutm ||= tissue(b.plain.defines.KIND, true, false) : b.plain ||= tissue(b.calm.defines.KIND, true, b.deep) : b.fade ? b.cutr ||= tissue(b.plain.defines.KIND, true, false, true) : b.calm;}
+  ahead(cam) { // are the surfaces of the next picture ready? If not, they are made one at a time beside the page
+    const ok = this.okay; if (!ok) return true; if (this.making) return false; const W = [], see = (b, k) => {const m = this.surf(b, k); if (ok.get(m) !== m.version) W.push(m);}; this.solid.forEach(see); if (U.uCut.value > .5 && !this.solid[0].fade) this.slices().forEach((b, k) => see(b, k%5)); if (!W.length) return true;
+    let done = false; const end = () => {if (done) return; done = true; this.making = false; for (const m of W) ok.set(m, m.version);}; this.making = true; setTimeout(end, 4000); (async () => {for (const m of W) {const o = new Batch(this.geo, m, 1); o.castShadow = o.receiveShadow = true; await this.link(o, cam, this.scene);}})().then(end, end); return false;
+  }
+  async link(o, cam, scene, to = null) { // makes the program of o for drawing into `to`, and reads its list of uniforms, which would otherwise stop the first picture
+    const g = this.gl, was = g.getRenderTarget(); g.setRenderTarget(to); const p = g.compileAsync(o, cam, scene); g.setRenderTarget(was); await p; await new Promise(r => setTimeout(r)); g.properties.get(o.material).currentProgram?.getUniforms(); await new Promise(r => setTimeout(r));
+  }
   look(b, k) { // picks the surface of batch b, kind k; a cut or a fading layer needs the variant that can leave something out
-    const c = b.fade ? (b.cutr ||= tissue(b.plain.defines.KIND, true, false, true)) : b.calm; let m = c;
-    if (this.sick(k)) {const f = b.fade ? (b.cutm ||= tissue(b.plain.defines.KIND, true, false)) : b.plain ||= tissue(b.calm.defines.KIND, true, b.deep); m = f;}
-    if (b.material !== m) b.material = m; b.customDepthMaterial = m === b.calm && !U.uCut.value && k !== 4 && !(k === 3 && U.uHou.value) ? b.dr : b.dm;
+    const m = this.surf(b, k); if (b.material !== m) b.material = m; b.customDepthMaterial = m === b.calm && !U.uCut.value && k !== 4 && !(k === 3 && U.uHou.value) ? b.dr : b.dm;
   }
   async rest(cam) { // the full surfaces, one at a time while nothing is waiting for them
     for (const [b, k] of [...this.solid.map((b, k) => [b, k]), ...(this.sl || []).map((b, k) => [b, k%5])]) {

@@ -10,6 +10,7 @@ import * as about from './tietoa.js';
 import {around} from './ymparisto.js';
 import {sharing} from './jaa.js';
 import {mobile} from './mobiili.js';
+import {presses} from './paina.js';
 import {MODES, meter, pacer, probe, strength} from './tahti.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
@@ -174,7 +175,7 @@ function dress(p) {
   const rough = hair ? .55 : /^Värik/.test(p.n) ? .6 : /^(Sarveis|Kovakalvo \(s)/.test(p.n) ? .22 : /articular cartilage/.test(p.en) ? .2 : L.r, cc = hair || /^Värik/.test(p.n) ? 0 : /articular cartilage/.test(p.en) ? .85 : L.cc, g = new T.Color(p.glass ? '#dff4fb' : p.s === 'skin' ? '#a8d3cd' : own ? own[1] : L.a); if (!p.glass && p.s !== 'skin') g.lerp(new T.Color('#ffe9dc'), .42);
   core.put(p, 0, 0, 0, 0, 0); core.put(p, 1, a.r, a.g, a.b, rough); core.put(p, 2, b.r, b.g, b.b, cc); core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0);
   const heart = p.s === 'heart' || /coronary|cardiac|veins of left ventricle/.test(p.en) || !nainen.on && /^(Keuhko(valtimo|laskimot) haaroineen|Nouseva aortta|Aortan kaari|Keuhkovaltimorunko|(Ala|Ylä)onttolaskimo)/.test(p.n), lung = /lung|bronchus/.test(p.en);
-  core.put(p, 5, y, -1, 0, 0); core.put(p, 6, !nainen.on && p.s === 'fat' ? 6 : p.k2 === 3 ? 10 : p.k2 === 2 ? 9 : p.k2 === 1 ? FLOW[p.s] || 0 : !nainen.on && /^(aortic|pulmonary) valve$/.test(p.en) ? 7 : !nainen.on && /^(mitral|tricuspid) valve$/.test(p.en) ? 8 : 0, p.wide, 0, heart ? 1 : lung && /lung/.test(p.en) ? (p.rc.x > 0 ? 2 : 3) : 0); core.put(p, 7, g.r, g.g, g.b, p.glass ? /^Mykiö/.test(p.n) ? 0 : .25 : p.s === 'skin' ? .32 : p.s === 'fat' ? 1.1 : hair ? .1 : .34);
+  core.put(p, 5, y, -1, 0, 0); core.put(p, 6, !nainen.on && p.s === 'fat' ? 6 : p.k2 === 3 ? 10 : p.k2 === 2 ? 9 : p.k2 === 1 ? (FLOW[p.s] || 0) + (/^Keuhko(valtimo|laskimo)/.test(p.n) && FLOW[p.s] < 3 ? .2 : 0) : !nainen.on && /^(aortic|pulmonary) valve$/.test(p.en) ? 7 : !nainen.on && /^(mitral|tricuspid) valve$/.test(p.en) ? 8 : 0, p.wide, 0, heart ? 1 : lung && /lung/.test(p.en) ? (p.rc.x > 0 ? 2 : 3) : 0); core.put(p, 7, g.r, g.g, g.b, p.glass ? /^Mykiö/.test(p.n) ? 0 : .25 : p.s === 'skin' ? .32 : p.s === 'fat' ? 1.1 : hair ? .1 : .34);
   const sf = SURF.find(s => s[0].test(p.en || p.n)) || [0, ...(SURFS[p.s] || [0,.45,.6])]; core.put(p, 8, sf[2], hair ? 14 : sf[1] === 0 && p.s === 'digest' && sf[3] === undefined ? 4 : sf[1], hair ? 0 : sf[3], T.MathUtils.smoothstep(p.slim, 8, 25));
 }
 
@@ -338,9 +339,9 @@ function frame(L, dir, keep) {
   let dist = Math.max(h*innerHeight/H, w*innerHeight/W)/k*1.04 + dp*.72;
   const apart = ex > .02 && !L[0].pts ? {at:t.clone().set(0, 0, 0), pts:L.flatMap(p => {const o = turned(p, Rd.copy(p.to)).multiplyScalar(ex), {min:a, max:c} = p.box, r = []; for (let i = 0; i < 8; i++) r.push((i&1 ? c.x : a.x) + o.x, (i&2 ? c.y : a.y) + o.y, (i&4 ? c.z : a.z) + o.z); return r;})} : L[0];
   if (apart.pts) { // a whole movement, or parts pulled apart: fitted point by point, closer than its bounding box would allow
-    const S = apart.pts, e = [1e9, -1e9, 1e9, -1e9], each = f => {for (let i = 0; i < S.length; i += 3) f(t.set(S[i], S[i+1], S[i+2]).add(apart.at).sub(C));};
-    each(t => {const a = t.dot(right), b = t.dot(up); e[0] = Math.min(e[0], a); e[1] = Math.max(e[1], a); e[2] = Math.min(e[2], b); e[3] = Math.max(e[3], b);}); C.addScaledVector(right, (e[0] + e[1])/2).addScaledVector(up, (e[2] + e[3])/2);
-    dist = 0; each(t => {dist = Math.max(dist, Math.max(Math.abs(t.dot(up))*innerHeight/H, Math.abs(t.dot(right))*innerHeight/W)/k*1.05 + t.dot(d));});
+    const S = apart.pts, e = [1e9, -1e9, 1e9, -1e9], {x:ax, y:ay, z:az} = apart.at, n = S.length, {x:rx, y:ry, z:rz} = right, {x:ux, y:uy, z:uz} = up, {x:dx, y:dy, z:dz} = d; let cx = C.x, cy = C.y, cz = C.z; // over a hundred thousand points: plain numbers only
+    for (let i = 0; i < n; i += 3) {const x = S[i] + ax - cx, y = S[i+1] + ay - cy, z = S[i+2] + az - cz, a = x*rx + y*ry + z*rz, b = x*ux + y*uy + z*uz; if (a < e[0]) e[0] = a; if (a > e[1]) e[1] = a; if (b < e[2]) e[2] = b; if (b > e[3]) e[3] = b;} C.addScaledVector(right, (e[0] + e[1])/2).addScaledVector(up, (e[2] + e[3])/2);
+    dist = 0; cx = C.x; cy = C.y; cz = C.z; const ih = innerHeight; for (let i = 0; i < n; i += 3) {const x = S[i] + ax - cx, y = S[i+1] + ay - cy, z = S[i+2] + az - cz, v = Math.max(Math.abs(x*ux + y*uy + z*uz)*ih/H, Math.abs(x*rx + y*ry + z*rz)*ih/W)/k*1.05 + (x*dx + y*dy + z*dz); if (v > dist) dist = v;}
   }
   fly = {p0:cam.position.clone(), t0:ctl.target.clone(), t1:C, d1:d, r0:cam.position.distanceTo(ctl.target), r1:Math.max(dist,.5), t:calm ? 1 : 0, s:performance.now(), o0:{...shift}, o1:{x:(q.r-q.l)/2, y:(q.b-q.t)/2}};
   wake();
@@ -406,7 +407,7 @@ function drawLines() {
 }
 
 /* ---------- labels ---------- */
-let pressAt = 0; for (const n of ['click', 'keydown', 'resize', 'hashchange']) addEventListener(n, () => {pressAt = performance.now(); room = null;}, true);
+let pressAt = 0, frames0 = [0, 0]; const press = presses(n => {if (frames0[0] !== n) frames0 = [n, frameNo]; return !core?.making && !F?.working && (dirty <= 0 || frameNo > frames0[1]);}); for (const n of ['click', 'keydown', 'resize', 'hashchange']) addEventListener(n, () => {pressAt = performance.now(); room = null;}, true);
 const pool = []; let room = null, roomAt = 0; const roomy = () => {const t = performance.now(); if (!room || t - roomAt > (t - moveAt < 700 && t - pressAt > 1000 ? 2000 : 250)) {room = pads(); roomAt = t;} return room;}; // reading the page layout every frame is slow
 let shown = []; // names on screen; once the picture rests, those whose part is hidden behind another are taken off one by one
 const masked = new Set(), clear = new Set(), aside = new Map(); let look = 0, rounds = 0, again = false; // parts found covered, until the picture changes; their places go to names of parts in sight
@@ -533,7 +534,7 @@ function through(at) { // moves the cut to a point
 }
 let cutter = null, uncut = false; const sliced = () => plane && !uncut; // leikkaus.js: paints what the plane cuts through. Fetched at the first cut, on a computer also beforehand when all is quiet
 function cutFace(now) {
-  if (!cutter && allIn && ready && (sliced() || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(m => {const c = new m.Cutface(core, {small:thrift || lite, wake:() => wake(1)}); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
+  if (!cutter && allIn && ready && (sliced() || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(async m => {const c = new m.Cutface(core, {small:thrift || lite, later:true, wake:() => wake(1)}); await c.warm(cam); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
   if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), on = !scope && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && mode.lih === 2);} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
 const brain = () => {const p = brain.p ??= P.find(p => p.id === 'FMA61822'); return !!p?.m && st(p) > 0;};
@@ -704,7 +705,7 @@ async test() {if (!this.on) return; hint('Napauta, niin malli alkaa liikkua. Kuv
 let turnN = 0, fence = null, sentAt = 0, told = '', firsts = 0, slow = 0, settled = 0, heavy = 0, moveAt = 0; const warm = new Set();
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
 function tick(now) {
-  requestAnimationFrame(tick); if (poster.on || core && !ready && !core.P.some(p => p.m)) return; /* nothing to show yet: all the power to loading */ const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
+  requestAnimationFrame(tick); if (press.first && ready) return; /* the answer to a press comes before the next picture */ if (poster.on || core && !ready && !core.P.some(p => p.m)) return; /* nothing to show yet: all the power to loading */ const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
 }
 tick.now = () => step(performance.now());
 function step(now) {
@@ -740,7 +741,7 @@ function step(now) {
   if (dirty <= 0) {const n = acc; still(); if (acc !== n) beat.busy(); return;} dirty--; acc = 0; frameNo++; const skim = clip && ready && ctl.state !== -1 && !anew && !plane && !scope && core.shown > 0 && turnN++ % 3 > 0; anew = false; // a hand turns the body in the middle of a movement: parts, light and names are chosen anew for every third picture
   if (!core?.solid) {gl.render(scene, cam); return;}
   if (F?.kuva && F.kuvaus) {cam.updateMatrixWorld(); F.kuvaus.render(cam, F.kuva, hidden); drawLines(); labels(); return;}
-  SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld();
+  SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld(); if (ready && !core.ahead(cam)) {dirty = Math.max(1, dirty + 1); anew = true; return;} // a new kind of surface is still being made: the last picture stays and the buttons answer
   veil = !scope && mode.iho === 2 && !sliced() && !exNow && !dis.iho.value && !P.some(p => hidden.has(p.k) && p.en === 'skin'); coat = !nainen.on && !veil && !scope && mode.ira === 2 && !dis.ira.value && !sliced() && !exNow && !P.some(p => p.s === 'fat' && (!p.m || hidden.has(p.k))); // whole skin on: leave out what it covers (nothing pokes through, far less to draw)
   clothe();
   core.sun = F?.valo; core.quick = !!F?.playing; core.packed = ready && !nainen.on && !veil && !coat && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && ['lih', 'sid', 'luu', 'rus'].every(k => mode[k] === 2 && !dis[k].value); cutFace(now); core.whole = ready && !coat && !scope && !sliced() && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.off || y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); hide.suku = !scope && !mode.vir; if (!skim) core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : coat ? p => bare(p) || p.hot ? st(p) : 0 : st, fading);
