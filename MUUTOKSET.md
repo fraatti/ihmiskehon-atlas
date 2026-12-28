@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.41.0, 27.12.2026
+
+**Korjattu**
+- Ihokarvat: karvat ovat ohuempia, vaaleampia ja luonnollisemmassa suunnassa. Kaukaa katsottuna ne eivät enää näy mustina viivoina.
+
 ## 0.40.0, 27.12.2026
 
 **Lisätty**
