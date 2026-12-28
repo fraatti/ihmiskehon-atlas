@@ -31,9 +31,12 @@ jobs:
           while read t p; do wait $p || { virhe=1; echo "::error title=testit/$t.mjs::Testi ei mennyt läpi"; }; echo "== $t"; cat $t.txt; done < ajot.txt
           exit $virhe
   selain:
-    name: Sivu aukeaa selaimessa
+    name: Selain, ${{ matrix.testi }}
+    strategy:
+      matrix:
+        testi: [sivu, virhetilat]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     permissions:
       contents: read
     steps:
@@ -42,8 +45,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save playwright@1.63 && npx playwright install --with-deps chromium
-      - run: node testit/sivu.mjs
-      - run: node testit/virhetilat.mjs
+      - run: node testit/${{ matrix.testi }}.mjs
   paketti:
     name: Paketti julkaisua varten
     if: ${{ !github.event.repository.private }}

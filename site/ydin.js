@@ -114,7 +114,7 @@ void elo(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t6){
     p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
-  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*3.2)*uFx.y;}
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*(3.2+3.*smoothstep(.135,.17,flow)*(1.-smoothstep(.18,.2,flow))))*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   float sw=PT(5).z;if(sw!=0.){vec4 a=PT(3),m=PT(4);float al=dot(q-m.xyz,a.xyz)/a.w;p+=n*sw*t6.y*max(0.,1.-al*al);}
 }
@@ -177,7 +177,7 @@ void deform(inout vec3 p,vec3 n,vec3 q,float flow,vec4 t5,vec4 t6,out float mk){
     p+=F*(s*(1.-.16*uHb.y*wv+.04*uHb.x*wv)-o-.14*uHb.x*wa*r+ax*11.*uHb.y*smoothstep(-75.,-12.,a)*(1.-smoothstep(-12.,66.,a)));
   }else if(t6.w>1.5&&t6.w<3.5){float k=t6.w<2.5?uAir.y:uAir.z;vec3 H=vec3(t6.w<2.5?22.:-22.,1262.,86.);p+=(H-q)*k;p+=n*uFx.w*0.;}
   if(t6.x>.5&&t6.x<1.5)p+=n*pulseAt(flow)*uTau.w*(.35+.25*min(t6.y,6.)*.2);
-  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*3.2)*uFx.y;}
+  else if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 g=texture2D(tG,vec2(flow,.5));p+=n*(g.r*(flow<.64?mix(3.6,1.2,smoothstep(.195,.22,flow)):3.6)-g.g*(3.2+3.*smoothstep(.135,.17,flow)*(1.-smoothstep(.18,.2,flow))))*uFx.y;}
   else if(t6.x>4.5&&t6.x<5.5)p-=n*uAir.x*min(t6.y*.5,2.2)*smoothstep(40.,150.,flow);
   if(t6.x>9.5){
     if(hairy(t6)){float x=fb.w/255.;p-=zup(sg(fb.xyz))*127.*uAge2.y*(1.-mix(1.,smoothstep(-.02,.34,x-uAge.w),smoothstep(0.,.06,uAge.w))*(1.-.5*uAge.x));} // the free bytes of hair hold its height above the scalp: it sinks into the skin where it falls out and is cut shorter with age

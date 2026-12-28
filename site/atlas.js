@@ -767,7 +767,7 @@ const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas
 let sewn = 0; // the shorts: in the movement tab only, over the whole skin
 function clothe() {
   const want = ready && !nainen.on && F?.dressed && !sliced() && !ex && !exNow || ready && !nainen.on && F?.tab === 'liike' && !scope && !fixed && !ex && !exNow && (mode.iho === 2 || !mode.iho && dis.iho.value > 0 && dis.iho.value < 1) && !P.some(p => p.en === 'skin' && hidden.has(p.k));
-  if (want && !sewn && allIn) {sewn = 1; import('./housut.js').then(h => h.wear(core)).then(() => wake(1)).catch(e => {console.warn('housut', e); setTimeout(() => {sewn = 0;}, 5000);});}
+  if ((want || ready && !nainen.on && /^(keho|liike)$/.test(F?.tab)) && !sewn && allIn) {sewn = 1; import('./housut.js').then(h => h.wear(core)).then(() => wake(1)).catch(e => {console.warn('housut', e); setTimeout(() => {sewn = 0;}, 5000);});}
   const s = core.shorts, on = !!(want && s); U.uHou.value = on ? veil ? 2 : 1 : 0; if (s && s.on !== on) {s.set(on); shadowDirty = true;}
 }
 

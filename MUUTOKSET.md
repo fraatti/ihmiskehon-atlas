@@ -2,6 +2,15 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.43.1, 28.12.2026
+
+**Parannettu**
+- Lepotilassa mahalaukun supistusaallot näkyvät.
+
+**Korjattu**
+- Lepotilan ihonäkymä ei näy hetkeä ilman housuja ennen kuin ne latautuvat.
+- Ateriasta, jota ei ole valikossa, ei aukea enää väärää juomaa.
+
 ## 0.43.0, 28.12.2026
 
 **Lisätty**
