@@ -2,6 +2,12 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.44.1, 28.12.2026
+
+**Korjattu**
+- Kolmoishermon vasen juuri oli noin 5 mm liian pitkä. Nyt se on lähes samankokoinen kuin oikea.
+- Rintauinnin liian leveän potkun virheliike ei enää mene lonkan liikerajan yli.
+
 ## 0.44.0, 28.12.2026
 
 **Parannettu**
