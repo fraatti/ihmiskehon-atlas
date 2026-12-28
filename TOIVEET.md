@@ -77,7 +77,7 @@ Päivitetty 27.12.2026.
 | Esinahka ja kivespussin iho (keskisauma, poimut) | 🟡 | muoto puuttuu: turvasuodatin pysäytti mallinnuksen. Terskan ja ihon teksti kertoo rakenteen ja puutteen |
 | Välilihan lihakset, Cowperin rauhaset, siemensyöksytiehyet | ✅ | muodot, kuvat ja testit |
 | Välilihan iho maastavedon ala-asennossa | 🟡 | lihakset ja paisuvaiset tulevat ihon läpi 7–14 mm, housut peittävät |
-| Siemennuora, kivesten kalvot ja siittimen suonet ja hermot | 🟡 | mallintamatta |
+| Siemennuora, kivesten kalvot, välilihan hermojen ja valtimoiden haarat, siittimen suonet ja hermot | 🟡 | muodot puuttuvat: turvasuodatin pysäytti mallinnuksen |
 | Virhetilat: visa, katkennut lataus, viallinen linkki, selain ilman WebGL 2:ta | ✅ | testit/virhetilat.mjs |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
