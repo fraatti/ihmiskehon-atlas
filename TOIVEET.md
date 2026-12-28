@@ -27,7 +27,7 @@ Päivitetty 27.12.2026.
 | Ihonalainen rasvakerros ihon ja lihasten välissä, paksuus mitatuissa rajoissa | ✅ | oma kerros; paksuus mitatun vaihtelun sisällä reidessä, pakarassa, sääressä ja olkavarressa, selässä noin millin yli |
 | Polvi: lumpio pysyy paikallaan, jänteet mittoihin | ✅ | mitattu 0–147°; syvässä koukistuksessa jää pieniä rakoja |
 | Iskiashermon reitti ja haarat | ✅ | kuvat; pieniä päällekkäisyyksiä pohkeessa |
-| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | 🟡 | kaikki neljä läppää liikkuvat, mitat ja kuvat; rako otsalla korjattu 11 → 3 mm, aivokuoren kolot poissa; vertailu magneettikuvaan ja pikkuaivojen poimut kesken |
+| Aorttaläppä, aortan sauma, aivokammiot, pikkuaivot | ✅ | kaikki neljä läppää liikkuvat; aivoneste, kovakalvo ja pikkuaivojen valkea aine näkyvät leikkauksissa ja magneettikuvassa, kuvat |
 | Sylkirauhanen, kasvovaltimo, aivohermot V2, V3, IX, XI, XII, palleahermo | ✅ | 60 osaa, kuvat; korvasylkirauhanen 22 cm³, mitatun vaihtelun sisällä (keskiarvo 28) |
 | Jalkapohjan jännekalvo, lannerangan ja suoliluun side, olkapään raot | ✅ | jalkapohja, suoliluun side, olkapään raot ja lanneselän peitinkalvo valmiit, kuvat |
 
@@ -76,7 +76,7 @@ Päivitetty 27.12.2026.
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
-| Ikääntyminen, kaljuuntuminen, ryhti | 🟡 | osin havainnollistus |
+| Ikääntyminen, kaljuuntuminen, ryhti | ✅ | kuvat ja kokeilu läpi; mitä on mitattua ja mitä havainnollistusta, kerrotaan tietosivulla |
 | Kehonkoostumus, sisäelinrasva, lihaksikkuus, kiellettyjen aineiden vaikutukset | ✅ | vyötärö ja lantio alle 0,5 cm:n päässä aineistoista valmiissa kehoissa, kuvat |
 | Kehonkoostumuksen ääripäät: miehen rinta luonnollinen ylipainossa, suonet ja lihasten rajat näkyvät ihon läpi vähärasvaisena, rasvaa alle 10 % | ✅ | rasvaa saa viiteen prosenttiin; kuvat 5, 8, 12 ja 16 % edestä ja takaa |
 | Röntgen ja magneettikuva, koko keho | ✅ | luun hohkarakenne, keuhkojen suonet ja kohina lisätty havainnollistuksena, kuvat; osa kudosarvoista arvioita, radiologi ei ole tarkistanut |
