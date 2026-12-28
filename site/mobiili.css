@@ -55,7 +55,7 @@ body.pysty #ala :is(#info,#note)::before{content:"";position:sticky;top:-4px;dis
 .pysty #ala #note:not(.tall)>.kuvat{margin:0}.pysty #ala #note:not(.tall)>.kuvat>:not(.chips:first-child){display:none}
 .pysty #ala #note:not(.tall)>div:not(.hd,.kuvat)>:not(.chips:first-child,select,.koos){display:none}
 .pysty #ala #note:not(.tall)>div:has(>.koos)>.chips:first-child{display:none}.pysty #ala #note:not(.tall)>div:has(>.koos)>.chips:nth-child(2){display:flex}
-.pysty #ala #note:not(.tall) .koos>:not(.saadot){display:none}
+.pysty #ala #note:not(.tall) .koos>:not(.saadot,.kasvu){display:none}
 .pysty #ala #note:not(.tall) .saadot{grid-template-columns:repeat(3,1fr);gap:0 14px;margin:2px 0}.pysty #ala #note:not(.tall) .saadot label{display:flex;flex-wrap:wrap;align-content:flex-end;gap:0 5px;font-size:14px;line-height:1.2}.pysty #ala #note:not(.tall) .saadot input{flex:1 1 100%;width:100%;height:44px;margin-bottom:-4px}
 .pysty #ala #note .chips{margin:2px 0 4px;margin-right:-16px}.pysty #ala #note:not(.tall)>.again{margin:2px 0 4px}
 .pysty #ala #info:not(.tall)>.act{display:flex;gap:6px;margin:2px -16px 4px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.pysty #ala #info:not(.tall)>.act>*{flex:none;order:2;padding:0 13px;font-size:15px}.pysty #ala #info:not(.tall)>.act>:is(h3,.nb){display:none}.pysty #ala #info:not(.tall)>.act>.p{order:0}.pysty #ala #info:not(.tall)>.act>button:last-child{order:1}

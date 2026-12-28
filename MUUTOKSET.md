@@ -2,6 +2,18 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.42.0, 27.12.2026
+
+**Lisätty**
+- Hermosignaali lähtee aivoista ja kulkee selkäydintä pitkin raajoihin.
+- Sydämen läpissä kerrotaan joka hetkellä, mitkä läpät ovat auki.
+
+**Korjattu**
+- Silmäripset kasvavat tasaisena rivinä luomien reunasta, ja kulmakarvat ovat ohuempia.
+- Kasvaneet lihakset näkyvät kehonkoostumuksessa violetteina, joten ne eivät näytä rasvalta.
+- Ikääntymisen säädin päättyy 85 vuoteen, johon asti tietoa on.
+- Karvan kasvun arvessa ei enää leiju talirauhasia.
+
 ## 0.41.1, 27.12.2026
 
 **Korjattu**

@@ -65,7 +65,7 @@ vec3 paint(float k,vec2 fl,vec3 R,float dp){ // fl: 1 a part or 2 fat, kind of t
     vec3 f1=cells(pq*.30),f2=cells(pq*.95+3.);float px=length(fwidth(R)),kh=1.-smoothstep(.35,1.1,px),w1=max(.05,px*.30*.6),w2=max(.055,px*.95*.6); // bundles of fibres about 3 mm thick and the finer ones inside them, seen end on or along by how the plane meets them
     cc=mix(uB,base,clamp(.60+.5*(big-.5)+.36*(f1.y-.5)*(1.-smoothstep(.7,2.2,px))+.22*(f2.y-.5)*kh,0.,1.));cc=mix(cc,vec3(.62,.36,.28),(1.-smoothstep(w1*.4,w1*1.3,f1.x))*.32*min(1.,.05/w1*1.6)+(1.-smoothstep(w2*.3,w2*1.2,f2.x))*.14*kh);
     float v=.5*clamp(dp/7.,0.,1.)+.5*clamp((vn(R*.13+7.)-.5)*1.6+.5,0.,1.),te=smoothstep(v-.10,v+.10,s*1.25-.13);cc=mix(cc,vec3(.80,.74,.63)*(.84+.24*mix(.5,n2,kh)),te*.94); // tendon: from the surface inwards, as much as the fibre data tells at this level
-    if(uHeat>0.){vec4 t5=PG(k,5);float hq=smoothstep(.06,.5,t5.y);vec3 hc=mix(vec3(1.,.40,.03),vec3(1.,.86,.28),smoothstep(.35,.95,t5.y));cc=mix(cc,hc*(.66+.5*n2),uHeat*.9*hq*(1.-te*.7));}}
+    if(uHeat>0.){vec4 t5=PG(k,5);float hq=smoothstep(.06,.5,t5.y);vec3 hc=mix(vec3(1.,.40,.03),vec3(1.,.86,.28),smoothstep(.35,.95,t5.y));if(uSev>.5)hc=mix(vec3(.30,.16,.62),vec3(.62,.40,1.),smoothstep(.05,.9,t5.y));cc=mix(cc,hc*(.66+.5*n2),uHeat*.9*hq*(1.-te*.7));}}
   else if(kind==0){
     if(t8.y>5.5&&t8.y<6.5){float g=mix(.5,c1*.6+vn(T*2.4)*.4,ks);vec4 t3=PG(k,3),t4=PG(k,4);vec3 rl=R-t4.xyz;float rr=length(rl-t3.xyz*dot(rl,t3.xyz))/max(t6.y,1.),al=abs(dot(rl,t3.xyz))/t3.w;
       vec3 mar=mix(vec3(.52,.24,.17),vec3(.80,.58,.30),t8.w);cc=mix(mar,vec3(.86,.76,.58),.25+.65*smoothstep(.36,.58,g));float sh=t8.w*(1.-smoothstep(.55,.78,al));cc=mix(cc,mar*(.9+.2*c1),sh*smoothstep(.22,.42,dp/max(t6.y,1.)));

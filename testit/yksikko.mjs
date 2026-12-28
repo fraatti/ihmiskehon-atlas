@@ -271,6 +271,10 @@ await test('Tahti', async () => {
 });
 
 /* ---------- hair growth: times from the sources named in iho.json (scalp 2–8 years, 2 weeks, 2–3 months; man's thigh 54 days of a 151 day cycle; 0.35 mm a day) ---------- */
+await test('Sydämen läppien teksti', () => { // the text follows the same moments as the valves in the picture, and never says that all four are open
+  const src = text('toiminnot.js').match(/const valves = F\.valves = (\(t, rr\) => .*?);\n/)?.[1]; ok(src, 'läppien tekstiä ei löydy'); if (!src) return; const f = new Function('return ' + src)();
+  for (const hr of [40, 66, 120, 190]) {const rr = 60/hr, seen = []; for (let t = 0; t < rr; t += .002) {const s = f(t, rr); if (seen.at(-1) !== s) seen.push(s);} ok(seen.some(s => /aortta/.test(s)) && seen.some(s => /hiippa/.test(s)) && seen.length >= 3, 'syke ' + hr + ': ' + seen.join(' > '));}
+});
 await test('Karvan kasvu', async () => {
   const {CASES, phase, day, shape, status} = await load('karvankasvu.js'), K = json('iho').kasvu, J = K.jaksot;
   ok(J.paa.kasvu_d >= 730 && J.paa.kasvu_d <= 2922, 'hiuksen kasvuvaihe on 2–8 vuotta'); near(J.paa.siirtyma_d, 14, 0, 'siirtymävaihe'); ok(J.paa.lepo_d >= 60 && J.paa.lepo_d <= 92, 'lepovaihe on 2–3 kuukautta'); near(J.reisi.kasvu_d + J.reisi.siirtyma_d + J.reisi.lepo_d, 151, 0, 'reiden kierto'); near(J.reisi.kasvu_d, 54, 0, 'reiden kasvu');

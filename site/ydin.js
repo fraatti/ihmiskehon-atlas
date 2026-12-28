@@ -396,7 +396,7 @@ export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets th
           float te;if(ff>.2)te=smoothstep(.22,.82,vAF.z+.10*(fbr-.5));else te=t4.w*smoothstep(.70+.16*(vn(pr*.16)-.5)+.10*(fbr-.5),1.0,abs(al)/t3.w)*1.5;
           te=clamp(te,0.,1.);cA=mix(cA,vec3(.80,.74,.63)*(.80+.28*fbr),te*.92);rgh=-.08*te+(1.-fbr)*.12+(big-.5)*.16;
           float sep=smoothstep(.80,.42,AO.y+(big-.5)*.35)*uGrp*(1.-te);cA=mix(cA,vec3(.74,.55,.34),sep*.24); // loose connective tissue and fat between muscles
-          if(uHeat>0.){float hq=smoothstep(.06,.5,t5.y);vec3 hc=mix(vec3(1.,.40,.03),vec3(1.,.86,.28),smoothstep(.35,.95,t5.y));cA=mix(cA,hc*(.66+.5*fbr),uHeat*.9*hq*(1.-te*.7));}
+          if(uHeat>0.){float hq=smoothstep(.06,.5,t5.y);vec3 hc=mix(vec3(1.,.40,.03),vec3(1.,.86,.28),smoothstep(.35,.95,t5.y));if(uSev>.5)hc=mix(vec3(.30,.16,.62),vec3(.62,.40,1.),smoothstep(.05,.9,t5.y));cA=mix(cA,hc*(.66+.5*fbr),uHeat*.9*hq*(1.-te*.7));}
         #elif KIND==2
           vec3 q=vRest*.33;vec4 g1=vd(q);float n1=g1.x,kf=fade(q);vec3 qq=RO*(vRest*1.2);vec4 g2=vd(qq);g2.yzw=g2.yzw*RO;float k2=fade(qq);gh+=(g1.yzw*.33*.42*kf+g2.yzw*1.2*.09*k2)*t8.x;rgh=(big-.5)*.16+(g2.x-.5)*.10*k2;
           cA=mix(cA,uB,clamp((1.-big)*.55+(1.-n1)*.4*kf,0.,1.));
@@ -565,7 +565,7 @@ export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets th
         float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
         outgoingLight+=diffuseColor.rgb*fr*(KIND==3?.14:.22)*occ;
         outgoingLight=mix(outgoingLight,outgoingLight*1.18+vec3(1.,.78,.5)*(.05+fr*1.1),t0.w>1.?0.:t0.w);if(t0.w>1.)outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(1.75,.8,.18),t0.w-1.); // over 1: a part a guided tour points at
-        if(uFx.x>0.||uFx.z>0.)outgoingLight+=flowGlow(t6.x,vAF.z,t5.w)*(1.-mkw);
+        if(uFx.x>0.||uFx.z>0.)outgoingLight+=flowGlow(t6.x,t6.x>4.3&&t6.x<4.5?1488.-vRest.y:vAF.z,t5.w)*(1.-mkw); // the signal comes down through the brain and goes on in the cord, whose distances begin at 1488 mm
         #ifdef CUTS
         outgoingLight+=vec3(1.,.42,.16)*dedge*1.6;
         #if defined(DEEP)&&!defined(RAUHA)
@@ -805,7 +805,7 @@ export class Core {
   comb(cam, f, b) { // hair: how many strands are worth drawing from here
     const {mesh, un} = this.strands, S = this.P.find(p => p.en === 'skin'), px = un.uPxm.value = 200*Math.tan(cam.fov*Math.PI/360)/(innerHeight*this.gl.getPixelRatio()); let tri = 0;
     this.kp.forEach((p, i) => {const o = un.uKo.value[i]; o.set(p.off.x - S.off.x, p.off.y - S.off.y, p.off.z - S.off.z, 0); un.uKh.value.x = this.pd[p.k*COLS*4 + 3];});
-    mesh.forEach((m, i) => {const on = i ? un.uKv.value.z : un.uKv.value.x + un.uKv.value.y, h = this.kp[0] || this.kp[1], q = i ? S : h; if (q) {b.copy(q.box); if (i && U.uRest.value) b.max.y = 13.6; /* below the neck */ b.expandByScalar(.4 + (this.bulge || 0)).translate(q.off);} m.visible = !!on && !!q && f.intersectsBox(b); if (!m.visible) return; const d = Math.max(.2, b.distanceToPoint(cam.position)), hq = un.uHq.value = this.calmHair || 1, k = Math.min(hq, i ? Math.max(.25, m.wide*4/(d*px)) : m.wide*1.6/(d*px*.45)); m.geometry.instanceCount = Math.ceil(m.N*k); tri += m.N*k*m.geometry.index.count/3;});
+    mesh.forEach((m, i) => {const on = i ? un.uKv.value.z + un.uKv.value.y : un.uKv.value.x, h = this.kp[0], q = i ? S : h; if (q) {b.copy(q.box); b.expandByScalar(.4 + (this.bulge || 0)).translate(q.off);} m.visible = !!on && !!q && f.intersectsBox(b); if (!m.visible) return; const d = Math.max(.2, b.distanceToPoint(cam.position)), hq = un.uHq.value = this.calmHair || 1, k = Math.min(hq, i ? Math.max(.25, m.wide*4/(d*px)) : m.wide*1.6/(d*px*.45)); m.geometry.instanceCount = Math.ceil(m.N*k); tri += m.N*k*m.geometry.index.count/3;});
     return tri;
   }
   pick(cam, x, y, ok, rest) { // what is under the pointer: exact also for bent, cut or exploded bodies

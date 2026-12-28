@@ -77,22 +77,25 @@ export async function grow(core, {small}) {
   function short(i3, kind, L, w, D, lift, curl, spare, ord = 9) { // a short hair that leaves the skin at an angle and bends flat
     const an = (R() - .5)*.7 + (soft(P[0]/30, P[1]/30, P[2]/30) - .5)*1.2, q = D[0]*n[0] + D[1]*n[1] + D[2]*n[2]; let t = [D[0]-q*n[0], D[1]-q*n[1], D[2]-q*n[2]], m = hypot(...t) || 1; t = t.map(v => v/m); const s = [n[1]*t[2] - n[2]*t[1], n[2]*t[0] - n[0]*t[2], n[0]*t[1] - n[1]*t[0]], ca = cos(an), sa = sin(an), f = R()*6.28, a = curl*L*.20, pts = [];
     for (const u of [1/3, 2/3, 1]) {const x = L*u*(1 - curl*.30), hgt = L*lift*(u - .52*u*u) + curl*L*.10*(1 - cos(u*5 + f)), o = a*(sin(u*6 + f) - sin(f)) + L*.05*sin(f*7)*u*u; pts.push([0,1,2].map(j => (t[j]*ca + s[j]*sa)*x + (s[j]*ca - t[j]*sa)*o + n[j]*max(.3*u, hgt)));}
-    put(kind === 1 ? 0 : 1, i3, B.slice(), kind, L, w, ord, pts, R(), spare, 0);
+    put(1, i3, B.slice(), kind, L, w, ord, pts, R(), spare, 0);
   }
   for (let f = 0; f < F; f++) {
     if (!(f & 255) && performance.now() - t0 > slice) {const w = performance.now(); await yieldNow(); t0 = performance.now(); slice = max(8, min(40, t0 - w));}
     const a = ix[f*3], b = ix[f*3+1], c = ix[f*3+2], i3 = [a, b, c], y = X[a*3+1], wa = raw[a*16+15] + raw[b*16+15] + raw[c*16+15]; B[0] = B[1] = B[2] = 1/3; at(a, b, c); const ax = abs(P[0]);
     if (y > 1436) {
       if (wa) {let m = area(a, b, c)*(ax > 60 || y < 1585 ? 1.35 : .98)*Q; m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); scalp(i3);}}
-      else if (P[1] > 1538 && P[1] < 1558 && P[2] > 140 && ax > 6 && ax < 58) {let m = area(a, b, c)*1.7*(small ? .6 : 1); m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); const x = abs(P[0]), s = P[0] < 0 ? -1 : 1, bx = x - 31, by = P[1] - (1549.5 - bx*bx*.006), tp = 1 - .55*ss(0, 22, bx), e = abs(by)/(4.9*tp); if (R() > ss(1.05, .35, e)*ss(-23, -14, bx)*ss(25, 14, bx)) continue; const g = .95 - (bx + 20)*.031 - by*.10; short(i3, 1, (5.2 + 3.2*ss(-20, -4, bx))*(.75 + .5*R()), .13*(small ? 1.3 : 1), [s, g, 0], .42, .0, 0);}}
+      else if (P[1] > 1538 && P[1] < 1558 && P[2] > 140 && ax > 6 && ax < 58) {let m = area(a, b, c)*1.9*(small ? .8 : 1); m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); const x = abs(P[0]), s = P[0] < 0 ? -1 : 1, bx = x - 31, by = P[1] - (1549.5 - bx*bx*.006), tp = 1 - .55*ss(0, 22, bx), e = abs(by)/(4.9*tp); if (R() > ss(1.05, .35, e)*ss(-23, -14, bx)*ss(25, 14, bx)) continue; const g = .95 - (bx + 20)*.031 - by*.10; short(i3, 1, (5.2 + 3.2*ss(-20, -4, bx))*(.75 + .5*R()), .085*(small ? 1.25 : 1), [s, g, 0], .42, .0, 0);}}
       continue;
     }
     const q = site(P[0], P[1], P[2], n[0], n[1], n[2]); if (!q) continue; let m = area(a, b, c)*.01*q.d*QB*1.25; m = (m|0) + (R() < m%1 ? 1 : 0); while (m--) {bary(); at(a, b, c); short(i3, 2, q.L*(.55 + .75*R()), q.w*(small ? .75 : .62)*(.55 + .8*R()), q.D, .75, q.curl, q.old);}
   }
   for (const side of [-1, 1]) for (const low of [0, 1]) { // eyelashes on the edges of the lids
-    const E = []; for (const i of hvEye) {const x = X[i*3]*side, y = X[i*3+1], z = X[i*3+2], d = hypot(x - 28.6, y - 1527.6, z - 157), v = N[i*3+1]; if (x > 20 && x < 43 && d > 13.8 && d < 16.4 && z > 163.8 && (low ? v > .45 : v < -.65)) E.push(i);}
-    for (let k = 0, m = low ? 46 : 105; k < m && E.length > 3; k++) {const u = E[R()*E.length|0], q = E.filter(j => abs(X[j*3] - X[u*3]) < 1.8), v = q[R()*q.length|0], t = R(), x = X[u*3]*side, o = (x - 31)/11, L = (low ? 4.6 : 7.8)*(.75 + .4*R())*(1 - .25*o*o + .12*o), f = (R() - .5)*.35;
-      put(0, [u, v, v], [t, 1-t, 0], 1, L, .10*(small ? 1.3 : 1), 9, [1/3, 2/3, 1].map(w => [side*(o*.55 + f)*L*w, L*(low ? -.42*w + .10*w*w : -.12*w + .62*w*w), L*(.88*w - .25*w*w)]), R(), 0, 0);}
+    const edge = []; for (let b = 17; b < 42.5; b += 1.7) {let m = -1, far = 0; for (const i of hvEye) {const x = X[i*3]*side, y = X[i*3+1], z = X[i*3+2], v = N[i*3+1]; if (x < b || x >= b + 1.7 || z < 164 || (low ? v < .6 || y > 1527 || y < 1520 : v > -.5 || y > 1532 || y < 1525)) continue; const d = hypot(x - 28.6, y - 1527.6, z - 157); if (d > far && d < 19) {far = d; m = i;}} if (m >= 0) edge.push(m);} // front edge of the lid, from the nose outwards
+    if (edge.length < 4) continue; edge.sort((a, b) => (X[a*3] - X[b*3])*side); const xs = edge.map(i => X[i*3]*side), x0 = xs[0], x1 = xs[xs.length-1];
+    for (let k = 0, m = low ? 60 : 125; k < m; k++) { // one hair after another
+      const g = x0 + (x1 - x0)*(k + .5 + (R() - .5)*.8)/m; let l = 0; while (l < xs.length - 2 && xs[l+1] < g) l++; const E = edge, u = l, v = l + 1, t = min(1, max(0, (xs[v] - g)/(xs[v] - xs[u] || 1))), o = (g - 31)/11;
+      const L = (low ? 4.2 : 8)*(.82 + .26*R())*max(.35, 1 - .38*o*o + .14*o), f = (R() - .5)*.13 + .05*sin(k*1.9), b = .9 + .2*R();
+      put(1, [E[u], E[v], E[v]], [t, 1-t, 0], 1, L, .075*(.8 + .35*R()), 9, [1/3, 2/3, 1].map(w => [side*(o*.5 + f)*L*w, L*b*(low ? -.42*w + .10*w*w : -.12*w + .62*w*w), L*(.88*w - .25*w*w)]), R(), 0, 0);}
   }
   await yieldNow();
 
@@ -110,7 +113,7 @@ export async function grow(core, {small}) {
     mat3 M=mat3(1.);if(uRest<.5){vec4 bk=bw/255.;vec3 r0=vec3(0.),r1=vec3(0.),r2=vec3(0.);for(int i=0;i<4;i++)if(bk[i]>0.){r0+=bk[i]*fetchB(bi[i],0).xyz;r1+=bk[i]*fetchB(bi[i],1).xyz;r2+=bk[i]*fetchB(bi[i],2).xyz;}M=transpose(mat3(r0,r1,r2));}
     float t=position.y*cut,s=1.-t,m=L*kd.z*2.;vec3 b1=c1.xyz*m,b2=c2.xyz*m,b3=c3.xyz*m,c=3.*s*s*t*b1+3.*s*t*t*b2+t*t*t*b3,d=3.*s*s*b1+6.*s*t*(b2-b1)+3.*t*t*(b3-b2);
     c=M*c;if(kind<.5)c-=N*dot(c,N)*.6*flat1;d=normalize(M*d+vec3(0.,1e-5,0.));P+=c*.01;
-    e=cameraPosition-P;float lim=kind>1.5?.38:.45,kp=smoothstep(.05,.9,ke.z*.8/mm/lim);w*=1.-.65*position.y*position.y;if(kind>1.5){float f=min(uHq,clamp(ke.z*3.2/mm,.25,1.)),wd=max(w,1.1*mm);if(lod>f)show=0.;vA=min(1.,w/wd*uHq/f)*(1.-.5*position.y*position.y);w=wd;kp=1.;}else{vA=1.;if(lod>min(uHq,ke.z*.8/mm/lim))show=0.;w=max(w,lim*mm*(1.-.4*position.y));}
+    e=cameraPosition-P;float lim=kind>1.5?.38:.45,kp=smoothstep(.05,.9,ke.z*.8/mm/lim);w*=1.-.65*position.y*position.y;if(kind>.5){float f=min(uHq,clamp(ke.z*3.2/mm,.25,1.)),wd=max(w,1.1*mm);if(lod>f)show=0.;vA=min(1.,w/wd*uHq/f)*(1.-.5*position.y*position.y);w=wd;kp=1.;}else{vA=1.;if(lod>min(uHq,ke.z*.8/mm/lim))show=0.;w=max(w,lim*mm*(1.-.4*position.y));}
     P+=normalize(cross(d,e)+1e-6)*position.x*w*.005*show;if(show<.5)P=vec3(0.,-900.,0.);
     vec3 v=normalize(e),up=normalize(v-d*dot(v,d));N=normalize(N*(kind<.5?.85:1.)+up*.45);vT=d;
     float gr=kind<.5?uAge.z*(1.+.3*c1.w)-.008:uAge.z*(kind<1.5?.75:.6);bool wh=kd.w<gr;vec3 col=mix(vec3(.020,.0105,.0062),vec3(.074,.037,.019),fract(kd.w*7.3+kd.y*3.1));if(kind>1.5)col*=2.;

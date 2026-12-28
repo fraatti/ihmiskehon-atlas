@@ -37,7 +37,7 @@ export function shape(kind, x, J) {
   const {id, u} = phase(kind, x), S = {ext:1, act:1, stem:0, old:null, neu:null}, B = .12, G = J?.[kind]?.mm_d ? Math.min(LONG, B + J[kind].kasvu_d*J[kind].mm_d) : 1.45, far = 1.8; // B: a hair that has just come out, G: full length in the picture, far: lift that brings the root of a club hair out of the skin
   if (kind === 'nypitty') {
     if (id === 'ennen') S.old = {tip:G, up:0, club:0};
-    if (id === 'nyppy') {const p = ease(.1, .8, u); S.old = {tip:G, up:3.4*p, club:0, sleeve:ease(.02, .2, u), fall:ease(.72, 1, u)}; S.act = 1 - .85*ease(0, .4, u); S.ext = 1 - .12*ease(.1, .9, u);}
+    if (id === 'nyppy') {const p = ease(.1, .8, u); S.old = {tip:G, up:3.4*p, club:0, sleeve:.4*ease(.02, .2, u), fall:ease(.72, 1, u)}; S.act = 1 - .85*ease(0, .4, u); S.ext = 1 - .12*ease(.1, .9, u);}
     if (id === 'korjaus') {S.act = .15*(1 - ease(0, .4, u)); S.ext = .88*(1 - ease(0, .75, u)); S.stem = ease(.6, 1, u);}
     if (id === 'alku') {S.ext = ease(0, .7, u); S.act = ease(.25, .7, u); S.stem = 1 - ease(.55, 1, u); if (u > .35) S.neu = {grown:ease(.35, 1, u)};}
     if (id === 'uusi') S.neu = {tip:mix(0, .7, u)};
