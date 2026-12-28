@@ -254,11 +254,6 @@
   },
   {
    "laji": "vika",
-   "kohde": "^sairaudet migreeni → Z703b8\\|tyhja$",
-   "syy": "Migreeni viittaa osaan, jota ei enää ole. Osa pitää vaihtaa nykyiseen tunnukseen."
-  },
-  {
-   "laji": "vika",
    "kohde": "\\|sidonta$",
    "syy": "Osa pisteistä seuraa eri luita kuin viereiset osat. Osa on aitoa (nivelen kaksi puolta), osaa ei ole tarkistettu."
   },
