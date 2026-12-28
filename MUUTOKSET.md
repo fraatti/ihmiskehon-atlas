@@ -2,6 +2,12 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.42.1, 27.12.2026
+
+**Parannettu**
+- Alkulataus nykii vähemmän: tarkat muodot puretaan taustalla ja siirretään näytölle pienissä erissä.
+- Halkaisu ja Liike vastaavat painallukseen nopeammin myös latauksen aikana.
+
 ## 0.42.0, 27.12.2026
 
 **Lisätty**

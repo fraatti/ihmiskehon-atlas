@@ -1,6 +1,7 @@
 // Render core. Every body part lives in one shared vertex/index buffer and is drawn with a handful of multi-draw calls.
 // Posing, breathing, heartbeat, gut waves, muscle bulging and lesions are all computed in the vertex shader from small data textures.
 import * as T from 'three';
+import {RUN, unpack, gauge} from './avaus.js';
 
 export const KINDS = 5, MARKS = 12, COLS = 12; // column 8: bump strength, surface type, subsurface softness, slenderness (see SURF in atlas.js); 9-11: how a disease changes the whole part (paint in toiminnot.js): tint and its strength | swelling mm, height and width of nodules mm, opacity when see-through | from-to along the vessel or gut, winding mm, softness of the ends
 export function noiseTable() { // 64^3 random lattice. Each texel also holds its y and z neighbours, so two fetches give all eight corners of a cell.
@@ -641,7 +642,7 @@ function pickMaterial() {
     fragmentShader:FHEAD + `\nuniform int uWhat;vec2 pk(float v){v=clamp(v,0.,1.)*65535.;float h=floor(v/256.);return vec2(h,floor(v-h*256.+.5))/255.;}
       void main(){${DISC}\n vec3 r=(vRest+vec3(1000.,200.,1000.))/2200.;gl_FragColor=uWhat==0?vec4(pk((floor(vPid+.5)+1.)/65535.),0.,1.):uWhat==1?vec4(pk(r.x),pk(r.y)):vec4(pk(r.z),0.,1.);}`});
 }
-const RUN = 768, SUN = [-.75, .95, 1.1];
+const SUN = [-.75, .95, 1.1];
 export const hide = {suku:false}, bare = (p, light) => hide.suku && p.suku ? p.suku[light || p.i0 === p.i1 ? 1 : 0] : 0; // nerves and vessels of the external genitals lie last in the lists and go with their layer
 export class Batch extends T.Mesh { // draws any subset of the shared index buffer in one call
   constructor(g, m, n) {super(g, m); n += n && 4096; /* room for parts drawn in pieces */ this.isBatchedMesh = true; this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this._multiDrawInstances = null; this._colorsTexture = null; this.colorTexture = null; this.frustumCulled = false; this.matrixAutoUpdate = false; this.sh = {s:new Int32Array(n), c:new Int32Array(n), n:0};}
@@ -672,34 +673,21 @@ export class Core {
   hold(b, at, data) {this.q.push([b, at, data]); this.qn += data.byteLength;}
   flush() {if (!this.q.length) return; this.c.finish(); for (const [b, at, data] of this.q) this.send(b, at, data); let swap = false; for (const p of this.wait) {p.m = true; if (p.next) {Object.assign(p, p.next); p.next = null; swap = true;}} this.q = []; this.wait = []; this.qn = 0; if (swap && this.posed) this.refit();}
   send(b, at, data) {const c = this.c; c.bindBuffer(c.COPY_WRITE_BUFFER, b); c.bufferSubData(c.COPY_WRITE_BUFFER, at, data);}
-  fill(p, D, buf) { // decode one part, hand it to the GPU and measure it
-    const {v, v0} = p, T = p.full ? {...p.full} : p, raw = new Uint8Array(v*16), sk = new Uint8Array(v*8); let o = p.o; // T: where the figures of the true shape go; a sketch stays as it is until the new one is on the graphics card
-    D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += p.b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += p.b[1])); const own = p.en === 'skin' && !LOOKS.NAIS ? this.skin = {raw, sk, k:p.k} : null; this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); /* four bytes each: Metal has to rewrite anything narrower; and no "flat" in the shaders, for which it rewrites the triangles of every part in every picture */
-    const lite = T.f !== p.fine || T.i0 === T.i1; for (const [n, at, b, first] of [[p.fine, T.i0, p.b[2], 1], [T.f1, T.i1, p.b[3]]]) {if (first && lite && !own) {o += b; continue;} const x = new Uint32Array(n); D.decodeIndexBuffer(new Uint8Array(x.buffer), n, 4, buf.subarray(o, o += b)); if (own && first) {own.ix = x.slice(); if (lite) continue;} if (n > RUN*2) T[first ? 'runs' : 'runl'] = this.runs(x, raw); for (let i = 0; i < n; i++) x[i] += v0; this.hold(this.b.ix, at*4, x);}
-    if (p.full) {p.next = T; p.full = null;} this.measure(p, raw, sk, v);
+  fill(p, D, buf) {this.take(p, unpack(this.job(p), D, buf, this.sc, this.lo));} // decode one part, hand it to the GPU and measure it
+  job(p) {const T = p.full || p; return {k:p.k, v:p.v, v0:p.v0, o:p.o, b:p.b, end:p.b.reduce((a, b) => a + b, p.o), fine:p.fine, f1:T.f1, i0:T.i0, i1:T.i1, lite:T.f !== p.fine || T.i0 === T.i1, own:p.en === 'skin' && !LOOKS.NAIS};} // what avaus.js needs to know to open the part
+  take(p, u) { // an opened part goes to the queue of the graphics card
+    const {v0} = p, T = p.full ? {...p.full} : p; // T: where the figures of the true shape go; a sketch stays as it is until the new one is on the graphics card
+    if (u.whole) this.skin = {raw:u.raw, sk:u.sk, k:p.k, ix:u.whole}; this.hold(this.b.v, v0*16, u.raw); this.hold(this.b.s, v0*8, u.sk); this.hold(this.b.id, v0*4, u.id); for (const a of u.ix) {if (a.runs) T[a.first ? 'runs' : 'runl'] = a.runs; this.hold(this.b.ix, a.at*4, a.x);}
+    if (p.full) {p.next = T; p.full = null;} this.place(p, u.m);
   }
   sketch(p, D, buf, o, v, f, b) { // the first, light shape of a part: it borrows the place of the light mesh
     const raw = new Uint8Array(v*16), sk = new Uint8Array(v*8), x = new Uint32Array(f), {v0} = p; D.decodeVertexBuffer(raw, v, 16, buf.subarray(o, o += b[0])); D.decodeVertexBuffer(sk, v, 8, buf.subarray(o, o += b[1])); D.decodeIndexBuffer(new Uint8Array(x.buffer), f, 4, buf.subarray(o, o + b[2])); for (let i = 0; i < f; i++) x[i] += v0;
     this.hold(this.b.v, v0*16, raw); this.hold(this.b.s, v0*8, sk); this.hold(this.b.id, v0*4, new Uint16Array(v*2).fill(p.k)); this.hold(this.b.ix, p.i1*4, x); p.full = {f:p.f, f1:p.f1, i0:p.i0, i1:p.i1, suku:p.suku}; p.f = p.f1 = f; p.i0 = p.i1; p.suku = null; this.measure(p, raw, sk, v);
   }
-  measure(p, raw, sk, v) {
-    const q = new Uint16Array(raw.buffer), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01, bx = [], W = new Float64Array(256), st = Math.max(1, v/900|0), m = [0,0,0], S = []; let n = 0;
-    for (let i = 0; i < v; i++) {
-      const x = q[i*8]*f + X, y = q[i*8+2]*f + Y, z = Z - q[i*8+1]*f, b = bx[sk[i*8]] ||= [x,y,z,x,y,z]; if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z;
-      if (i%st === 0) {m[0] += x; m[1] += y; m[2] += z; n++; S.push(x, y, z); for (let j = 0; j < 4; j++) W[sk[i*8+j]] += sk[i*8+4+j];}
-    }
-    const box = new T.Box3(); p.sub = []; bx.forEach((a, g) => {const b = new T.Box3(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(a[3], a[4], a[5])); box.union(b); p.sub.push({g, c:b.getCenter(new T.Vector3()), h:b.getSize(new T.Vector3()).multiplyScalar(.5)});}); p.dom = W.indexOf(Math.max(...W));
-    p.rbox = box.clone(); p.box = box; const c = p.rc = new T.Vector3(...m).divideScalar(n); p.c = c.clone(); const k = [0,0,0,0,0,0]; let near = 0, at = 1e9;
-    for (let i = 0; i < S.length; i += 3) {const x = S[i] -= c.x, y = S[i+1] -= c.y, z = S[i+2] -= c.z; const dd = x*x+y*y+z*z; if (dd < at) {at = dd; near = i;} k[0]+=x*x; k[1]+=x*y; k[2]+=x*z; k[3]+=y*y; k[4]+=y*z; k[5]+=z*z;}
-    const ax = new T.Vector3(.1,1,.12); let l1 = 0; for (let i = 0; i < 24; i++) {const {x,y,z} = ax; ax.set(k[0]*x+k[1]*y+k[2]*z, k[1]*x+k[3]*y+k[4]*z, k[2]*x+k[4]*y+k[5]*z); l1 = ax.length(); ax.normalize();}
-    let hi = .01, wd = 0; for (let i = 0; i < S.length; i += 3) {const x = S[i], y = S[i+1], z = S[i+2], d = x*ax.x+y*ax.y+z*ax.z; hi = Math.max(hi, Math.abs(d)); wd += Math.sqrt(Math.max(0, x*x+y*y+z*z-d*d));}
-    p.near = new T.Vector3(S[near], S[near+1], S[near+2]).add(c); /* the point of the part itself closest to its middle: a curved or two-piece part is not at its middle */ p.ax = ax; p.len = hi*100; p.wide = wd/n*100; p.slim = l1/Math.max(1e-9, k[0]+k[3]+k[5]-l1); p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
-  }
-  runs(x, raw) { // boxes of every 256 triangles in a row; the files keep neighbours together
-    const q = new Uint16Array(raw.buffer), N = Math.ceil(x.length/RUN), o = new Float32Array(N*6), f = this.sc/65535*.01, X = this.lo[0]*.01, Y = this.lo[2]*.01, Z = -this.lo[1]*.01;
-    for (let r = 0, i = 0; r < N; r++) {let a = 65535, b = 65535, c = 65535, d = 0, e = 0, g = 0; for (const end = Math.min(x.length, i + RUN); i < end; i++) {const k = x[i]*8, u = q[k], v = q[k+1], w = q[k+2]; if (u < a) a = u; if (u > d) d = u; if (v < b) b = v; if (v > e) e = v; if (w < c) c = w; if (w > g) g = w;}
-      o[r*6] = a*f + X; o[r*6+1] = c*f + Y; o[r*6+2] = Z - e*f; o[r*6+3] = d*f + X; o[r*6+4] = g*f + Y; o[r*6+5] = Z - b*f;}
-    return o;
+  measure(p, raw, sk, v) {this.place(p, gauge(raw, sk, v, this.sc, this.lo));}
+  place(p, m) { // the measures of a part (avaus.js) as the objects the page works with
+    const V = a => new T.Vector3(...a), box = new T.Box3(); p.sub = m.sub.map(([g, ...a]) => {const b = new T.Box3(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(a[3], a[4], a[5])); box.union(b); return {g, c:b.getCenter(new T.Vector3()), h:b.getSize(new T.Vector3()).multiplyScalar(.5)};}); p.dom = m.dom;
+    p.rbox = box.clone(); p.box = box; p.rc = V(m.c); p.c = V(m.c); p.near = V(m.near); /* the point of the part itself closest to its middle: a curved or two-piece part is not at its middle */ p.ax = V(m.ax); p.len = m.len; p.wide = m.wide; p.slim = m.slim; p.off = new T.Vector3(); p.to = new T.Vector3(); p.hot = 0; (this.wait ||= []).push(p);
   }
   pieces(p, to, f, light, u) { // adds the stretches of p that the frustum touches and the cut u leaves, returns the number of indices
     const R = light ? p.runl : p.runs, at = light ? p.i1 : p.i0, all = light ? p.f1 : p.f, N = R.length/6, x = p.off.x, y = p.off.y, z = p.off.z, m = .02 + (this.bulge || 0) + (U.uElo.value ? .3 : 0), S = to._multiDrawStarts, C = to._multiDrawCounts; if (to._multiDrawCount + N > S.length) {to.add(p, light); return all;} let sum = 0, was = -9;

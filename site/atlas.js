@@ -203,8 +203,8 @@ function region(c, x) { // c in mm, x = side of the body
 }
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 let allIn = false, told1; const allDone = new Promise(r => {told1 = r;}); // allIn: every part has its true shape
-function renew(p, D, buf) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
-  const {off, to, hot} = p; core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
+function renew(p, D, buf, open) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
+  const {off, to, hot} = p; if (open) core.take(p, open); else core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
   core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, m); core.set1(p, 6, 1, p.wide); core.set1(p, 8, 3, T.MathUtils.smoothstep(p.slim, 8, 25));
 }
 function build(p, D, buf) {core.fill(p, D, buf); if (p.alt) nainen.keep(p, D, buf); outfit(p);}
@@ -702,10 +702,10 @@ const poster = {on:false, trial:false, begin() {
 }, end() {if (!this.on) return; this.on = false; for (const n of ['pointerdown', 'keydown', 'wheel', 'hashchange']) removeEventListener(n, this.stop, true); this.drop = true; pressAt = performance.now(); wake(1);},
 /* two pictures behind the still one: the first builds the shaders, the second is timed */
 async test() {if (!this.on) return; hint('Napauta, niin malli alkaa liikkua. Kuva on tällä laitteella karkea.'); const g = gl.getContext(); for (let i = 0; i < 2; i++) {await new Promise(r => setTimeout(r, 1500)); if (!this.on) return; const t = performance.now(); this.trial = true; beat.off = -1e9; wake(1); tick.now(); this.trial = false; const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); while (this.on && g.getSyncParameter(s, g.SYNC_STATUS) === g.UNSIGNALED && performance.now() - t < 5000) await new Promise(r => setTimeout(r, 10)); g.deleteSync(s); if (i && performance.now() - t < 300) this.end();}}};
-let turnN = 0, fence = null, sentAt = 0, told = '', firsts = 0, slow = 0, settled = 0, heavy = 0, moveAt = 0; const warm = new Set();
+let swapping = false /* true shapes are going to the graphics card this very moment: no picture is started */; let turnN = 0, fence = null, sentAt = 0, told = '', firsts = 0, slow = 0, settled = 0, heavy = 0, moveAt = 0; const warm = new Set();
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
 function tick(now) {
-  requestAnimationFrame(tick); if (press.first && ready) return; /* the answer to a press comes before the next picture */ if (poster.on || core && !ready && !core.P.some(p => p.m)) return; /* nothing to show yet: all the power to loading */ const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
+  requestAnimationFrame(tick); if (press.first && ready || swapping) return; /* the answer to a press comes before the next picture */ if (poster.on || core && !ready && !core.P.some(p => p.m)) return; /* nothing to show yet: all the power to loading */ const t0 = performance.now(); if (beat.heavy > 100 && (t0 - pressAt < 150 || t0 - pressAt < 1000 && navigator.scheduling?.isInputPending?.())) return; /* a press is answered on the screen before the next slow picture */ step(now);
 }
 tick.now = () => step(performance.now());
 function step(now) {
@@ -747,7 +747,7 @@ function step(now) {
   core.sun = F?.valo; core.quick = !!F?.playing; core.packed = ready && !nainen.on && !veil && !coat && !scope && !plane && !ex && !exNow && !hidden.size && !U.uAge2.value.x && ['lih', 'sid', 'luu', 'rus'].every(k => mode[k] === 2 && !dis[k].value); cutFace(now); core.whole = ready && !coat && !scope && !sliced() && !ex && !exNow && !hidden.size && !U.uAge2.value.x && SYS.every(y => y.off || y.k === 'iho' || y.k === 'vir' || mode[y.k] === 2 && !dis[y.k].value); hide.suku = !scope && !mode.vir; if (!skim) core.gather(cam, veil ? p => surface(p) || p.hot ? st(p) : 0 : coat ? p => bare(p) || p.hot ? st(p) : 0 : st, fading);
   if (shadowDirty) {if (!skim) lights(onShow()); gl.shadowMap.needsUpdate = true; shadowDirty = false;}
   const bk = T.MathUtils.smoothstep(ctl.target.z - cam.position.z, 0, cam.position.distanceTo(ctl.target)); rim.intensity = 1.5 + 1.3*bk; rim2.intensity = .8 + .5*bk + 1.8*under(); // seen from behind, the back lights take over as the main light
-  scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); gl.getContext().finish(); vaihe('kuva ' + ++firsts);} if (!skim) labels(); if (poster.drop) {poster.drop = false; poster.e.remove(); document.body.classList.remove('esikuva');}
+  scene.environmentIntensity = ENV; drawLines(); if (firsts < 3 && core.shown) {vaihe(`piirto, ${core.shown} osaa`); gl.getContext().flush();} const q = timer.begin(); gl.render(scene, cam); timer.end(q); if (firsts < 3 && core.shown) {vaihe('piirretty'); if (!firsts) gl.getContext().finish(); /* only the first: waiting for the graphics card stops the page */ vaihe('kuva ' + ++firsts);} if (!skim) labels(); if (poster.drop) {poster.drop = false; poster.e.remove(); document.body.classList.remove('esikuva');}
   if (!ready) return; const t1 = performance.now(), js = t1 - t0; if (!calmly) {slow = slow*.9 + Math.min(gap, 3000)*.1; gauges.add(now, gap, js, () => ({gpu:timer.ms, w:canvas.width, h:canvas.height, parts:core.shown, tri:core.triangles, power, q:beat.q, fps:beat.fps, hz:Math.round(1000/beat.beat)}));}
   beat.drew(clip, timer.ms ? Math.max(js, timer.ms) : 0, t1, js); const s = beat.q + ' ' + beat.fps; if (slow > 60 || !power) {const c = gl.getContext(); fence = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); sentAt = t0;} if (s !== told) {if (told) keepPace(); told = s;}
 }
@@ -813,12 +813,28 @@ function still() {
     }, soon = {}, drawn = sketch().catch(e => {console.warn('alku', e); return false;}); await core.warm(cam, vaihe); vaihe('pinnat valmiit'); $('loadb').style.transform = 'scaleX(.3)'; const light = await drawn; if (light) {core.flush(); dirty = Math.max(dirty, 1); shadowDirty = true; vaihe('kevyt keho näkyy');} const sights = nainen.on ? null : json('nakyvat').catch(() => null); const total = m.chunks.reduce((a, c) => a + c.n, 0); let done = 0, t = performance.now(), shade = 0;
     // Each part appears as soon as its bytes are here. The bones come first, so that there is a skeleton to turn while the rest arrives.
     const load = async (c, g) => {
-      const Q = P.filter(p => p.g === g).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
+      const Q = P.filter(p => p.g === g && (!light || p.full)).sort((a, b) => a.o - b.o), end = p => p.b.reduce((a, b) => a + b, p.o); let i = 0;
       await stream(c.f, c.n, async (buf, have, n) => {
         done += n; vaihe.elossa(); if (!light) $('loadb').style.transform = `scaleX(${.08 + .92*Math.min(1, done/total)})`; if (!light) $('loadp').setAttribute('aria-valuenow', Math.min(100, Math.round(done/total*100))); 
         while (i < Q.length && end(Q[i]) <= have) {(light ? renew : build)(Q[i++], D, buf); if (core.qn > (light ? 8e6 : 24e6)) {core.flush(); if (light) {dirty = Math.max(dirty, 1); shadowDirty = true;}} if (performance.now() - t > slot()) {await breath(); t = performance.now();}}
       }); vaihe('siirto ' + c.f.replace(/data\/|\.bin/g, '')); core.flush(); gl.getContext().finish(); vaihe('siirretty'); dirty = Math.max(dirty, 1); shadowDirty = true;
     };
+    /* The true shapes behind the light ones. A worker opens them (purkaja.js); here they only move to the graphics card, a lot at a time, when the picture is finished, nothing moves and no finger is on the screen.
+       Nothing is drawn in between: the picture is made anew for each file, or about every 16 megabytes, so that the graphics card is idle when its memory changes and nobody has to wait for it. */
+    const nap = ms => new Promise(r => setTimeout(r, ms)), quiet = async () => {const t = performance.now(); for (let n = 0; ; n++) {const now = performance.now(), hand = fingers.size || ctl.state !== -1, plays = !!F?.playing, going = hand || fly || !plays && now - moveAt < 400; if (document.hidden || !hand && now - t > 5000) return; if (!going && !press.first && (plays ? n > 0 : dirty <= 0 && (acc >= SHOTS || lite || slow > 60) || now - t > 1500)) return; if (plays) await breath(); else await nap(going ? 60 : 16);}}; // while a movement plays, one short piece after each picture
+    const put = async () => {await quiet(); const c = gl.getContext(), s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); swapping = true; try {for (let i = 0; i < 60; i++) {await nap(4); if (c.getSyncParameter(s, c.SYNC_STATUS) === c.SIGNALED || c.isContextLost()) break;} core.flush();} finally {swapping = false; c.deleteSync(s);}}; // memory that a picture is still using would be copied whole
+    const renewAll = order => new Promise((done, fail) => {
+      let w, chain = Promise.resolve(), shown = 0, up = false, deaf = 0; const alive = setInterval(() => {if (document.hidden) deaf = 0; else if (++deaf > (up ? 6 : 3)) stop(Error('purkaja ei vastaa'));}, 5000), stop = e => {clearInterval(alive); w?.terminate(); w = null; e ? chain.then(() => fail(e)) : done();}, url = f => import.meta.resolve('./' + f);
+      try {w = new Worker(url('purkaja.js'), {type:'module'});} catch (e) {stop(e); return;} w.onerror = e => stop(Error(e.message || 'purkaja'));
+      const lot = async d => {
+        let t = -1e9; for (const u of d.lot) {if (performance.now() - t > 4) {await quiet(); t = performance.now();} renew(P[u.k], null, null, u); if (core.qn > 1e6) {await put(); t = -1e9;}} if (core.q.length) await put();
+        shown += d.size; w?.postMessage({done:d.size}); vaihe.elossa(); if (d.last) vaihe('siirretty ' + m.chunks[d.g].f.replace(/data\/|\.bin/g, '')); if (d.last || shown > 16e6 || F?.playing) {shown = 0; dirty = Math.max(dirty, 1); shadowDirty = true;}
+      };
+      w.onmessage = ({data:d}) => {
+        deaf = 0; if (d.tick) return; if (d.up) {up = true; const J = i => P.filter(p => p.g === i && p.full).sort((a, b) => a.o - b.o).map(p => core.job(p)); w.postMessage({marks:globalThis.LEIMAT, room:2e6, sc:core.sc, lo:[...core.lo], code:['muoto.js', 'avaus.js', 'meshopt-varalla.js'].map(url), files:order.map(i => ({g:i, f:m.chunks[i].f, url:new URL(m.chunks[i].f, document.baseURI).href, n:m.chunks[i].n, jobs:J(i)}))});}
+        else if (d.error) stop(Error(d.error)); else if (d.ready) chain.then(() => stop()); else chain = chain.then(() => lot(d)).catch(e => stop(e));
+      };
+    });
     if (!light) await load(m.chunks[0], 0); $('load').classList.add('mini'); setView('koko', 1); cam.position.copy(ctl.target).add(new T.Vector3(-14, 3, 34)); fly.p0.copy(cam.position); fly.r0 = 37;
     const hair = () => {if (!nainen.on && !lite) import('./karvat.js').then(h => h.grow(core, {small:small || power < 2})).then(() => {U.uKal.value.w = 1; wake(1);}).catch(e => console.warn('hiukset', e));};
     if (!light) {if (thrift) for (const [i, c] of m.chunks.entries()) {if (i) await load(c, i);} else await Promise.all(m.chunks.slice(1).map((c, i) => load(c, i + 1))); hair(); allIn = true; told1();}
@@ -832,7 +848,7 @@ function still() {
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
     const after = f => light ? allDone.then(f) : f(); // the big surfaces first, one file at a time
-    if (light) (async () => {for (const i of [1, 0, 5, 3, 4, 2, 6]) await load(m.chunks[i], i); if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); wake(1); told1();})().catch(e => {console.error(e); hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
+    if (light) (async () => {const order = [1, 0, 5, 3, 4, 2, 6]; try {await renewAll(order);} catch (e) {console.warn('purkaja', e); for (const i of order) if (P.some(p => p.g === i && p.full)) await load(m.chunks[i], i);} /* without the worker the page does it itself */ if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); wake(1); told1();})().catch(e => {console.error(e); hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
     after(() => setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, light ? 2000 : 6000));
     after(() => setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500));
     poster.test(); vaihe('käynnissä'); $('loadb').style.transform = 'none'; $('load').classList.add('valmis'); setTimeout(() => $('load').remove(), 900);
