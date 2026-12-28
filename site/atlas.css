@@ -338,3 +338,5 @@ button.painuu:not(:disabled){background-color:rgba(246,239,226,.2)}#play.painuu,
 #modes button.valitaan{color:var(--ink);border-color:var(--hot);background-color:rgba(246,239,226,.1)}button.valitaan:not([aria-pressed=true]):not(#modes *):not(.pick):not(#play){background-color:rgba(246,239,226,.2)}
 :is(#modes,.chips,#views,#planes,#tyo,#sys)>button.valitaan,.pick.valitaan{position:relative}:is(#modes,.chips,#views,#planes,#tyo,#sys)>button.valitaan::after,.pick.valitaan::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--hot);opacity:0;pointer-events:none;animation:tekee 1.1s .3s ease-in-out infinite}
 @keyframes tekee{50%{opacity:.28}}@media(prefers-reduced-motion:reduce){:is(#modes,.chips,#views,#planes,#tyo,#sys)>button.valitaan::after,.pick.valitaan::after{animation-duration:2.4s}}
+
+#tietoav{position:fixed;left:50%;top:calc(68% + 58px);transform:translateX(-50%);pointer-events:auto}

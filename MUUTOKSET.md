@@ -2,6 +2,18 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.42.2, 27.12.2026
+
+**Korjattu**
+- Tarkkojen muotojen latausta yritetään uudelleen, jos verkko katkeaa. Kuvantaminen ja kehonkoostumus eivät enää jää odottamaan pysyvästi.
+- Visa ei kaadu, jos sen tiedot eivät lataudu, vaan kertoo siitä.
+- Haun Näytä kaikki näyttää kaikki osumat.
+- Jaettu linkki säilyttää kaikki piilotetut osat, ja viallisesta linkistä kerrotaan.
+- Tietoa mallista aukeaa myös selaimessa, joka ei tue WebGL 2:ta.
+
+**Lisätty**
+- Terskan teksti kuvaa esinahan ja sen jänteen, ja haku löytää ne. Muotoa ei ole vielä mallinnettu.
+
 ## 0.42.1, 27.12.2026
 
 **Parannettu**

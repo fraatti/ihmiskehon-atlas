@@ -74,6 +74,9 @@ Päivitetty 27.12.2026.
 | Ihon rakenne: osat eivät mene toistensa läpi, nimestä saa tiedot, osat saa näkyviin yksitellen | ✅ | valinta, eristäminen, piilotus ja räjäytys; testi ja kuvat tietokoneella ja puhelimella |
 | Karvan kasvu ihon rakenteessa: kasvukierto, nypitty karva, tuhoutunut karvatuppi, kaljuuntuminen, harmaantuminen | ✅ | kasvukierto, nypitty ja tuhoutunut karva, kaljuuntuminen, harmaantuminen; kuvat |
 | Sairaudet, kansansairaudet, syövät, sukupuolitaudit, ihosairaudet | ✅ | lähteet korteissa |
+| Esinahka ja kivespussin iho (keskisauma, poimut) | 🟡 | muoto puuttuu: turvasuodatin pysäytti mallinnuksen. Terskan ja ihon teksti kertoo rakenteen ja puutteen |
+| Välilihan lihakset, siemennuora ja siittimen suonet ja hermot | 🟡 | mallinnus kesken |
+| Virhetilat: visa, katkennut lataus, viallinen linkki, selain ilman WebGL 2:ta | ✅ | testit/virhetilat.mjs |
 | Vammat ja murtumat lajin mukaan | ✅ | lähteet korteissa |
 | Kipukartta | ✅ | julkaistut kipualueet |
 | Ikääntyminen, kaljuuntuminen, ryhti | ✅ | kuvat ja kokeilu läpi; mitä on mitattua ja mitä havainnollistusta, kerrotaan tietosivulla |

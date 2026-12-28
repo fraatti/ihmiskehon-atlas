@@ -43,6 +43,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1.63 && npx playwright install --with-deps chromium
       - run: node testit/sivu.mjs
+      - run: node testit/virhetilat.mjs
   paketti:
     name: Paketti julkaisua varten
     if: ${{ !github.event.repository.private }}

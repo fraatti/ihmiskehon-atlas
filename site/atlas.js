@@ -92,6 +92,8 @@ if (!small) try {const g = document.createElement('canvas').getContext('webgl2',
 /* After a crash the browser can hand out a graphics context that is lost from the start (every query answers null), and it takes a moment before it gives a working one: try again with a new canvas.
    A browser with tracking protection may also leave single questions unanswered; those get the answer every phone of today would give. */
 const [canvas, context] = await (async () => {
+  const page = () => {for (const i of ['tietoai', 'tietoab']) $(i).onclick = () => about.open().catch(() => {}); addEventListener('hashchange', () => about.left()); const b = document.createElement('button'); b.id = 'tietoav'; b.type = 'button'; b.textContent = 'Tietoa mallista'; b.onclick = () => about.open().catch(() => {}); $('retry').after(b); if (/^#tietoa\b/.test(location.hash)) about.open(location.hash.slice(8), 1).catch(() => {});}; // the text needs no graphics
+  if (!window.WebGL2RenderingContext) {$('c').style.visibility = 'hidden'; loadFail('Selain ei tue kolmiulotteista kuvaa (WebGL 2). Päivitä selain tai kokeile toista laitetta.'); page(); return new Promise(() => {});}
   for (let i = 0; i < 9; i++) {
     let c = $('c'); if (i) {const d = c.cloneNode(false); c.width = c.height = 1; c.replaceWith(d); c = d;}
     const g = c.getContext('webgl2', {alpha:true, depth:true, stencil:true, antialias:!fall.n && power > 1, premultipliedAlpha:true, preserveDrawingBuffer:false, powerPreference:'high-performance'});
@@ -106,7 +108,7 @@ const [canvas, context] = await (async () => {
     }
     vaihe(`grafiikka poikki, yritys ${i + 1}`); fall.least(1, 'grafiikka oli poikki'); await new Promise(r => setTimeout(r, 300 + 250*i));
   }
-  $('c').style.visibility = 'hidden'; loadFail('Selaimen grafiikka on jumissa. Sulje selain kokonaan, avaa se uudelleen ja tule takaisin tälle sivulle.'); return new Promise(() => {});
+  $('c').style.visibility = 'hidden'; loadFail('Selaimen grafiikka on jumissa. Sulje selain kokonaan, avaa se uudelleen ja tule takaisin tälle sivulle.'); page(); return new Promise(() => {});
 })(); if (small) gauge(context); const lite = fall.n > 0 || !power, thrift = small || power < 2 || navigator.deviceMemory <= 4; // thrift: nothing is fetched or built in advance
 // film-like curve: AgX keeps reds and blues natural where ACES pushed them to neon; a little contrast and colour is added back
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', '') +
@@ -202,7 +204,7 @@ function region(c, x) { // c in mm, x = side of the body
   if (y < 800 && a > 25) return 'jalka'; if (y < 965) return 'lantio'; if (y < 1165) return 'vatsa'; if (y < 1372) return 'rinta'; return y < 1462 ? 'kaula' : 'paa';
 }
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
-let allIn = false, told1; const allDone = new Promise(r => {told1 = r;}); // allIn: every part has its true shape
+let allIn = false, told1; const allDone = new Promise(r => {told1 = () => {allDone.done = true; allDone.stuck = false; r();};}); // allIn: every part has its true shape
 function renew(p, D, buf, open) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
   const {off, to, hot} = p; if (open) core.take(p, open); else core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
   core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, m); core.set1(p, 6, 1, p.wide); core.set1(p, 8, 3, T.MathUtils.smoothstep(p.slim, 8, 25));
@@ -621,7 +623,7 @@ function search(all) {
   const gap = nainen.on && !parts.length && nainen.lacking(typed); if (gap) {parts = []; say(`Puuttuu mallista vielä: ${gap}.`);}
   if (!parts.length && !more.length && w.length > 1) {const s = new Set(); for (const x of w.filter(x => x.length > 3 && !PAIN.test(x))) for (const o of others(L, W.filter(a => a[0] === x).map(a => [x, a[1].slice(0, 1)]))) if (!s.has(o.n)) {s.add(o.n); more.push(o);}} // no page has all the words
   const m = lay ? 6 : 4, base = forms(typed), said = parts.length && starts(parts[0].q, w[0]), same = o => {const n = fold(o.n); return n === typed ? 0 : base.has(n) ? 1 : !said && o.go && split(o.x).some(x => base.has(x)) ? 2 : 3;}, ache = !PAIN.test(typed.replace(/kipunn/g, '')) ? [] : nainen.on ? [{lab:'Osoita kipukohta kehosta', l:'Kipu, miehen malli', mies:1, go:() => nainen.open('mies', 'kipu')}] : [F?.painAsk?.(typed) || KIPU]; hits = [...parts.slice(0, m), ...more.slice(0, 6), ...parts.slice(m), ...more.slice(6)].sort((a, b) => same(a) - same(b)); // an exact name comes first, then the name that was typed in another form
-  hits = nainen.on ? [...hits, ...ache] : [...ache, ...hits]; const near = hits.length ? null : NEAR.find(n => w.some(x => n[0].test(x))), lim = all ? 200 : 12;
+  hits = nainen.on ? [...hits, ...ache] : [...ache, ...hits]; const near = hits.length ? null : NEAR.find(n => w.some(x => n[0].test(x))), lim = all ? Infinity : 12;
   if (!hits.length) {if (!gap) say(near ? `Atlaksessa ei ole sivua haulle ”${$('q').value.trim()}”. Lähimmät aiheet:` : `Ei osumia haulla ”${$('q').value.trim()}”. Kokeile toista sanaa tai jatka tästä:`);
     const L = [...(near ? near[1].map(i => F?.finds.find(o => o.id === i)).filter(Boolean).map(o => ({...o, lab:o.n})) : []), ...(nainen.on ? [] : [KIPU]), {lab:'Selaa sairauksia', l:'Vammat ja sairaudet', go:() => F.browse('sairaudet')}, ...(nainen.on ? [] : [{lab:'Selaa vammoja', l:'Vammat ja sairaudet', go:() => F.browse('vammat')}]), ...(near || nainen.on ? [] : [{lab:'Selaa liikkeitä', l:'Liike', go:() => F.browse('liike')}])]; for (const o of L) add(o); return;}
   for (const p of hits.slice(0, lim)) add(p);
@@ -682,7 +684,7 @@ canvas.addEventListener('pointerleave', () => {hov = null; $('tip').hidden = tru
 ctl.addEventListener('change', () => {dirty = Math.max(dirty, 2); moveAt = performance.now();});
 
 /* ---------- sharing a view ---------- */
-const share = sharing({T, $, button, html, cam, ctl, gl, SYS, mode, hint, get hidden() {return hidden;}, ex:() => ex, plane:() => fixed ? null : plane,
+const share = sharing({parts:() => P.length, lost:() => hint('Linkki on viallinen, joten näkymää ei voitu palauttaa kokonaan.'), old:() => hint('Linkki on tehty mallin eri versiolla. Piilotettuja osia ei voitu palauttaa.'), T, $, button, html, cam, ctl, gl, SYS, mode, hint, get hidden() {return hidden;}, ex:() => ex, plane:() => fixed ? null : plane,
   restore(o) {
     fly = null; for (const k of o.hide) if (P[k]) hidden.add(k); if (!scope && o.modes.length === SYS.length) SYS.forEach((y, i) => {if (o.modes[i] <= 2) mode[y.k] = o.modes[i]; dis[y.k].value = 0;});
     if (!fixed && (o.plane || plane && F?.tab === 'rakenne')) setPlane(o.plane || null); if (o.plane) {$('cutpos').value = o.cut; cutAt();} setEx(o.ex); if (o.sev !== null && !$('sevl').hidden) {$('sev').value = o.sev; $('sev').oninput();} apply(); fly = null; ctl.target.copy(o.t); cam.position.copy(o.p); ctl.update(); moveAt = performance.now(); wake(1);
@@ -821,6 +823,7 @@ function still() {
     };
     /* The true shapes behind the light ones. A worker opens them (purkaja.js); here they only move to the graphics card, a lot at a time, when the picture is finished, nothing moves and no finger is on the screen.
        Nothing is drawn in between: the picture is made anew for each file, or about every 16 megabytes, so that the graphics card is idle when its memory changes and nobody has to wait for it. */
+    const again = n => new Promise(r => {const go = () => {clearTimeout(t); removeEventListener('online', go); r();}, t = setTimeout(go, Math.min(30000, 1000*2**n)); addEventListener('online', go);}); // the next try: after a while, or at once when the network returns
     const nap = ms => new Promise(r => setTimeout(r, ms)), quiet = async () => {const t = performance.now(); for (let n = 0; ; n++) {const now = performance.now(), hand = fingers.size || ctl.state !== -1, plays = !!F?.playing, going = hand || fly || !plays && now - moveAt < 400; if (document.hidden || !hand && now - t > 5000) return; if (!going && !press.first && (plays ? n > 0 : dirty <= 0 && (acc >= SHOTS || lite || slow > 60) || now - t > 1500)) return; if (plays) await breath(); else await nap(going ? 60 : 16);}}; // while a movement plays, one short piece after each picture
     const put = async () => {await quiet(); const c = gl.getContext(), s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); swapping = true; try {for (let i = 0; i < 60; i++) {await nap(4); if (c.getSyncParameter(s, c.SYNC_STATUS) === c.SIGNALED || c.isContextLost()) break;} core.flush();} finally {swapping = false; c.deleteSync(s);}}; // memory that a picture is still using would be copied whole
     const renewAll = order => new Promise((done, fail) => {
@@ -848,7 +851,7 @@ function still() {
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
     const after = f => light ? allDone.then(f) : f(); // the big surfaces first, one file at a time
-    if (light) (async () => {const order = [1, 0, 5, 3, 4, 2, 6]; try {await renewAll(order);} catch (e) {console.warn('purkaja', e); for (const i of order) if (P.some(p => p.g === i && p.full)) await load(m.chunks[i], i);} /* without the worker the page does it itself */ if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); wake(1); told1();})().catch(e => {console.error(e); hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
+    if (light) (async () => {const order = [1, 0, 5, 3, 4, 2, 6]; try {await renewAll(order);} catch (e) {console.warn('purkaja', e); for (const i of order) for (let n = 0; P.some(p => p.g === i && p.full); n++) try {await load(m.chunks[i], i);} catch (e) {console.warn('muodot', e); if (gl.getContext().isContextLost()) throw e; if (n === 2) {allDone.stuck = true; hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana, ja latausta yritetään uudelleen.');} await again(n);}} /* without the worker the page does it itself */ if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); wake(1); told1();})().catch(e => {console.error(e); hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
     after(() => setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n && !store.get('atlas-kevyt-kerrottu')) {store.set('atlas-kevyt-kerrottu', 1); hint('Kevyt kuva käytössä, koska edellinen lataus katkesi');}}, light ? 2000 : 6000));
     after(() => setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500));
     poster.test(); vaihe('käynnissä'); $('loadb').style.transform = 'none'; $('load').classList.add('valmis'); setTimeout(() => $('load').remove(), 900);
@@ -856,4 +859,4 @@ function still() {
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
 })();
 size(); poster.begin(); requestAnimationFrame(tick);
-if (location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) window.atlas = {info, st, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, beat, get acc() {return acc;}, get light() {return ready && !allIn;}, get busy() {return !!fly || !ready || !allIn || Math.abs(ex-exNow) > .001;}};
+if (location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) window.atlas = {info, st, share, get hidden() {return hidden;}, get P() {return P;}, setView, isolate, setEx, setPlane, setMode, select, frame, live, cam, ctl, gl, get F() {return F;}, get core() {return core;}, U, get slow() {return slow;}, beat, get acc() {return acc;}, get light() {return ready && !allIn;}, get busy() {return !!fly || !ready || !allIn || Math.abs(ex-exNow) > .001;}};
