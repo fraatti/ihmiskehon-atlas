@@ -269,7 +269,7 @@ float line(float n,float w){float a=max(fwidth(n),1e-4);return (1.-smoothstep(w,
 float fade(vec3 q){vec3 w=fwidth(q);return 1.-smoothstep(.22,.75,max(w.x,max(w.y,w.z)));}
 // how full the gut is here: along its length from the texture, in the stomach up to the level surface of the contents
 float fill(float r,float f,vec3 R){return f<.1||f>.22?r:r*(1.-smoothstep(-.7,.7,R.y-mix(uGl.x,max(uGl.x,1103.),uGl.y*smoothstep(.135,.212,f))));}
-vec3 foodCol(float h){return h<.5?mix(vec3(1.,.72,.30),vec3(.80,.62,.16),h*2.):mix(vec3(.80,.62,.16),vec3(.42,.22,.08),h*2.-1.);}
+vec3 foodCol(float h){return h<.5?mix(vec3(1.,.72,.30),vec3(.80,.62,.16),h*2.):mix(vec3(.80,.62,.16),vec3(.24,.125,.05),h*2.-1.);}
 float pressF(float s){return s<0.?0.:smoothstep(0.,.07,s)*exp(-max(s-.12,0.)*4.2);}
 vec3 flowGlow(float ty,float f,float hotm){vec3 o=vec3(0.);
  if(uFx.x>0.&&ty>.5&&ty<2.5){bool ar=ty<1.5;float s=ar?fract((f-uFlow.x)/70.):fract((f+uFlow.y)/70.);float b=smoothstep(.0,.12,s)*(1.-smoothstep(.12,.55,s));float d=f/max(uTau.z,1.);float a=uTau.x-.09-d;float pw=ar?(a>=0.?pressF(a):pressF(uTau.y-.09-d)):.35;o+=(ar==(fract(ty+.05)<.15)?vec3(1.,.36,.22):vec3(.34,.55,1.))*(b*.75+pw*.35)*uFx.x;}
@@ -351,7 +351,7 @@ const CUTFACE = `
             #ifdef DEEP
             if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*1.6e-5,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
             #endif
-            vec3 uB=t2.rgb,q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(t1.rgb,uB,.5); /* the colour comes from the plane alone: what the far wall looks like must not show through */
+            vec3 uB=t2.rgb,q=R*1.15;if(t8.y>8.5&&t8.y<9.5)uB=sqrt(t1.rgb*.5);float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(t1.rgb,uB,.5); /* the colour comes from the plane alone: what the far wall looks like must not show through */
             #if KIND==1
               float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
             #elif KIND==3
@@ -581,7 +581,7 @@ export function tissue(kind, cuts, deep = cuts, calm = false) { // deep: sets th
             #ifdef DEEP
             if(t8.y>15.5&&t8.y<19.5){vec4 cq=projectionMatrix*viewMatrix*vec4(X,1.);gl_FragDepth=uCut>1.5?gl_FragCoord.z-4e-4:clamp(cq.z/cq.w*.5+.5+dp*1.6e-5,0.,1.);} /* thin layers inside one another: the cut face lies on the plane itself */
             #endif
-            vec3 q=R*1.15;float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(uSev>0.?cA:t1.rgb,uB,.5); /* the colour comes from the plane alone: what the far wall looks like must not show through */
+            vec3 q=R*1.15;if(t8.y>8.5&&t8.y<9.5)uB=sqrt(t1.rgb*.5);float ks=fade(q),c1=vn(q),c2=vn(R*.42+3.);vec3 cc=mix(uSev>0.?cA:t1.rgb,uB,.5); /* the colour comes from the plane alone: what the far wall looks like must not show through */
             #if KIND==1
               float fz=line(vn(R*.62),.035);cc=mix(uB,t1.rgb,.5+.3*(c1-.5)*ks);cc=mix(cc,vec3(.70,.48,.38),fz*.3);
             #elif KIND==3
@@ -612,8 +612,8 @@ export function ghostMaterial() {
   const s = {uniforms:{...U}, transparent:true, depthWrite:false, defines:{CUTS:1},
     vertexShader:HEAD + '\nuniform float uFront;varying vec3 vN,vV;void main(){vec3 p,n;body(p,n);vec4 q=viewMatrix*vec4(p,1.);vN=normalMatrix*n;vV=-q.xyz;if(uFront>0.&&PT(5).x<.5)q.xyz*=1.-uFront/length(q.xyz);gl_Position=projectionMatrix*q;}', // uFront: a see-through skin is drawn this much nearer (0.1 = 1 cm), so that a bone that reaches the surface of the scan stays behind it
     fragmentShader:FHEAD + `\nvarying vec3 vN,vV;void main(){${DISC}
-      vec4 g=PF(7),t5=PF(5),t6=PF(6);float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=1.-pow(1.-min(1.,pow(f,3.)*g.a+g.a*.03),2.4);a=min(a+PF(0).w*.25,1.);
-      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));q.r=fill(q.r,vAF.z,vRest);float w=smoothstep(.02,.45,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
+      vec4 g=PF(7),t5=PF(5),t6=PF(6);if(uCut<.5&&!gl_FrontFacing&&(uFx.y<=0.||t6.x<2.5||t6.x>3.5||fill(texture2D(tG,vec2(vAF.z,.5)).r,vAF.z,vRest)*uFx.y<.16))discard; /* the far side is drawn only behind the contents of the gut, so that the open end of a filled loop is not seen as a cut pipe */ float f=1.-abs(dot(normalize(vN),normalize(vV)));vec3 c=g.rgb;float a=1.-pow(1.-min(1.,pow(f,3.)*g.a+g.a*.03),2.4);a=min(a+PF(0).w*.25,1.);
+      if(t6.x>2.5&&t6.x<3.5&&uFx.y>0.){vec4 q=texture2D(tG,vec2(vAF.z,.5));q.r=fill(q.r,vAF.z,vRest);float w=smoothstep(.09,.24,q.r)*uFx.y,li=.42+.85*max(0.,dot(normalize(dot(vN,vV)<0.?-vN:vN),normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))));vec3 fc=mix(vec3(.50,.78,1.),foodCol(q.b),q.a)*li;c=mix(c,mix(fc,g.rgb*.62,smoothstep(.45,1.,f)*.75),w);a=mix(a,.93,w);} // the contents fill the inside, the wall shows at the edge of each loop
       vec4 s1=PF(9),s2=PF(10),s3=PF(11);float lit=1.; if(uSev>0.||s2.w>0.){vec3 N=normalize(vN);lit=.60+.75*max(0.,dot(N,normalize(mat3(viewMatrix)*vec3(-.75,.95,1.1))))+.25*f*f;}
       if(s2.w>0.){c=mix(c,PF(1).rgb,.75)*lit;a=max(a,s2.w*(.75+.6*f));}
       if(uSev>0.&&s1.a>0.){float w=span(s3,vAF.z)*s1.a*uSev*(s3.y>s3.x?1.:1.-.8*f);c=mix(c,s1.rgb*lit,w);if(s3.y>s3.x)a=mix(a,.95,min(1.,w*1.3));else a=mix(a,a*(1.-.45*f),w);}
@@ -626,7 +626,7 @@ export function ghostMaterial() {
   return new T.ShaderMaterial(s);
 }
 function foodDepth() { // drawn before the see-through parts: a filled loop hides the filled loops behind it
-  return new T.ShaderMaterial({uniforms:{...U}, transparent:true, colorWrite:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2, defines:{CUTS:1}, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+  return new T.ShaderMaterial({uniforms:{...U}, side:T.DoubleSide, transparent:true, colorWrite:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:2, defines:{CUTS:1}, vertexShader:HEAD + '\nvoid main(){vec3 p,n;body(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
     fragmentShader:FHEAD + `\nvoid main(){${DISC}\n vec4 t6=PF(6);if(t6.x<2.5||t6.x>3.5||fill(texture2D(tG,vec2(vAF.z,.5)).r,vAF.z,vRest)*uFx.y<.16)discard;gl_FragColor=vec4(1.);}`});
 }
 export function calmDepth() {
@@ -774,7 +774,7 @@ export class Core {
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
   gather(cam, st, fading) {
     U.uRest.value = this.posed ? 0 : 1; U.uElo.value = this.elo || this.posed || U.uBr.value || U.uLev.value.z || U.uHb.value.x || U.uHb.value.y || U.uTau.value.w || U.uFx.value.y || U.uAir.value.x || U.uAir.value.y || U.uAir.value.z ? 1 : 0; const f = this.fr ||= new T.Frustum(), m = this.mm ||= new T.Matrix4(), b = new T.Box3(), k = innerHeight*this.gl.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360)); f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const lit = !!this.seen && this.packed && !U.uCut.value && !this.bulge, see = lit && this.open(cam, f), tol = this.lodPx/50, sun = this.sun || SUN, fresh = !(lit && this.quick && this.was === this.quick), turn = this.turn = (this.turn + 1 | 0) & 7; this.was = lit && this.quick; /* while a movement plays, a fourth of the parts (an eighth for the light) is looked at in each picture */
-    const cut = U.uCut.value > .5 && !this.solid[0].fade ? this.slices() : null; this.solid.forEach((b, k) => this.look(b, k)); if (cut) cut.forEach((b, k) => this.look(b, k%5)); for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.ghost.material.side = cut ? T.DoubleSide : T.FrontSide; /* a cut skin keeps its whole outline */ this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0, n = 0; const L = this.L ||= [], E = this.E ||= []; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
+    const cut = U.uCut.value > .5 && !this.solid[0].fade ? this.slices() : null; this.solid.forEach((b, k) => this.look(b, k)); if (cut) cut.forEach((b, k) => this.look(b, k%5)); for (const s of this.solid) s._multiDrawCount = s.sh.n = 0; for (const s of this.sl || []) {s._multiDrawCount = s.sh.n = 0; s.visible = !!cut;} this.ghost._multiDrawCount = 0; this.ghost.material.side = cut || U.uFx.value.y > 0 ? T.DoubleSide : T.FrontSide; /* a cut skin keeps its whole outline */ this.fatCut?.clear(!!cut); this.food.visible = U.uFx.value.y > 0 && !this.fasting; let tri = 0, n = 0; const L = this.L ||= [], E = this.E ||= []; const skip = this.whole && this.buried.size && !this.P.some(p => p.m && p.s !== 'skin' && p.box.containsPoint(cam.position)) ? this.buried : null;
     const kv = this.strands; if (kv) {kv.un.uKv.value.set(0, 0, 0); this.kp = [];}
     const Z = this.Z ||= new Float64Array(this.P.length); for (let pi = 0; pi < this.P.length; pi++) {const p = this.P[pi];
       if (!p.m || skip?.has(p.k)) continue; if ((p.en === 'cerebrospinal fluid' || p.en === 'cranial dura mater') && this.P.some(q => q.m && q.taso === 105 && st(q))) continue; /* the fluid fills the skull as one body: it shows in the cut face only, or it would hide the brain */ const s = st(p) || (fading(p) ? 2 : 0); if (!s) continue; b.copy(p.box).translate(p.off); if (this.bulge) b.expandByScalar(this.bulge); const lens = p.glass && cut && s === 2 && /^Mykiö/.test(p.n) && this.side(p, b) === 0, solid = s === 2 && (!p.glass || lens); /* a lens the plane cuts through shows its cut face */ if (kv && s === 2 && (p.kind === 4 || p.en === 'skin')) {const u = this.strands.un, i = p.en === 'skin' ? 2 : /brow/.test(p.en) ? 1 : 0; u.uKv.value.setComponent(i, 1); if (i < 2) {this.kp[i] = p; continue;} this.kp[2] = p;}

@@ -2,6 +2,13 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.42.3, 27.12.2026
+
+**Korjattu**
+- Pohjukaissuolen alku tyhjenee mahalaukun mukana, eikä avoin pää näytä enää katkaistulta putkelta.
+- Vesi ja muut maidottomat juomat imeytyvät ohutsuolesta mitattua tahtia. Vesiesittely päättyy noin tunnin ja 35 minuutin kohdalle.
+- Suolen sisältö säilyttää ruoan värin, eikä kiinteä ateria näytä aluksi vedeltä.
+
 ## 0.42.2, 27.12.2026
 
 **Korjattu**
