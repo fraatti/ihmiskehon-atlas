@@ -2,6 +2,11 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.41.1, 27.12.2026
+
+**Korjattu**
+- Pään ihonalaisen rasvan teksti kertoo, miksi huulissa, silmäluomissa ja korvissa ei näy rasvakerrosta.
+
 ## 0.41.0, 27.12.2026
 
 **Korjattu**
