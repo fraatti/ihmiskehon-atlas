@@ -2,6 +2,12 @@
 
 Numerointi: ensimmäinen numero on 1, kun [toivelista](TOIVEET.md) on vihreä. Keskimmäinen kasvaa uusista ominaisuuksista ja viimeinen korjauksista. Avoinna oleva versio näkyy sivun kohdassa Tietoa mallista.
 
+## 0.43.0, 28.12.2026
+
+**Lisätty**
+- Välilihan lihakset: bulbospongiosus, ischiocavernosus sekä pinnallinen ja syvä poikittaislihas.
+- Virtsaputken ulompi sulkijalihas, Cowperin rauhaset ja siemensyöksytiehyet omina osinaan. Muodot on mallinnettu, ja osien tekstit kertovat, mihin ne perustuvat.
+
 ## 0.42.3, 27.12.2026
 
 **Korjattu**
