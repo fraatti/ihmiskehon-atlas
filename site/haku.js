@@ -32,12 +32,12 @@ const OLKASITEET = ['olkanivelen ylempi kapseliside', 'olkanivelen keskimmainen 
 const SCSITEET = ['rintalasta-solisluunivelen', 'rintalastan ja solisluun', 'kylkiluun ja solisluun', 'solisluiden valinen'], LONKKASITEET = ['suoliluu-reisiluuside', 'istuinluu-reisiluuside', 'hapyluu-reisiluuside'];
 const LANTIOSITEET = ['risti-suoliluunivelen', 'lannenikaman ja suoliluun', 'risti-istuinkyhmyside', 'risti-istuinkarkiside', 'ristiluun ja hantaluun'], POLVISITEET = ['eturistiside', 'takaristiside', 'polven sisempi sivuside', 'polven ulompi sivuside', 'polven vino', 'polven kaareva', 'polven poikittainen', 'polvilumpion janne', 'polvilumpion sisempi', 'polvilumpion ulompi', 'ylemman saari-pohje'];
 const SORMET = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'], PULLEYT = [...SORMET, 'peukalon'].map(s => s + ' jannetupen');
-const SELKASITEET = ['selkarangan etummainen pitkittaisside', 'selkarangan takimmainen pitkittaisside', 'keltaside', 'okahaarakkeiden valinen side', 'okahaarakkeiden karkiside', 'niskaside'];
+const SELKASITEET = ['selkarangan etummainen pitkittaisside', 'selkarangan takimmainen pitkittaisside', 'keltaside', 'okahaarakkeiden valinen side', 'okahaarakkeiden paallysside', 'niskaside'];
 const FASETIT = ['kannattajanikaman ja kiertonikaman sivunivelten nivelrusto', ...['c2–c3', 'c3–c4', 'c4–c5', 'c5–c6', 'c6–c7', 'c7–t1', 'l1–l2', 'l2–l3', 'l3–l4', 'l4–l5'].map(k => 'nikamien ' + k + ' pikkunivelten'), 'nikaman l5 ja ristiluun pikkunivelten'];
 const SAGITTA = ['etusormen', 'keskisormen', 'nimettoman', 'pikkusormen'].map(s => s + ' sagittaaliside');
 export const LAY = [
   [/^((polven )?ristisi(de|teet|te|teen|tee)|acl|pcl)$/, ['eturistiside', 'takaristiside']],
-  [/^(lanne-?selkakalvo|lanne-?selan (kalvo|faskia)|lannefaskia|selan (peitinkalvo|kalvo|faskia)|selkafaskia|t(h)?orakolumbaali\w*( (faskia|kalvo))?|fascia thoracolumbalis)$/, ['lanneselan peitinkalvo']],
+  [/^(lanne-?selkakalvo|lanne-?selan (peitinkalvo|kalvo|faskia)|lannefaskia|selan (peitinkalvo|kalvo|faskia)|selkafaskia|t(h)?orakolumbaali\w*( (faskia|kalvo))?|fascia thoracolumbalis)$/, ['lanneselkakalvo']],
   [/^(suolisto(n|a|ssa|sta|on)?|suolet|suolten|suolissa)$/, ['pohjukaissuoli', 'tyhjasuoli', 'sykkyrasuoli', 'umpilisake', 'paksusuoli', 'perasuoli']],
   [/^(kantakalvo|jalkapohjan (kalvojanne|kalvo)|plantaarifaski\w*|aponeurosis plantaris)$/, ['jalkapohjan jannekalvo']],
   [/^(menisko-?femoraali\w*( side)?|wrisbergin (side|ligamentti))$/, ['ulomman nivelkierukan ja reisiluun']],
@@ -49,15 +49,15 @@ export const LAY = [
   ...['a1', 'a2', 'a3', 'a4', 'a5', 'c1', 'c2', 'c3'].map(k => [new RegExp('^' + k + '[ -]*(pulley|rengasside|ristiside)$'), PULLEYT.flatMap(s => [s + ' rengasside ' + k, s + ' ristiside ' + k])]),
   ...[...SORMET, 'peukalon'].map(s => [new RegExp('^' + s + ' (pulleyt?|rengassi(de|teet)|jannetup(pi|en siteet))$'), [s + ' jannetupen']]),
   [/^(selan|selka|selkarangan|rangan|nikamien) *(nivel)?(siteet|side|siteen|sidetta)$/, SELKASITEET], [/^pitkittaissi(de|teet)$/, SELKASITEET.slice(0, 2)],
-  [/^(ligamentum flavum|keltainen side|keltasiteet)$/, ['keltaside']], [/^(okahaarakesi(de|teet)|interspinaali\w*)( ?side| ?siteet)?$/, ['okahaarakkeiden valinen side', 'okahaarakkeiden karkiside']], [/^(niskajanne|ligamentum nuchae)$/, ['niskaside']],
+  [/^(ligamentum flavum|keltainen side|keltasiteet)$/, ['keltaside']], [/^(okahaarakesi(de|teet)|interspinaali\w*)( ?side| ?siteet)?$/, ['okahaarakkeiden valinen side', 'okahaarakkeiden paallysside']], [/^(niskajanne|ligamentum nuchae)$/, ['niskaside']],
   [/^(ojentajajanteiden pidakeside|ojentajien retinakulum|ranteen pidakesiteet)$/, ['ojentajien pidakeside', 'koukistajien pidakeside']], [/^(kammenkalvo|palmaariaponeuroosi|dupuytren\w*)$/, ['kammenen jannekalvo']],
   [/^(sesamluut?|sesamoidiluut?|janneluut?)$/, ['peukalon kyynarluun puoleinen janneluu', 'peukalon varttinaluun puoleinen janneluu', 'jalan janneluut']],
   [/^munuai(set|nen|sten|sen)$/, ['munuainen']],
   [/^keuhko(t|jen|n)?$/, ['keuhkon ylalohko', 'oikean keuhkon keskilohko', 'keuhkon alalohko', 'keuhkoputket']],
   [/^aivorun(ko|gon|koa)$/, ['keskiaivot', 'aivosilta', 'ydinjatke']],
   [/^(ien|ikenet|ikenien)$/, ['ylaleuan ien', 'alaleuan ien']],
-  [/^(selkaytimen hanta|cauda equina)$/, ['ratsuhanta']],
-  [/^(jalkavarren iso iholaskimo|isosafeena)$/, ['iso ihonalainen alaraajan laskimo']],
+  [/^(ratsuhanta|hevosenhanta|cauda equina)$/, ['selkaytimen hanta']],
+  [/^(iso ihonalainen( alaraajan)? laskimo|isosafeena)$/, ['jalkavarren iso iholaskimo']], [/^(pieni ihonalainen( alaraajan)? laskimo|pikkusafeena)$/, ['jalkavarren pieni iholaskimo']],
   [/^silma(t|n|a)?$/, ['kovakalvo (silma', 'verkkokalvo', 'silman liikelihakset', 'silmahermo']],
   [/^korva(t|n|a)?$/, ['korvat', 'korvalehti', 'ulompi korvakaytava', 'tarykalvo', 'vasara', 'simpukka']],
   [/^peukalon? *(nivel|sivu)?(side|siteet|sidettä|siteen|sitee)/, ['peukalon tyvinivelen', 'peukalon karkinivelen', 'peukalon ranne-kammenluunivelen']],
@@ -97,6 +97,8 @@ export const LAY = [
   [/^lats/, ['levea selkalihas']],
   [/^(kiertajakalvosin|kiertajakalvosim)/, ['ylempi lapalihas', 'alempi lapalihas', 'pieni lierealihas', 'lavanaluslihas']],
   [/^(niska|niskan|niskat|niskalihakset)$/, ['epakaslihas, ylaosa', 'epakaslihas', 'paan ohjaslihas', 'niskan syvat', 'puoliokalihas, paan osa']],
+  [/^pinnallinen varttinalaskimo$/, ['kasivarren ulompi iholaskimo']], [/^pinnallinen kyynarlaskimo$/, ['kasivarren sisempi iholaskimo']],
+  [/^vatsanpeit(teet|teiden valtimot?)$/, ['vatsanseinamavaltimot']], [/^okahaarakkeiden karkiside$/, ['okahaarakkeiden paallysside']], [/^maksan (pyorea|lierea) side$/, ['napalaskimojanne']],
   [/^(olkapaa|olkapaat)$/, ['hartialihas']],
   [/^(rintalihakset|rinnat lihas)$/, ['iso rintalihas', 'pieni rintalihas']],
   [/^(umpisuoli)$/, ['umpilisake']]

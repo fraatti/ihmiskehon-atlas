@@ -305,10 +305,10 @@
      "t": "Nikamien välissä on joustava välilevy. Vain kahden ylimmän kaulanikaman välistä se puuttuu. Alaselän välilevyt ovat suurimmat ja kantavat eniten painoa."
     },
     {
-     "only": "pitkittäisside|^Keltaside|^Okahaarakkeiden (kärki|välinen )|^Niskaside|^Välilevy",
+     "only": "pitkittäisside|^Keltaside|^Okahaarakkeiden (päällys|välinen )|^Niskaside|^Välilevy",
      "ghost": "vertebra\\b|\\|(atlas|axis|sacrum)$",
      "fit": "^Välilevy L|lumbar vertebra",
-     "nimet": "pitkittäisside|^Keltaside L3|^Okahaarakkeiden (kärki|välinen side L2)",
+     "nimet": "pitkittäisside|^Keltaside L3|^Okahaarakkeiden (päällys|välinen side L2)",
      "d": [
       -1,
       0.1,
@@ -318,7 +318,7 @@
      "t": "Pitkittäissiteet kulkevat nikamien etu- ja takapinnalla. Keltasiteet ovat nikamankaarten välissä, ja takana siteet yhdistävät okahaarakkeita. Ne rajoittavat rangan liikettä."
     },
     {
-     "only": "^(Selkäydin\\||Ratsuhäntä|Selkäydinhermojen)",
+     "only": "^(Selkäydin\\||Selkäytimen häntä|Selkäydinhermojen)",
      "ghost": "vertebra\\b|\\|(atlas|axis|sacrum)$",
      "d": [
       0.5,
@@ -326,7 +326,7 @@
       -1
      ],
      "o": "Selkäydin",
-     "t": "Selkäydin päättyy aikuisella yleensä ensimmäisen lannenikaman (L1) korkeudelle. Siitä alaspäin hermojuuret jatkuvat ratsuhäntänä."
+     "t": "Selkäydin päättyy aikuisella yleensä ensimmäisen lannenikaman (L1) korkeudelle. Siitä alaspäin hermojuuret jatkuvat selkäytimen häntänä."
     },
     {
      "only": "vertebra\\b|\\|(atlas|axis|sacrum)$|^Välilevy",

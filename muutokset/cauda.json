@@ -1,0 +1,14 @@
+{
+ "muoto": 1,
+ "id": "cauda",
+ "nimi": "Selkäytimen häntä",
+ "uusi": false,
+ "pohja": {
+  "tiedot": {
+   "n": "Ratsuhäntä"
+  }
+ },
+ "tiedot": {
+  "n": "Selkäytimen häntä"
+ }
+}

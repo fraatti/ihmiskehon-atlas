@@ -1,0 +1,14 @@
+{
+ "muoto": 1,
+ "id": "napa_maksaside",
+ "nimi": "Napalaskimojänne",
+ "uusi": false,
+ "pohja": {
+  "tiedot": {
+   "n": "Maksan pyöreä side"
+  }
+ },
+ "tiedot": {
+  "n": "Napalaskimojänne"
+ }
+}

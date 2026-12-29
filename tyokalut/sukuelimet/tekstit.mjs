@@ -9,7 +9,7 @@ const S = process.argv[2], json = (f, fn) => {const p = path.join(S, 'data', f),
 }
 const M = 'Kiveksen kohottajalihas';
 json('hermotus.json', o => {
-  o.h[M] = [['Nivusseudun hermot'], 'Lihasta hermottaa genitofemoraalihermon sukuelinhaara.']; o.v[M] = [['Vatsanpeitteiden valtimot'], 'Ohut haara lihakseen (a. cremasterica) puuttuu mallista.', 'z']; o.t[M] = {a:'Vatsan sisemmän vinon lihaksen alareuna ja nivusside', k:'Kiveksen ja siemennuoran kalvot'};
+  o.h[M] = [['Nivusseudun hermot'], 'Lihasta hermottaa genitofemoraalihermon sukuelinhaara.']; o.v[M] = [['Vatsanseinämävaltimot'], 'Ohut haara lihakseen (a. cremasterica) puuttuu mallista.', 'z']; o.t[M] = {a:'Vatsan sisemmän vinon lihaksen alareuna ja nivusside', k:'Kiveksen ja siemennuoran kalvot'};
   if (names.has('Välilihahermo')) {
     for (const n of ['Bulbospongiosus-lihas', 'Ischiocavernosus-lihas', 'Välilihan pinnallinen poikittaislihas']) {o.h[n] = [['Välilihahermo'], '']; if (n[0] !== 'V') o.v[n] = [['Välilihavaltimo'], '', 'z'];}
     o.hy['Välilihahermo'] = o.hy['Siittimen selkähermo'] = 'Häpyhermo'; o.vy['Sisempi häpyvaltimo'] ||= 'Sisempi lonkkavaltimo haaroineen';

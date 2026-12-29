@@ -1,0 +1,14 @@
+{
+ "muoto": 1,
+ "id": "lanneselan_peitinkalvo_L",
+ "nimi": "Lanneselkäkalvo L",
+ "uusi": false,
+ "pohja": {
+  "tiedot": {
+   "n": "Lanneselän peitinkalvo"
+  }
+ },
+ "tiedot": {
+  "n": "Lanneselkäkalvo"
+ }
+}
