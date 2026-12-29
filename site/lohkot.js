@@ -6,4 +6,5 @@ export const LOHKOT = [
   {id:'luu', n:'Luun rakenne', sub:'Osteonit, hohkaluu, luuydin ja luukalvo', q:'luu osteoni haversin kanava tiivisluu puruluu hohkaluu luuydin luukalvo osteosyytti luusolu lamelli', tuo:() => import('./luupala.js')},
   {id:'lihas', n:'Lihaksen rakenne', sub:'Lihassyystä säikeisiin ja supistukseen', q:'lihas lihassyy lihassolu lihaskudos sarkomeeri aktiini myosiini myofibrilli titiini supistus poikkijuovainen', tuo:() => import('./lihaspala.js')},
   {id:'kynsi', n:'Kynnen rakenne', sub:'Sormenpää halkaistuna: kynsilevy, matriisi ja kynnenpohja', q:'kynsi kynnet sormenpää kynsimatriisi kynsinauha kynsivalli lunula kynsikuu sormi unguis', tuo:() => import('./kynsipala.js')},
+  {id:'hammas', n:'Hampaan rakenne', sub:'Poskihammas halki: kiille, hammasluu, ydin, ien ja luu', q:'hammas hampaat hampaan rakenne kiille hammasluu dentiini ydin pulpa juuri juurikanava juurikalvo sementti ien ikenet poskihammas', tuo:() => import('./hammaspala.js').then(m => m.lataa())},
 ];
