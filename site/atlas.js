@@ -1,7 +1,7 @@
 // Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.muoto.json (meshopt-packed meshes, see muoto.js).
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {hide, Core, U, LOOKS} from './ydin.js';
+import {alike, hide, Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN, forms, meant, slips, mend} from './haku.js';
 import {next, open as fetched, shape, keep, whole} from './muoto.js';
@@ -87,7 +87,7 @@ const fall = (() => {
 })();
 const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
 /* How strong this device is, 3 to 0: measured at every start, never guessed from the size of the screen. The test pages always look the same (?teho=0…3 chooses). A phone is measured with the real canvas, because every extra one costs it memory. */
-const saved = (() => {try {const w = store.get('atlas-tahti2'), v = JSON.parse(w || store.get('atlas-tahti')) || {}; if (!w) return {mode:v.mode}; /* levels saved under the old name were learned from a wrong beat */ return Date.now() - (v.t || 0) < 36e5*24*14 ? v : {mode:v.mode};} catch {return {};}})();
+const saved = (() => {try {const w = store.get('atlas-tahti3'), v = JSON.parse(w || store.get('atlas-tahti2') || store.get('atlas-tahti')) || {}; if (!w) return {mode:v.mode}; /* levels saved under the old names were learned from a wrong beat or from the hitches of loading */ return Date.now() - (v.t || 0) < 36e5*24*14 ? v : {mode:v.mode};} catch {return {};}})();
 let power = 3, seenBy = null, sluggish = false; const gauge = g => {
   const f = /[?&]teho=([0-3])(h?)/.exec(location.search); if (f || location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) {power = f ? +f[1] : small ? 2 : 3; sluggish = !!f?.[2]; return;}
   seenBy = probe(g); power = strength({...seenBy, phone:small, drop:saved.drop}); sluggish = power < 2 && seenBy.cpu > 20; if (saved.mode === 'tarkka' && power) power = Math.max(power, small ? 2 : 3); vaihe(`teho ${power}: ${seenBy.gpu.slice(0, 60)}, ${seenBy.ms.toFixed(0)} ja ${seenBy.cpu.toFixed(0)} ms`);
@@ -211,7 +211,7 @@ function region(c, x) { // c in mm, x = side of the body
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 /* While the true shapes are still coming: the files of what is on the screen go first, the largest share of it before the others */
 const wish = () => {if (allIn || !wish.go) return; clearTimeout(wish.t); wish.t = setTimeout(() => {const n = {}; for (const p of P) if (p.full && st(p)) n[p.g] = (n[p.g] || 0) + (st(p) === 2 ? 1 : .1)*p.b.reduce((a, b) => a + b, 0); wish.go(Object.keys(n).map(Number).sort((a, b) => n[b] - n[a]));}, 50);};
-let allIn = false, told1; const allDone = new Promise(r => {told1 = () => {allDone.done = true; allDone.stuck = false; r();};}); // allIn: every part has its true shape
+let flown = null, brewing = 0, workAt = -1e9; /* the last flight of the camera; surfaces being compiled behind the picture; when something was last loading or compiled */ let allIn = false, told1; const allDone = new Promise(r => {told1 = () => {allDone.done = true; allDone.stuck = false; r();};}); // allIn: every part has its true shape
 function renew(p, D, buf, open) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
   const {off, to, hot} = p; if (open) core.take(p, open); else core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
   core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, m); core.set1(p, 6, 1, p.wide); core.set1(p, 8, 3, T.MathUtils.smoothstep(p.slim, 8, 25));
@@ -563,7 +563,7 @@ function through(at) { // moves the cut to a point
 }
 let cutter = null; const sliced = () => plane && !uncut; // leikkaus.js: paints what the plane cuts through. Fetched at the first cut, on a computer also beforehand when all is quiet
 function cutFace(now) {
-  if (!cutter && allIn && ready && (sliced() || F?.cutSoon || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(async m => {const c = new m.Cutface(core, {small:thrift || lite, later:true, wake:() => wake(1)}); await c.warm(cam); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
+  if (!cutter && allIn && ready && (sliced() || F?.cutSoon || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(async m => {const c = new m.Cutface(core, {small:thrift || lite, later:true, wake:() => wake(1)}); brewing++; try {await c.warm(cam);} finally {brewing--;} cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
   if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), full = filled(), on = (!scope || full) && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && (full || mode.lih === 2));} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
 const brain = () => {const p = brain.p ??= P.find(p => p.id === 'FMA61822'); return !!p?.m && st(p) > 0;};
@@ -753,6 +753,8 @@ tick.now = () => step(performance.now());
 const fade = lapse();
 function step(now) {
   const clip = !!F?.playing, t0 = performance.now(); if (fence) {const c = gl.getContext(); if (c.getSyncParameter(fence, c.SYNC_STATUS) === c.UNSIGNALED && t0 - sentAt < 3000) return; c.deleteSync(fence); fence = null; beat.late(t0 - sentAt, t0);} // a very slow device: never more than one picture on the way, so that the buttons answer in between
+  if (fly && fly !== flown) {flown = fly; beat.scene();}
+  if (!allIn && !allDone.stuck || brewing || core?.making) workAt = t0; beat.loading = t0 - workAt < 3000; // the graphics card is behind for a moment after the last of them
   if (!beat.tick(now, ready && !poster.trial && (clip || !!fly || t0 - moveAt < Math.max(250, Math.min(1500, slow*3))), clip) && !poster.trial) return;
   const gap = beat.iv, dt = Math.min(.05, beat.dt/1000); if (!calm) ctl.dampingFactor = 1 - Math.pow(.92, Math.min(4, beat.dt*.06)); // a turn slows down at the same speed at every pace
   if (!ready) heavy = Math.max(gap, heavy*.8); // slow machines redraw less while loading
@@ -797,7 +799,7 @@ function step(now) {
 }
 
 /* ---------- the pace and the setting for it ---------- */
-const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas-tahti2', JSON.stringify({...v, drop:v.drop ?? saved.drop, t:Date.now()}));};
+const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas-tahti3', JSON.stringify({...v, drop:v.drop ?? saved.drop, t:Date.now()}));};
 {
   const d = html('details'), h = html('summary'), l = html('label'), s = html('select'), n = html('label'), c = html('input'), p = html('p'); d.id = 'sujuvuus'; h.textContent = 'Kuvan sujuvuus'; l.append('Tahti ja tarkkuus', s); s.setAttribute('aria-describedby', 'sujuvuusp'); p.id = 'sujuvuusp';
   for (const [v, t] of MODES) s.append(new Option(t, v)); s.value = beat.mode; const TELL = {auto:'Kuva pysyy tasaisena, ja tarkkuus sovitetaan laitteeseen.', sujuva:'Kevyt kuva ja tasainen 30 kuvan tahti. Säästää myös akkua.', tasainen:'Tarkkuus laskee liikkeessä niin paljon kuin tahti vaatii.', tarkka:'Paras kuva myös liikkeessä. Voi olla hidas.' + (power < 3 && !small ? ' Tulee kokonaan käyttöön, kun avaat sivun uudelleen.' : '')};
@@ -856,7 +858,7 @@ function still() {
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
     const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]), early = nainen.on ? null : whole('data/alku.bin').catch(e => {console.warn('alku', e); return null;}), skin = nainen.on ? null : fetched('data/iho.bin').then(r => r.arrayBuffer()).catch(() => null) /* on its way while the light body is being opened */; vaihe('tiedot luettu');
-    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
+    P = m.parts = alike(m.parts); P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
     const breath = () => new Promise(r => {const busy = ready && !document.hidden && (F?.playing || performance.now() - moveAt < 500); if (busy) requestAnimationFrame(() => setTimeout(r)); else setTimeout(r);}), slot = () => !ready ? 14 : F?.playing || performance.now() - moveAt < 500 ? 4 : 10; // ms of work at a time: while the picture moves, one short piece after each picture
     /* The whole body as light meshes from one small file (alku.mjs), so that it can be turned and used long before the 35 megabytes of true shapes are here. The surfaces are compiled meanwhile. */
     const sketch = async () => {
@@ -913,7 +915,7 @@ function still() {
     const after = f => light ? allDone.then(f) : f(); // the skin and the big surfaces first, one file at a time
     if (light) (async () => {const order = [5, 2, 1, 0, 3, 4, 6]; /* the skin and the eyes are small, and the first picture waits for them */ try {await renewAll(order);} catch (e) {console.warn('purkaja', e); const broken = e.g; for (const i of order) for (let n = 0; P.some(p => p.g === i && p.full); n++) try {await load(m.chunks[i], i, n > 0 || i === broken /* only a file that failed is fetched past the kept copy */); hair(); unveil();} catch (e) {console.warn('muodot', e); if (gl.getContext().isContextLost()) throw e; if (n === 2) {allDone.stuck = true; if (veiled) {$('loadt').textContent = 'Lataus takkuaa. Tarkista verkkoyhteys. Latausta yritetään uudelleen.'; $('retry').hidden = false;} else hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana, ja latausta yritetään uudelleen.');} await again(n);}} /* without the worker the page does it itself */ if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); unveil(); gone(); wake(1); told1();})().catch(e => {console.error(e); if (veiled) loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.'); else hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
     after(() => setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n) hint('Kevyt kuva ilman karvoja, koska edellinen lataus katkesi. Tarkan kuvan saa takaisin: Kerrokset, Kuvan sujuvuus.');}, light ? 2000 : 6000));
-    after(() => setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500));
+    after(() => setTimeout(async () => {if (thrift) return; brewing++; try {if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} await core.rest(cam);} finally {brewing--;}}, 2500));
     poster.test(); vaihe('käynnissä'); if (nainen.on) {hair.done = true; face.length = 0;} unveil();
     if (!nainen.on) after(() => setTimeout(() => keep(['data/alku.bin', ...m.chunks.map(c => c.f), ...['housut', 'kiinnitykset', 'koostumus', 'leikkaus', 'pinta', 'vanha'].map(f => `data/${f}.bin`)]).catch(() => {}), thrift ? 4000 : 12000)); // also what the other tabs need, so that they open at once
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
