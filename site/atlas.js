@@ -13,7 +13,7 @@ import {blurring} from './sumennus.js';
 import {mobile} from './mobiili.js';
 import {presses} from './paina.js';
 import {crashed, fine, level} from './kevyt.js';
-import {lapse, MODES, meter, pacer, probe, strength} from './tahti.js';
+import {drift, lapse, MODES, meter, pacer, probe, strength} from './tahti.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -784,7 +784,7 @@ function step(now) {
   const calmly = now - moveAt > Math.max(700, Math.min(2000, slow*3)); sharp = calmly; if (ratio !== wanted()) size(); // full sharpness at rest, what the device can keep up with in motion
   if (shades) {const m = shades[!calmly && beat.shadow < 1 ? 1 : 0]; if (key.shadow.map !== m) {key.shadow.map = m; key.shadow.mapSize.setScalar(m.width); shadowDirty = true; dirty = Math.max(dirty, 1);}}
   if (core) {const q = calmly ? 1 : beat.hair, z = calmly ? 70 : plane ? 110 : beat.mesh; if (core.calmHair !== q || core.lodPx !== z) {core.calmHair = q; core.lodPx = z; core.tiny = calmly ? 0 : beat.tiny; dirty = Math.max(dirty, 1);}} // moving: fewer, wider hairs and lighter meshes where the device needs it
-  if (dirty <= 0) {const n = acc; still(); if (acc !== n) beat.busy(); return;} dirty--; acc = 0; frameNo++; const skim = clip && ready && ctl.state !== -1 && !anew && !plane && !scope && core.shown > 0 && turnN++ % 3 > 0; anew = false; // a hand turns the body in the middle of a movement: parts, light and names are chosen anew for every third picture
+  if (dirty <= 0) {const n = acc; still(); if (acc !== n || sent.length) beat.busy(); return;} dirty--; acc = 0; frameNo++; const skim = clip && ready && ctl.state !== -1 && !anew && !plane && !scope && core.shown > 0 && turnN++ % 3 > 0; anew = false; // a hand turns the body in the middle of a movement: parts, light and names are chosen anew for every third picture
   if (!core?.solid) {gl.render(scene, cam); return;}
   if (F?.kuva && F.kuvaus) {cam.updateMatrixWorld(); F.kuvaus.render(cam, F.kuva, hidden); drawLines(); blur.draw(); labels(); return;}
   SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld(); if (ready && !core.ahead(cam)) {dirty = Math.max(1, dirty + 1); anew = true; return;} // a new kind of surface is still being made: the last picture stays and the buttons answer
@@ -824,26 +824,31 @@ const timer = {ms:0, n:0, x:gl.getContext().getExtension('EXT_disjoint_timer_que
    When nothing moves, frames are averaged while the lights wander over a softbox and the whole sky dome: soft area shadows, true ambient shadowing and clean edges.
    The first of them is the very picture that was on the screen, and the average takes its place little by little. An average of only a few lights shown as such made the shadows tremble (issue 104). */
 const ENV = .62; let weigh = null; /* times one picture at rest, so that the next turn begins as light as this view needs */ let acc = 0, goal = 0, aRT = null, quad = null;
-const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : power < 2 ? 16 : 48;
+const seen = new T.Matrix4(), seenP = new T.Vector3(), seenQ = new T.Quaternion(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : power < 2 ? 16 : 48;
 function timed(s) { // asks again and again for a few tens of ms: a timer would answer only every 4 ms
   const c = gl.getContext(), m = new MessageChannel(); m.port1.onmessage = () => {const ms = performance.now() - s.at; if (c.isContextLost() || ms > 200) {c.deleteSync(s); return m.port1.close();} if (c.getSyncParameter(s, c.SYNC_STATUS) === c.UNSIGNALED) return m.port2.postMessage(0); c.deleteSync(s); m.port1.close(); beat.weigh(ms);}; m.port2.postMessage(0);
 }
+const sent = []; // resting pictures that the graphics card still works on
 function still() {
+  const c = gl.getContext(); while (sent.length && (c.getSyncParameter(sent[0], c.SYNC_STATUS) !== c.UNSIGNALED || performance.now() - sent[0].at > 3000)) c.deleteSync(sent.shift());
   if (ready && !document.hidden && !fly) settle(); if (ready && !document.hidden && !F?.playing && !fly && performance.now() - moveAt > (ctl.state === -1 ? 160 : 600)) {const t = performance.now(); do sight(); /* not while a finger only pauses: reading back stops everything until the graphics card is done */ while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
   if (!sharp) return; // a short pause of the fingers is not rest yet, and an average begun before the sharpness of rest would have to begin again
   if (F?.kuva || lite || !ready || acc && acc >= goal || document.hidden || slow > 200 || F?.playing) return;
-  const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) {seen.copy(cam.matrixWorld); goal = slow > 60 ? SHOTS/2 : SHOTS;} else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
+  const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) {seen.copy(cam.matrixWorld); seenP.copy(cam.position); seenQ.copy(cam.quaternion); goal = slow > 60 ? SHOTS/2 : SHOTS;} else if (!seen.equals(cam.matrixWorld)) { // the view changed under the averaged picture: start over
+    if (drift(seen.elements, cam.matrixWorld.elements, cam.position.distanceTo(ctl.target), H/2/Math.tan(cam.fov*Math.PI/360)) > .025) {wake(1); return;} cam.position.copy(seenP); cam.quaternion.copy(seenQ); cam.updateMatrixWorld(); // a turn dies away for many seconds after the eye sees it stand still, and the average began again and again: such a remnant is taken back
+  }
   if (!aRT || aRT.image.width !== W || aRT.image.height !== H) {aRT?.sum.forEach(s => s.dispose()); aRT?.first.dispose(); aRT?.dispose(); aRT = new T.FramebufferTexture(W, H); aRT.first = new T.FramebufferTexture(W, H); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
     quad ||= (() => {const m = new T.ShaderMaterial({depthTest:false, depthWrite:false, blending:T.NoBlending, uniforms:{a:{value:null}, b:{value:null}, k:{value:1}}, vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){gl_FragColor=mix(texture2D(b,u),texture2D(a,u),k);}'}); const s = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); return {s, m, c:new T.Camera()};})();}
-  const c = gl.getContext(); if (acc === 1 && weigh) {if (c.getSyncParameter(weigh, c.SYNC_STATUS) === c.UNSIGNALED && performance.now() - weigh.at < 500) return; c.deleteSync(weigh); weigh = null;} // the graphics card is free: the second picture is timed alone
+  if (sent.length > 1) return; // never more than two on the way: close to a surface one can take 80 ms, and a turn that began had to wait for all of them, over a second
+  if (acc === 1 && weigh) {if (c.getSyncParameter(weigh, c.SYNC_STATUS) === c.UNSIGNALED && performance.now() - weigh.at < 500) return; c.deleteSync(weigh); weigh = null;} // the graphics card is free: the second picture is timed alone
   const t0 = performance.now(), i = ++acc, L = live(); lights(L); const R = key.position.distanceTo(key.target.position), kp = key.position.clone(), h2 = halton(i - 1, 2), h3 = halton(i - 1, 3), a = h2*6.283, r = Math.sqrt(h3)*.05*R, d = kp.clone().sub(key.target.position).normalize(), u = new T.Vector3(0,1,0).cross(d).normalize(), w = d.clone().cross(u);
   key.position.addScaledVector(u, Math.cos(a)*r).addScaledVector(w, Math.sin(a)*r);
   if (i !== 2) gl.shadowMap.needsUpdate = true; /* a moving picture draws no shadows anew, so the timed one does not either */ // the light is the same as in motion: only the edges and the shadow borders get smoother, so that nothing seems to change when the picture stops
   cam.setViewOffset(innerWidth, innerHeight, shift.x + (i > 1 ? h2 - .5 : 0)/gl.getPixelRatio(), shift.y + (i > 1 ? h3 - .5 : 0)/gl.getPixelRatio(), innerWidth, innerHeight);
   gl.render(scene, cam); if (i < 3 && power > 1) {const s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); if (s) {s.at = t0; if (i === 1) weigh = s; else timed(s);}} gl.copyFramebufferToTexture(aRT); if (i === 1) gl.copyFramebufferToTexture(aRT.first); setShift(); key.position.copy(kp); const S = aRT.sum, m = quad.m.uniforms; // the very picture that is drawn in motion is averaged, so that colours and see-through parts stay the same at rest
   m.a.value = aRT; m.b.value = S[0].texture; m.k.value = 1/i; gl.setRenderTarget(S[1]); gl.render(quad.s, quad.c); S.reverse(); gl.setRenderTarget(null);
-  m.a.value = S[0].texture; m.b.value = aRT.first; m.k.value = T.MathUtils.smoothstep(i, 1, goal); gl.render(quad.s, quad.c); shadowDirty = true;
+  m.a.value = S[0].texture; m.b.value = aRT.first; m.k.value = T.MathUtils.smoothstep(i, 1, goal); gl.render(quad.s, quad.c); shadowDirty = true; const f = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) {f.at = performance.now(); sent.push(f); c.flush();}
 }
 
 /* ---------- start ---------- */
