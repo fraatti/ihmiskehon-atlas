@@ -1,7 +1,7 @@
 // Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.muoto.json (meshopt-packed meshes, see muoto.js).
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {hide, Core, U, LOOKS} from './ydin.js';
+import {alike, hide, Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN, forms, meant, slips, mend} from './haku.js';
 import {next, open as fetched, shape, keep, whole} from './muoto.js';
@@ -851,7 +851,7 @@ function still() {
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
     const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]), early = nainen.on ? null : whole('data/alku.bin').catch(e => {console.warn('alku', e); return null;}), skin = nainen.on ? null : fetched('data/iho.bin').then(r => r.arrayBuffer()).catch(() => null) /* on its way while the light body is being opened */; vaihe('tiedot luettu');
-    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
+    P = m.parts = alike(m.parts); P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
     const breath = () => new Promise(r => {const busy = ready && !document.hidden && (F?.playing || performance.now() - moveAt < 500); if (busy) requestAnimationFrame(() => setTimeout(r)); else setTimeout(r);}), slot = () => !ready ? 14 : F?.playing || performance.now() - moveAt < 500 ? 4 : 10; // ms of work at a time: while the picture moves, one short piece after each picture
     /* The whole body as light meshes from one small file (alku.mjs), so that it can be turned and used long before the 35 megabytes of true shapes are here. The surfaces are compiled meanwhile. */
     const sketch = async () => {

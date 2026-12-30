@@ -842,6 +842,18 @@ export class Gap {
   bares(b) {if (!this.any) return false; if (this.all) return true; const o = outline(b, this.m, this.pad); if (!o) return true; const [x0, x1] = this.span(o, 0), [y0, y1] = this.span(o, 1); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.z[y*this.n + x] < o[5]) return true; return false;}
 }
 
+/* Every part as an object of one and the same form, with all the fields that anybody writes later there from the start. The files leave out what a part does not have, which made over fifty forms
+   of object: the browser then has to search for every field of every part, thousands of times in each picture. What a part does not have is undefined, as before. */
+class Part {
+  constructor(p) {
+    this.k = p.k; this.m = p.m; this.id = p.id; this.s = p.s; this.en = p.en; this.kind = p.kind; this.hot = p.hot; this.box = p.box; this.off = p.off; this.to = p.to; this.c = p.c; this.rc = p.rc; this.glass = p.glass; this.ham = p.ham; this.taso = p.taso; this.kuori = p.kuori; this.suku = p.suku; this.out = p.out;
+    this.f = p.f; this.f1 = p.f1; this.i0 = p.i0; this.i1 = p.i1; this.runs = p.runs; this.runl = p.runl; this.vis = p.vis; this.lit = p.lit; this.lt = p.lt; this.sub = p.sub; this.dom = p.dom; this.rbox = p.rbox; this.near = p.near; this.e = p.e; this.n = p.n; this.l = p.l; this.d = p.d; this.r = p.r; this.v = p.v; this.x = p.x; this.g = p.g; this.o = p.o; this.b = p.b;
+    this.v0 = p.v0; this.fine = p.fine; this.full = p.full; this.next = p.next; this.ax = p.ax; this.len = p.len; this.wide = p.wide; this.slim = p.slim; this.k_ = p.k_; this.k2 = p.k2; this.c3 = p.c3; this.mid = p.mid; this.lab = p.lab; this.q = p.q; this.twin = p.twin; this.trunk = p.trunk; this.lside = p.lside; this.lm = p.lm; this.aivot = p.aivot;
+    this.lr = p.lr; this.lid = p.lid; this.ont = p.ont; this.lum = p.lum; this.vol = p.vol; this.mo = p.mo; this.mi = p.mi; this.lah = p.lah; this.silta = p.silta; this.vertailu = p.vertailu; this.kuopat = p.kuopat; this.auki = p.auki; this.lonkka = p.lonkka; this.korva = p.korva; for (const k in p) if (!(k in this)) this[k] = p[k];
+  }
+}
+export const alike = L => L.map(p => new Part(p));
+
 export class Core {
   constructor(gl, scene, man, groups, lite) { // lite: only the light meshes, for a phone that ran out of memory. 1: the skin and the eyes stay true, because the light lids would cover the eye
     this.gl = gl; this.scene = scene; this.P = man.parts; const P = this.P; let V = 0, I = 0;
