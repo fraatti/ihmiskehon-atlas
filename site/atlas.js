@@ -1,7 +1,7 @@
 // Ihmiskehon atlas: viewer. Data: data/osat.json (manifest) + data/*.muoto.json (meshopt-packed meshes, see muoto.js).
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {hide, Core, U, LOOKS} from './ydin.js';
+import {alike, hide, Core, U, LOOKS} from './ydin.js';
 import {start as features} from './toiminnot.js';
 import {ALT, SKIP, PAIN, NEAR, LAY, SYN, forms, meant, slips, mend} from './haku.js';
 import {next, open as fetched, shape, keep, whole} from './muoto.js';
@@ -13,7 +13,7 @@ import {blurring} from './sumennus.js';
 import {mobile} from './mobiili.js';
 import {presses} from './paina.js';
 import {crashed, fine, level} from './kevyt.js';
-import {lapse, MODES, meter, pacer, probe, strength} from './tahti.js';
+import {drift, lapse, MODES, meter, pacer, probe, strength} from './tahti.js';
 
 const $ = i => document.getElementById(i), html = document.createElement.bind(document);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -87,7 +87,7 @@ const fall = (() => {
 })();
 const store = {get(k) {try {return localStorage.getItem(k);} catch {return null;}}, set(k, v) {try {localStorage.setItem(k, v);} catch {}}};
 /* How strong this device is, 3 to 0: measured at every start, never guessed from the size of the screen. The test pages always look the same (?teho=0…3 chooses). A phone is measured with the real canvas, because every extra one costs it memory. */
-const saved = (() => {try {const w = store.get('atlas-tahti2'), v = JSON.parse(w || store.get('atlas-tahti')) || {}; if (!w) return {mode:v.mode}; /* levels saved under the old name were learned from a wrong beat */ return Date.now() - (v.t || 0) < 36e5*24*14 ? v : {mode:v.mode};} catch {return {};}})();
+const saved = (() => {try {const w = store.get('atlas-tahti3'), v = JSON.parse(w || store.get('atlas-tahti2') || store.get('atlas-tahti')) || {}; if (!w) return {mode:v.mode}; /* levels saved under the old names were learned from a wrong beat or from the hitches of loading */ return Date.now() - (v.t || 0) < 36e5*24*14 ? v : {mode:v.mode};} catch {return {};}})();
 let power = 3, seenBy = null, sluggish = false; const gauge = g => {
   const f = /[?&]teho=([0-3])(h?)/.exec(location.search); if (f || location.hostname === 'localhost' || /[?&]testi\b/.test(location.search)) {power = f ? +f[1] : small ? 2 : 3; sluggish = !!f?.[2]; return;}
   seenBy = probe(g); power = strength({...seenBy, phone:small, drop:saved.drop}); sluggish = power < 2 && seenBy.cpu > 20; if (saved.mode === 'tarkka' && power) power = Math.max(power, small ? 2 : 3); vaihe(`teho ${power}: ${seenBy.gpu.slice(0, 60)}, ${seenBy.ms.toFixed(0)} ja ${seenBy.cpu.toFixed(0)} ms`);
@@ -211,7 +211,7 @@ function region(c, x) { // c in mm, x = side of the body
 const LATIN = {musculus:'m.', nervus:'n.', arteria:'a.', vena:'v.', ligamentum:'lig.', dexter:'oikea', dextra:'oikea', sinister:'vasen', sinistra:'vasen'}, fold = s => s.toLowerCase().replace(/–/g, "-").normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sydan finds sydän
 /* While the true shapes are still coming: the files of what is on the screen go first, the largest share of it before the others */
 const wish = () => {if (allIn || !wish.go) return; clearTimeout(wish.t); wish.t = setTimeout(() => {const n = {}; for (const p of P) if (p.full && st(p)) n[p.g] = (n[p.g] || 0) + (st(p) === 2 ? 1 : .1)*p.b.reduce((a, b) => a + b, 0); wish.go(Object.keys(n).map(Number).sort((a, b) => n[b] - n[a]));}, 50);};
-let allIn = false, told1; const allDone = new Promise(r => {told1 = () => {allDone.done = true; allDone.stuck = false; r();};}); // allIn: every part has its true shape
+let flown = null, brewing = 0, workAt = -1e9; /* the last flight of the camera; surfaces being compiled behind the picture; when something was last loading or compiled */ let allIn = false, told1; const allDone = new Promise(r => {told1 = () => {allDone.done = true; allDone.stuck = false; r();};}); // allIn: every part has its true shape
 function renew(p, D, buf, open) { // the true shape in place of the sketch: colours, places and choices stay, only what is measured from the shape changes
   const {off, to, hot} = p; if (open) core.take(p, open); else core.fill(p, D, buf); Object.assign(p, {off, to, hot}); p.mid = p.rc.clone().multiplyScalar(100); const m = p.s === 'muscle' ? T.MathUtils.smoothstep(p.slim, 5, 22) : 0;
   core.put(p, 3, p.ax.x, p.ax.y, p.ax.z, p.len); core.put(p, 4, p.rc.x*100, p.rc.y*100, p.rc.z*100, m); core.set1(p, 6, 1, p.wide); core.set1(p, 8, 3, T.MathUtils.smoothstep(p.slim, 8, 25));
@@ -563,7 +563,7 @@ function through(at) { // moves the cut to a point
 }
 let cutter = null; const sliced = () => plane && !uncut; // leikkaus.js: paints what the plane cuts through. Fetched at the first cut, on a computer also beforehand when all is quiet
 function cutFace(now) {
-  if (!cutter && allIn && ready && (sliced() || F?.cutSoon || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(async m => {const c = new m.Cutface(core, {small:thrift || lite, later:true, wake:() => wake(1)}); await c.warm(cam); cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
+  if (!cutter && allIn && ready && (sliced() || F?.cutSoon || !thrift && !lite && now - moveAt > 6000 && now > 25000)) {cutter = {}; import('./leikkaus.js').then(async m => {const c = new m.Cutface(core, {small:thrift || lite, later:true, wake:() => wake(1)}); brewing++; try {await c.warm(cam);} finally {brewing--;} cutter = c; wake(1); if (c.ok && !nainen.on) return c.load('data/leikkaus.bin');}).catch(e => console.warn('leikkaus', e));}
   if (plane && cutter?.setFat) {const s = P.find(p => p.en === 'skin'), full = filled(), on = (!scope || full) && !fixed && exNow < .01 && !!s; cutter.setFat(on && st(s) > 0, on && (full || mode.lih === 2));} // fat under the skin belongs to the skin, the rest shows only while the muscles are there
 }
 const brain = () => {const p = brain.p ??= P.find(p => p.id === 'FMA61822'); return !!p?.m && st(p) > 0;};
@@ -600,7 +600,67 @@ Object.entries(VIEWS).forEach(([k, v]) => {const b = button(v[0], () => setView(
 [[2, 'Näkyy'], [1, 'Ääriviiva'], [0, 'Piilossa']].forEach(([v, n]) => {const b = button(n, () => {earMode = v; [...$('korva').querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); setView('korva');}); b.setAttribute('aria-pressed', v === earMode); $('korva').append(b);});
 [['', 'Ehjä'], ['pysty', 'Sivulta'], ['etu', 'Edestä'], ['poikki', 'Ylhäältä']].forEach(([k, n]) => {const b = button(n, () => {$('cutpos').value = .5; setPlane(k || null); if (k && F?.tab === 'vaivat') {if (F.pins?.[0]?.at) through(F.pins[0].at);} else if (k) frame(k === 'poikki' && view === 'rasva' ? P.filter(p => p.m && p.s === 'fatv') : live(), CUTDIR[k]);}); b.dataset.k = k; b.setAttribute('aria-pressed', !k); $('planes').append(b);});
 let chip = null; // the view whose button was last brought into sight
+/* Desktop navigation shares the search results' action and the existing view state.
+   Keep the layer controls in place: mobile moves some of them to its own sheet. */
+function desktopBrowser() {
+  const wide = matchMedia('(min-width:1001px)'), root = $('t-rakenne'), strip = html('div'), list = html('div'), filter = html('input');
+  strip.id = 'selaus'; list.id = 'luettelo';
+  strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Selaa rakennetta');
+  filter.type = 'search'; filter.placeholder = 'Suodata osia'; filter.setAttribute('aria-label', filter.placeholder);
+  const tabs = ['Kerrokset', 'Osat', 'Näkymät'].map((title, i) => button(title, () => change(i)));
+  const head = html('div'), help = html('small');
+  head.append(...tabs); strip.append(head, filter, help);
+  const views = Object.entries(VIEWS).map(([k, [title]]) => {
+    const b = button(title, () => setView(k)); b.dataset.k = k; return b;
+  });
+  const marked = new Map();
+  function mark() {
+    for (const b of views) b.setAttribute('aria-pressed', b.dataset.k === view);
+    for (const [b, p] of marked) b.setAttribute('aria-pressed', p === sel);
+  }
+  function parts() {
+    list.replaceChildren(); marked.clear();
+    const words = fold(filter.value).trim().split(/\s+/).filter(Boolean);
+    const groups = new Map(SYS.map(y => [y, []]));
+    for (const p of P) if (p.m && words.every(w => p.q.includes(w))) groups.get(rowOf(p))?.push(p);
+    for (const [y, items] of groups) {
+      if (!items.length) continue;
+      const group = html('details'), title = html('summary'), count = html('span');
+      title.textContent = y.n; count.textContent = items.length; title.append(count);
+      group.style.setProperty('--c', y.c); group.append(title); list.append(group);
+      function fill() {
+        if (group.childElementCount > 1) return;
+        for (const p of items.sort((a, b) => a.lab.localeCompare(b.lab, 'fi'))) {
+          const b = button(p.lab, () => pick(p));
+          b.setAttribute('aria-pressed', p === sel); marked.set(b, p); group.append(b);
+        }
+      }
+      group.ontoggle = () => {if (group.open) fill();};
+      if (words.length && items.length <= 30) {group.open = true; fill();}
+    }
+    if (!list.childElementCount) list.textContent = 'Ei osumia. Kokeile lyhyempää hakusanaa.';
+  }
+  function change(i) {
+    tabs.forEach((b, n) => b.setAttribute('aria-pressed', i === n));
+    root.classList.toggle('selaa', i !== 0);
+    filter.hidden = i !== 1; list.hidden = i === 0;
+    help.textContent = ['Nimi näyttää vain kyseisen kerroksen.', 'Valitse osa nähdäksesi sen ja sen tiedot.', 'Valitse alue tai elinjärjestelmä.'][i];
+    marked.clear(); list.replaceChildren();
+    if (i === 1) parts();
+    if (i === 2) {list.append(...views); mark();}
+    $('layers').scrollTop = 0;
+  }
+  filter.oninput = () => {parts(); $('layers').scrollTop = 0;};
+  filter.onkeydown = e => {if (e.key === 'Escape') e.stopPropagation();};
+  function mount() {
+    if (wide.matches) {root.prepend(strip, list); change(0); refreshBrowser = mark;}
+    else {strip.remove(); list.remove(); root.classList.remove('selaa'); marked.clear(); refreshBrowser = null;}
+  }
+  wide.addEventListener('change', mount); mount();
+}
+let refreshBrowser;
 function ui() {
+  refreshBrowser?.();
   nearSeat();
   [...$('views').children].forEach(b => {const on = b.dataset.k === view; b.setAttribute('aria-pressed', on); if (on && chip !== view && $('views').clientWidth) {chip = view; $('views').scrollLeft = b.offsetLeft - ($('views').clientWidth - b.offsetWidth)/2;}});
   SYS.forEach(y => {const L = scope && P.filter(p => p.m && rowOf(p) === y && scope.has(p.k)), v = scope ? Math.max(0, ...L.map(st)) : mode[y.k]; y.b.forEach((b, i) => {b.setAttribute('aria-pressed', v === 2 - i); b.disabled = scope && !L.length;});}); {const s = P.find(p => p.en === 'skin'), on = !bald() && skinOn(); furB.forEach((b, i) => {b.setAttribute('aria-pressed', on === !i); b.disabled = !!scope && !(s && scope.has(s.k));});}
@@ -753,6 +813,8 @@ tick.now = () => step(performance.now());
 const fade = lapse();
 function step(now) {
   const clip = !!F?.playing, t0 = performance.now(); if (fence) {const c = gl.getContext(); if (c.getSyncParameter(fence, c.SYNC_STATUS) === c.UNSIGNALED && t0 - sentAt < 3000) return; c.deleteSync(fence); fence = null; beat.late(t0 - sentAt, t0);} // a very slow device: never more than one picture on the way, so that the buttons answer in between
+  if (fly && fly !== flown) {flown = fly; beat.scene();}
+  if (!allIn && !allDone.stuck || brewing || core?.making) workAt = t0; beat.loading = t0 - workAt < 3000; // the graphics card is behind for a moment after the last of them
   if (!beat.tick(now, ready && !poster.trial && (clip || !!fly || t0 - moveAt < Math.max(250, Math.min(1500, slow*3))), clip) && !poster.trial) return;
   const gap = beat.iv, dt = Math.min(.05, beat.dt/1000); if (!calm) ctl.dampingFactor = 1 - Math.pow(.92, Math.min(4, beat.dt*.06)); // a turn slows down at the same speed at every pace
   if (!ready) heavy = Math.max(gap, heavy*.8); // slow machines redraw less while loading
@@ -782,7 +844,7 @@ function step(now) {
   const calmly = now - moveAt > Math.max(700, Math.min(2000, slow*3)); sharp = calmly; if (ratio !== wanted()) size(); // full sharpness at rest, what the device can keep up with in motion
   if (shades) {const m = shades[!calmly && beat.shadow < 1 ? 1 : 0]; if (key.shadow.map !== m) {key.shadow.map = m; key.shadow.mapSize.setScalar(m.width); shadowDirty = true; dirty = Math.max(dirty, 1);}}
   if (core) {const q = calmly ? 1 : beat.hair, z = calmly ? 70 : plane ? 110 : beat.mesh; if (core.calmHair !== q || core.lodPx !== z) {core.calmHair = q; core.lodPx = z; core.tiny = calmly ? 0 : beat.tiny; dirty = Math.max(dirty, 1);}} // moving: fewer, wider hairs and lighter meshes where the device needs it
-  if (dirty <= 0) {const n = acc; still(); if (acc !== n) beat.busy(); return;} dirty--; acc = 0; frameNo++; const skim = clip && ready && ctl.state !== -1 && !anew && !plane && !scope && core.shown > 0 && turnN++ % 3 > 0; anew = false; // a hand turns the body in the middle of a movement: parts, light and names are chosen anew for every third picture
+  if (dirty <= 0) {const n = acc; still(); if (acc !== n || sent.length) beat.busy(); return;} dirty--; acc = 0; frameNo++; const skim = clip && ready && ctl.state !== -1 && !anew && !plane && !scope && core.shown > 0 && turnN++ % 3 > 0; anew = false; // a hand turns the body in the middle of a movement: parts, light and names are chosen anew for every third picture
   if (!core?.solid) {gl.render(scene, cam); return;}
   if (F?.kuva && F.kuvaus) {cam.updateMatrixWorld(); F.kuvaus.render(cam, F.kuva, hidden); drawLines(); blur.draw(); labels(); return;}
   SYS.forEach((y, i) => {U.uDis.value[i] = dis[y.k].value < 1 ? dis[y.k].value : 0;}); core.cuts(SYS.some(y => dis[y.k].value > 0 && dis[y.k].value < 1)); cam.updateMatrixWorld(); if (ready && !core.ahead(cam)) {dirty = Math.max(1, dirty + 1); anew = true; return;} // a new kind of surface is still being made: the last picture stays and the buttons answer
@@ -797,7 +859,7 @@ function step(now) {
 }
 
 /* ---------- the pace and the setting for it ---------- */
-const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas-tahti2', JSON.stringify({...v, drop:v.drop ?? saved.drop, t:Date.now()}));};
+const gauges = meter(), keepPace = () => {const v = beat.state; store.set('atlas-tahti3', JSON.stringify({...v, drop:v.drop ?? saved.drop, t:Date.now()}));};
 {
   const d = html('details'), h = html('summary'), l = html('label'), s = html('select'), n = html('label'), c = html('input'), p = html('p'); d.id = 'sujuvuus'; h.textContent = 'Kuvan sujuvuus'; l.append('Tahti ja tarkkuus', s); s.setAttribute('aria-describedby', 'sujuvuusp'); p.id = 'sujuvuusp';
   for (const [v, t] of MODES) s.append(new Option(t, v)); s.value = beat.mode; const TELL = {auto:'Kuva pysyy tasaisena, ja tarkkuus sovitetaan laitteeseen.', sujuva:'Kevyt kuva ja tasainen 30 kuvan tahti. Säästää myös akkua.', tasainen:'Tarkkuus laskee liikkeessä niin paljon kuin tahti vaatii.', tarkka:'Paras kuva myös liikkeessä. Voi olla hidas.' + (power < 3 && !small ? ' Tulee kokonaan käyttöön, kun avaat sivun uudelleen.' : '')};
@@ -822,26 +884,31 @@ const timer = {ms:0, n:0, x:gl.getContext().getExtension('EXT_disjoint_timer_que
    When nothing moves, frames are averaged while the lights wander over a softbox and the whole sky dome: soft area shadows, true ambient shadowing and clean edges.
    The first of them is the very picture that was on the screen, and the average takes its place little by little. An average of only a few lights shown as such made the shadows tremble (issue 104). */
 const ENV = .62; let weigh = null; /* times one picture at rest, so that the next turn begins as light as this view needs */ let acc = 0, goal = 0, aRT = null, quad = null;
-const seen = new T.Matrix4(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : power < 2 ? 16 : 48;
+const seen = new T.Matrix4(), seenP = new T.Vector3(), seenQ = new T.Quaternion(), halton = (i, b) => {let f = 1, r = 0; while (i > 0) {f /= b; r += f*(i % b); i = Math.floor(i/b);} return r;}, SHOTS = small ? 24 : power < 2 ? 16 : 48;
 function timed(s) { // asks again and again for a few tens of ms: a timer would answer only every 4 ms
   const c = gl.getContext(), m = new MessageChannel(); m.port1.onmessage = () => {const ms = performance.now() - s.at; if (c.isContextLost() || ms > 200) {c.deleteSync(s); return m.port1.close();} if (c.getSyncParameter(s, c.SYNC_STATUS) === c.UNSIGNALED) return m.port2.postMessage(0); c.deleteSync(s); m.port1.close(); beat.weigh(ms);}; m.port2.postMessage(0);
 }
+const sent = []; // resting pictures that the graphics card still works on
 function still() {
+  const c = gl.getContext(); while (sent.length && (c.getSyncParameter(sent[0], c.SYNC_STATUS) !== c.UNSIGNALED || performance.now() - sent[0].at > 3000)) c.deleteSync(sent.shift());
   if (ready && !document.hidden && !fly) settle(); if (ready && !document.hidden && !F?.playing && !fly && performance.now() - moveAt > (ctl.state === -1 ? 160 : 600)) {const t = performance.now(); do sight(); /* not while a finger only pauses: reading back stops everything until the graphics card is done */ while (performance.now() - t < 6 && shown.length && rounds < 6);} // as many names as fit in the time of one frame
   if (!sharp) return; // a short pause of the fingers is not rest yet, and an average begun before the sharpness of rest would have to begin again
   if (F?.kuva || lite || !ready || acc && acc >= goal || document.hidden || slow > 200 || F?.playing) return;
-  const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) {seen.copy(cam.matrixWorld); goal = slow > 60 ? SHOTS/2 : SHOTS;} else if (!seen.equals(cam.matrixWorld)) {wake(1); return;} // the view changed under the averaged picture: start over
+  const W = canvas.width, H = canvas.height; cam.updateMatrixWorld(); if (!acc) {seen.copy(cam.matrixWorld); seenP.copy(cam.position); seenQ.copy(cam.quaternion); goal = slow > 60 ? SHOTS/2 : SHOTS;} else if (!seen.equals(cam.matrixWorld)) { // the view changed under the averaged picture: start over
+    if (drift(seen.elements, cam.matrixWorld.elements, cam.position.distanceTo(ctl.target), H/2/Math.tan(cam.fov*Math.PI/360)) > .025) {wake(1); return;} cam.position.copy(seenP); cam.quaternion.copy(seenQ); cam.updateMatrixWorld(); // a turn dies away for many seconds after the eye sees it stand still, and the average began again and again: such a remnant is taken back
+  }
   if (!aRT || aRT.image.width !== W || aRT.image.height !== H) {aRT?.sum.forEach(s => s.dispose()); aRT?.first.dispose(); aRT?.dispose(); aRT = new T.FramebufferTexture(W, H); aRT.first = new T.FramebufferTexture(W, H); const o = {type:T.HalfFloatType, depthBuffer:false}; aRT.sum = [new T.WebGLRenderTarget(W, H, o), new T.WebGLRenderTarget(W, H, o)];
     quad ||= (() => {const m = new T.ShaderMaterial({depthTest:false, depthWrite:false, blending:T.NoBlending, uniforms:{a:{value:null}, b:{value:null}, k:{value:1}}, vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'varying vec2 u;uniform sampler2D a,b;uniform float k;void main(){gl_FragColor=mix(texture2D(b,u),texture2D(a,u),k);}'}); const s = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); return {s, m, c:new T.Camera()};})();}
-  const c = gl.getContext(); if (acc === 1 && weigh) {if (c.getSyncParameter(weigh, c.SYNC_STATUS) === c.UNSIGNALED && performance.now() - weigh.at < 500) return; c.deleteSync(weigh); weigh = null;} // the graphics card is free: the second picture is timed alone
+  if (sent.length > 1) return; // never more than two on the way: close to a surface one can take 80 ms, and a turn that began had to wait for all of them, over a second
+  if (acc === 1 && weigh) {if (c.getSyncParameter(weigh, c.SYNC_STATUS) === c.UNSIGNALED && performance.now() - weigh.at < 500) return; c.deleteSync(weigh); weigh = null;} // the graphics card is free: the second picture is timed alone
   const t0 = performance.now(), i = ++acc, L = live(); lights(L); const R = key.position.distanceTo(key.target.position), kp = key.position.clone(), h2 = halton(i - 1, 2), h3 = halton(i - 1, 3), a = h2*6.283, r = Math.sqrt(h3)*.05*R, d = kp.clone().sub(key.target.position).normalize(), u = new T.Vector3(0,1,0).cross(d).normalize(), w = d.clone().cross(u);
   key.position.addScaledVector(u, Math.cos(a)*r).addScaledVector(w, Math.sin(a)*r);
   if (i !== 2) gl.shadowMap.needsUpdate = true; /* a moving picture draws no shadows anew, so the timed one does not either */ // the light is the same as in motion: only the edges and the shadow borders get smoother, so that nothing seems to change when the picture stops
   cam.setViewOffset(innerWidth, innerHeight, shift.x + (i > 1 ? h2 - .5 : 0)/gl.getPixelRatio(), shift.y + (i > 1 ? h3 - .5 : 0)/gl.getPixelRatio(), innerWidth, innerHeight);
   gl.render(scene, cam); if (i < 3 && power > 1) {const s = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush(); if (s) {s.at = t0; if (i === 1) weigh = s; else timed(s);}} gl.copyFramebufferToTexture(aRT); if (i === 1) gl.copyFramebufferToTexture(aRT.first); setShift(); key.position.copy(kp); const S = aRT.sum, m = quad.m.uniforms; // the very picture that is drawn in motion is averaged, so that colours and see-through parts stay the same at rest
   m.a.value = aRT; m.b.value = S[0].texture; m.k.value = 1/i; gl.setRenderTarget(S[1]); gl.render(quad.s, quad.c); S.reverse(); gl.setRenderTarget(null);
-  m.a.value = S[0].texture; m.b.value = aRT.first; m.k.value = T.MathUtils.smoothstep(i, 1, goal); gl.render(quad.s, quad.c); shadowDirty = true;
+  m.a.value = S[0].texture; m.b.value = aRT.first; m.k.value = T.MathUtils.smoothstep(i, 1, goal); gl.render(quad.s, quad.c); shadowDirty = true; const f = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) {f.at = performance.now(); sent.push(f); c.flush();}
 }
 
 /* ---------- start ---------- */
@@ -851,7 +918,7 @@ function still() {
   try {
     const json = f => fetch(`data/${f}.json`).then(r => {if (!r.ok) throw Error(f + ' ' + r.status); return r.json();});
     const [m, rig, mus, buried, D] = await Promise.all([json(nainen.on ? 'nainen' : 'osat'), json('luusto'), json('lihasmalli'), nainen.on ? [] : json('piilossa').catch(() => []), decoder()]), early = nainen.on ? null : whole('data/alku.bin').catch(e => {console.warn('alku', e); return null;}), skin = nainen.on ? null : fetched('data/iho.bin').then(r => r.arrayBuffer()).catch(() => null) /* on its way while the light body is being opened */; vaihe('tiedot luettu');
-    P = m.parts; P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
+    P = m.parts = alike(m.parts); P.forEach((p, k) => {p.k_ = p.k; p.k = k; p.c3 = p.c;}); core = new Core(gl, scene, m, rig.groups.length, lite ? fall.n > 1 || !power ? 2 : 1 : 0); core.start(); vaihe('muisti varattu');
     const breath = () => new Promise(r => {const busy = ready && !document.hidden && (F?.playing || performance.now() - moveAt < 500); if (busy) requestAnimationFrame(() => setTimeout(r)); else setTimeout(r);}), slot = () => !ready ? 14 : F?.playing || performance.now() - moveAt < 500 ? 4 : 10; // ms of work at a time: while the picture moves, one short piece after each picture
     /* The whole body as light meshes from one small file (alku.mjs), so that it can be turned and used long before the 35 megabytes of true shapes are here. The surfaces are compiled meanwhile. */
     const sketch = async () => {
@@ -901,14 +968,14 @@ function still() {
     for (const k in ac) axisC[k] = ac[k].reduce((a, c) => a.add(c), new T.Vector3()).divideScalar(ac[k].length);
     const ctx = {soon, whole:allDone, $, look:lookFrom, orbit, flying:() => !!fly, loading:() => !ready, pace:v => {pace = v;}, plane:() => plane, T, around:(L, o) => {spreadFrom = null; if (L) near.start(L, o); else near.clear(); nearSeat();}, core, comeBack, keep:() => {if (!routing && ready) kept = [(here || location.hash).slice(1).split('-nakyma-')[0], share.pack(), before];}, setMode, alone, ground, U, touches:() => fingers.size, twoFingers(a, b) {for (const id of fingers.keys()) if (id !== a && id !== b) fingers.delete(id); recount(); const L = [...fingers]; if (L.length < 2) return; const [id, q] = L.pop(); ctl._pointers.pop(); try {canvas.setPointerCapture(a);} catch {} ctl._onTouchStart({pointerId:L[0][0], pageX:L[0][1][0], pageY:L[0][1][1]});}, cam, ctl, gl, scene, rig, mus, small, calm, layout, flow:m.flow, html, button, get P() {return P;}, st, live, coated, auricle, wake, frame, setView, setEx, setPlane, through, cutAt, CUTDIR, select, sysOf, SYS, mode, dis, apply, ui, hit, get sel() {return sel;}, get ratio() {return ratio;}, setScope(s, v) {if (s) keepBefore(); scope = s; joint = false; show(); view = v || null;}, get scope() {return scope;}, info, link, sheet, nudge, hint, grower, slide(d) {if (fly) for (const k of ['p0', 't0', 't1']) fly[k].add(d);}, keho:{without:nainen.without, only:nainen.only, open:(b, h) => nainen.open(b, h, routing)}, nainen:nainen.on && nainen.conditions}; F = await features(ctx); Object.defineProperties(ctx, {exploded:{value:() => ex}, pick:{value:pick}}); if (!nainen.on) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => import('./kiinnitys.js').then(k => k.start(ctx, F)).catch(() => {}), {timeout:4000}); if (!nainen.on) tours = import('./kamera.js').then(k => k.start(ctx, F)).catch(() => null);
     nainen.panel({button, html}); if (nainen.on) {nainen.about(m, html, hint); nainen.start({P, VIEWS, SYS, U, core, apply, button, html}); nainen.tabs(F, {button, html, names:F.names, select});}
-    ready = true; let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
+    ready = true; if (!nainen.on) desktopBrowser(); let d = hot?.data || {}; hot?.snapshot?.(() => ({view, ex})); hot?.ready?.(x => {d = x || d;});
     if (scope && view || d.view) setView(d.view || view, 1); else if (view === 'koko' && !touched) setView('koko', 1); else apply(); if (d.ex) setEx(d.ex); // a view chosen while loading stays
     routing = false; if (!d.view && location.hash.length > 1) route();
     else if (!store.get('atlas-ohje')) {hint(matchMedia('(pointer:coarse)').matches ? 'Pyöritä vetämällä, zoomaa nipistämällä, napauta osaa' : 'Pyöritä vetämällä, zoomaa rullalla, napsauta osaa'); nudge();}
     const after = f => light ? allDone.then(f) : f(); // the skin and the big surfaces first, one file at a time
     if (light) (async () => {const order = [5, 2, 1, 0, 3, 4, 6]; /* the skin and the eyes are small, and the first picture waits for them */ try {await renewAll(order);} catch (e) {console.warn('purkaja', e); const broken = e.g; for (const i of order) for (let n = 0; P.some(p => p.g === i && p.full); n++) try {await load(m.chunks[i], i, n > 0 || i === broken /* only a file that failed is fetched past the kept copy */); hair(); unveil();} catch (e) {console.warn('muodot', e); if (gl.getContext().isContextLost()) throw e; if (n === 2) {allDone.stuck = true; if (veiled) {$('loadt').textContent = 'Lataus takkuaa. Tarkista verkkoyhteys. Latausta yritetään uudelleen.'; $('retry').hidden = false;} else hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana, ja latausta yritetään uudelleen.');} await again(n);}} /* without the worker the page does it itself */ if (ex) layout(); allIn = true; vaihe('koko keho tarkkana'); hair(); unveil(); gone(); wake(1); told1();})().catch(e => {console.error(e); if (veiled) loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.'); else hint('Tarkkoja muotoja ei saatu ladattua. Keho näkyy karkeampana.');});
     after(() => setTimeout(() => {steady = performance.now(); fall.ok(); vaihe.ok(); if (fall.n) hint('Kevyt kuva ilman karvoja, koska edellinen lataus katkesi. Tarkan kuvan saa takaisin: Kerrokset, Kuvan sujuvuus.');}, light ? 2000 : 6000));
-    after(() => setTimeout(async () => {if (thrift) return; if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} core.rest(cam);}, 2500));
+    after(() => setTimeout(async () => {if (thrift) return; brewing++; try {if (!core.sl) {core.slices(); await gl.compileAsync(scene, cam); dirty = Math.max(dirty, 1);} await core.rest(cam);} finally {brewing--;}}, 2500));
     poster.test(); vaihe('käynnissä'); if (nainen.on) {hair.done = true; face.length = 0;} unveil();
     if (!nainen.on) after(() => setTimeout(() => keep(['data/alku.bin', ...m.chunks.map(c => c.f), ...['housut', 'kiinnitykset', 'koostumus', 'leikkaus', 'pinta', 'vanha'].map(f => `data/${f}.bin`)]).catch(() => {}), thrift ? 4000 : 12000)); // also what the other tabs need, so that they open at once
   } catch (e) {console.error(e); loadFail('Mallin lataus epäonnistui. Tarkista verkkoyhteys.');}
