@@ -1,6 +1,6 @@
 {
-"huom":"Mikä osa kuuluu toisen osan sisälle ja miksi (testit/kerros.mjs). osa ja sisalla: nimen säännöllinen lauseke, L: latinankielisestä nimestä, tai ryhmä LUU, LUUPÄÄ, RUSTO_SIDE, LIHAS, VALTIMO, LASKIMO, SUONI, HERMO, HERMO_SUONI, AIVO. max: suurin hyväksytty syvyys millimetreinä. paattyy: vain, kun suonen tai hermon pää on toisen osan sisällä. Säännöt perustuvat yleiseen anatomiseen tietoon. valmiit: kerrokset, jotka omistaja on hyväksynyt; niissä ei saa olla selittämättömiä kohtia.",
-"valmiit":[1],
+"huom":"Mikä osa kuuluu toisen osan sisälle ja miksi (testit/kerros.mjs). osa ja sisalla: nimen säännöllinen lauseke, L: latinankielisestä nimestä, tai ryhmä LUU, LUUPÄÄ, RUSTO_SIDE, LIHAS, VALTIMO, LASKIMO, SUONI, HERMO, HERMO_SUONI, AIVO. max: suurin hyväksytty syvyys millimetreinä. paattyy: vain, kun suonen tai hermon pää on toisen osan sisällä. siteet: jänteet, kalvot ja muut, joiden pään ei kuulu koskettaa luuta, rustoa, nivelkapselia tai toista sidettä. Säännöt perustuvat yleiseen anatomiseen tietoon. valmiit: kerrokset, jotka omistaja on hyväksynyt; niissä ei saa olla selittämättömiä kohtia.",
+"valmiit":[1,2],
 "parit":[
 {"osa": ".", "sisalla": "^Aivo-selkäydinneste", "syy": "Aivot, selkäydin, hermot ja suonet ovat aivo-selkäydinnesteessä."},
 {"osa": "^(Hammasluu|Hammasydin|Hammassementti)", "sisalla": "hammas", "syy": "Hampaan kerrokset ovat sisäkkäin."},
@@ -27,9 +27,21 @@
 {"osa": "^(Kylkiväli|Sisempi rintavaltimo)", "sisalla": "^(Ulom|Uloin|Sisem|Sisin).*kylkivälilih|^Kylkiluu|kylkiluu", "syy": "Kylkivälin suoni ja hermo kulkevat kylkivälilihasten välissä.", "max": 4},
 {"osa": "^(Alaonttolaskimo|Vatsa-aortta|Rinta-aortta|Ruokatorvi|Palleahermo|Kiertäjähermo|Vagus|Pariton|Sympaattinen|Palleavaltimo|Lisämunuaisen ja pallean|Kylkiväli|Rintatiehyt)", "sisalla": "^Pallea$", "syy": "Rakenne kulkee pallean aukosta tai haarautuu palleaan."},
 {"osa": "^(Rintarauhas|Kateenkorva)", "sisalla": "^Kateenkorva", "syy": "Kateenkorvan lohkot ovat kiinni toisissaan."},
-{"osa": "RUSTO_SIDE", "sisalla": "LUU", "syy": "Side, kapseli tai rusto kiinnittyy luuhun.", "max": 3},
+{"osa": "^Ristiluun ja häntäluun sarvien", "sisalla": "^Risti-istuinkyhmyside", "syy": "Ohut side kulkee paksun siteen sisällä: säikeet sulautuvat toisiinsa ristiluun takana."},
+{"osa": "^Risti-suoliluunivelen takimmainen", "sisalla": "^Risti-istuinkyhmyside", "syy": "Siteiden säikeet jatkuvat toisiinsa ristiluun takana.", "max": 1.5},
+{"osa": "^Polven nivelkapseli", "sisalla": "^(Suoliluu-sääriside|Polvilumpion jänne|Polven sisempi sivuside)", "syy": "Side ja jänne kulkevat kapselin pinnassa ja ovat siinä kiinni. Kapseli jää niiden alla ehjäksi.", "max": 3.3},
+{"osa": "^Polvilumpion ulompi tukikalvo", "sisalla": "^Suoliluu-sääriside", "syy": "Tukikalvo saa säikeitä suoliluu-säärisiteestä.", "max": 3},
+{"osa": "^(Isovarpaan|Peukalon) tyvinivelen nivelkapseli", "sisalla": "jänneluut", "syy": "Jänneluut ovat kiinni kapselin alapinnassa.", "max": 2.6},
+{"osa": "^Kyynärnivelen kapseli", "sisalla": "^Kyynärluu", "syy": "Kapseli kiinnittyy kyynärluuhun.", "max": 2},
+{"osa": "^Pitkä jalkapohjaside", "sisalla": "^Lyhyt jalkapohjaside", "syy": "Pitkä jalkapohjaside on kiinni lyhyen päällä.", "max": 2},
+{"osa": "^Risti-suoliluunivelen takimmainen side", "sisalla": "^Risti-istuinkyhmyside", "syy": "Siteiden säikeet liittyvät toisiinsa.", "max": 2},
+{"osa": "^Risti-suoliluunivelen etummainen side", "sisalla": "^Selkärangan etummainen pitkittäisside", "syy": "Siteet kohtaavat ristiluun etupinnalla.", "max": 2},
+{"osa": "^Polven sisempi sivuside", "sisalla": "^Polven nivelkapseli", "syy": "Sivusiteen syvä osa on kiinni nivelkapselissa.", "max": 1.5},
+{"osa": "^Akillesjänne", "sisalla": "^Kantaluu", "syy": "Jänne kiinnittyy kantaluun kyhmyyn.", "max": 3},
+{"osa": "^Kallon kalvojänne", "sisalla": "^(Päälakiluu|Otsaluu|Takaraivoluu|Ohimoluu)", "syy": "Kalvojänne on kiinni kallossa. Sen ulkopinta on luun päällä, vain piiloon jäävä sisäpinta ulottuu luun pinnan alle.", "max": 3},
+{"osa": "^Nenän väliseinän rusto", "sisalla": "^Nenän rustot", "syy": "Väliseinän rusto jatkuu sivurustoihin, osat ovat kiinni toisissaan.", "max": 2},
+{"osa": "RUSTO_SIDE", "sisalla": "LUU", "syy": "Side, kapseli tai rusto kiinnittyy luuhun.", "max": 1},
 {"osa": "LUU", "sisalla": "RUSTO_SIDE", "syy": "Luun pää on nivelkapselin sisällä tai siteen kiinnityskohdassa.", "max": 3},
-{"osa": "LUU", "sisalla": "nivelkapseli", "syy": "Luun pää on nivelkapselin sisällä."},
 {"osa": "ristiside|Nivelkierukka|kierukka|nivelrusto|Nivelrusto", "sisalla": "nivelkapseli", "syy": "Nivelen sisäinen osa on nivelkapselin sisällä."},
 {"osa": "LIHAS", "sisalla": "LUU", "syy": "Lihas kiinnittyy luuhun.", "max": 3},
 {"osa": "LUU", "sisalla": "LIHAS", "syy": "Lihas kiinnittyy luuhun.", "max": 3},
@@ -68,5 +80,14 @@
 "paat":[
 {"osa": "^Alaonttolaskimo", "syy": "Päättyy sydämen oikeaan eteiseen."},
 {"osa": "epelvaltimo|sydänlaskimo|kammion takimmaiset", "syy": "Päättyy sydämen pintaan."}
+],
+"siteet":[
+{"osa": "^(Akillesjänne|Nelipäisen reisilihaksen jänne|Välijänne|Peräaukon kohottajalihaksen jännekaari)", "syy": "Jänteen pää jatkuu lihakseen."},
+{"osa": "^Polvilumpion (sisempi|ulompi) tukikalvo", "syy": "Kalvo kiinnittyy reunoistaan, ei päistään."},
+{"osa": "uomen tukilevy", "syy": "Tukilevy on luomen sisällä. Luomisiteet, jotka yhdistävät sen luuhun, eivät ole mallissa."},
+{"osa": "^(Keskimmäinen napaside|Sivumpi napaside|Napalaskimojänne|Navan arpikudos)", "syy": "Sikiöaikaisen suonen tai virtsatiehyen jäänne vatsan seinämässä, ei luiden välinen side."},
+{"osa": "^(Välilihan keskus|Peräaukon ja häntäluun välinen side)", "syy": "Pää kiinnittyy lantionpohjan ja peräaukon lihaksiin."},
+{"osa": "^Häpyliitos", "syy": "Rustolevy, joka on kiinni häpyluissa sivuiltaan."},
+{"osa": "^Siittimen ripustinside", "syy": "Leveä levy, joka on kiinni häpyliitoksessa ja jännesaumassa keskeltä. Mitatut päät ovat sen sivureunat."}
 ]
 }
