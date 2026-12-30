@@ -29,19 +29,18 @@ a0, a1 = ao(x[sel], n0[sel], x), ao(V[sel], n1[sel], V); b = np.clip(1 - dist[se
 raw[sel, 6:8] = np.clip(np.round(raw[sel, 6:8]*(1 - b + b*suhde)), 8, 255); o = raw[sel, 8:11].view(np.int8)/127.; o = o*(1 - b) + n1[sel]*b; o /= np.linalg.norm(o, axis=1)[:, None]; raw[sel, 8:11] = np.round(o*127).astype(np.int8).view(np.uint8)
 z = np.zeros((len(moved), 16), np.uint8); pos(z, V[moved]); raw[moved, :6] = z[:, :6]
 kirjoita('FMA7163', V, raw, {'mi': (K.P['FMA7163'].get('mi') or '') + ' Korvan kiinnitys päähän ja korvan edessä oleva iho on muotoiltu yleisen anatomisen tiedon mukaan, niitä ei ole mitattu.'}); print('iho: siirtyi', len(moved), 'enintään', mv.max().round(2))
-# the rest: the ears follow the skin, the others only give way
+# the rest only gives way to the skin
 nV = normaalit(V, f)
 def syvyys(p, v, n): # + inside
     d2, t, c = igl.point_mesh_squared_distance(p, v, FS)[:3]; b = trimesh.triangles.points_to_barycentric(v[FS[t]], c); m = (n[FS[t]]*b[:, :, None]).sum(1); m /= np.linalg.norm(m, axis=1)[:, None]; return -((p - c)*m).sum(1), m, np.sqrt(d2)
 liik = cKDTree(x[moved]); nx = normaalit(x, f)
 for q in M:
-    if q['id'] in ('FMA7163', 'FMA70751') or q['s'] == 'skin': continue
+    if q['id'] in ('FMA7163', 'FMA70751', 'FMA52780', 'korvalehti_L', 'korvalehti_R') or q['s'] == 'skin': continue # the ears: korvat.py
     v, F = lue(q['k']); i = np.flatnonzero(near(v))
     if len(i): i = i[liik.query(v[i])[0] < 9]
     if not len(i): continue
-    v1 = v.copy(); korva = q['id'].startswith('korvalehti_') or q['id'] == 'FMA52780'; s0, _, d = syvyys(v[i], x, nx)
-    if korva: dd, _ = seuraa(v[i], V); v1[i] += dd*(1 - sm(1.5, 5, d))[:, None]
-    raja = np.clip(s0, 0 if korva else .15, .6)
+    v1 = v.copy(); s0, _, d = syvyys(v[i], x, nx)
+    raja = np.clip(s0, .15, .6)
     for _ in range(4): s1, m, d1 = syvyys(v1[i], V, nV); e = np.where((d1 < 9)&(s0 > -.6), np.clip(raja - s1, 0, 9), 0); v1[i] -= e[:, None]*m
     e = np.linalg.norm(v1 - v, axis=1); k = np.flatnonzero(e > .03)
     if e.max() < .1: continue
