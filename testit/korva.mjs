@@ -1,7 +1,8 @@
 // The ear: is there a groove between the top of the auricle and the head, and is the skin in front of the ear even? Without a browser.
+// The ears themselves must not fold through their own surface.
 // node testit/korva.mjs [--sivusto kansio]
 import {parts, finish} from './apu.mjs';
-const {P, bad:b0} = await parts(p => p.id === 'FMA7163'), bad = [...b0], skin = P.find(p => p.id === 'FMA7163'), r = v => v.toFixed(1), near = {1:[], '-1':[]};
+const {P, bad:b0} = await parts(p => ['FMA7163', 'FMA52780', 'korvalehti_L', 'korvalehti_R'].includes(p.id)), bad = [...b0], skin = P.find(p => p.id === 'FMA7163'), r = v => v.toFixed(1), near = {1:[], '-1':[]};
 for (let i = 0; i < skin.f; i += 3) {const t = [0, 1, 2].map(k => {const j = skin.tri[i+k]*3; return [skin.x[j], skin.x[j+1], skin.x[j+2]];}); if (t.every(p => Math.abs(p[0]) > 50 && p[1] > -140 && p[1] < -70 && p[2] > 1470 && p[2] < 1580)) near[Math.sign(t[0][0])].push(t.map(p => [Math.abs(p[0]), p[1], p[2]]));}
 /* the farthest point of the skin on a line along one axis, below `top` */
 function hit(s, axis, a, b, top = 1e9) {const [u, v] = axis ? [0, 1] : [1, 2]; let best = -Infinity; for (const [p, q, w] of near[s]) {const d = (q[u]-p[u])*(w[v]-p[v]) - (w[u]-p[u])*(q[v]-p[v]); if (Math.abs(d) < 1e-9) continue; const m = ((a-p[u])*(w[v]-p[v]) - (w[u]-p[u])*(b-p[v]))/d, n = ((q[u]-p[u])*(b-p[v]) - (a-p[u])*(q[v]-p[v]))/d; if (m < -1e-9 || n < -1e-9 || m + n > 1 + 1e-9) continue; const h = p[axis] + m*(q[axis]-p[axis]) + n*(w[axis]-p[axis]); if (h < top && h > best) best = h;} return best;}
@@ -10,4 +11,12 @@ const out = [1, -1].map(s => {
   if (!(g > 2.5)) bad.push(`${side} korva: yläreunan takana ei ole uurretta, syvyys ${r(g)} mm (raja 2.5)`);
   let dent = 0; for (let z = 1500; z < 1536; z += 3) for (let y = -120; y < -107; y++) dent = Math.max(dent, (hit(s, 0, y - 5, z) + hit(s, 0, y + 5, z))/2 - hit(s, 0, y, z)); if (dent > .5) bad.push(`${side} korva: ihossa korvan edessä on poimu, ${r(dent)} mm (raja 0.5)`);
   return `${side}: uurre ${r(g)} mm, edustan poimu ${r(dent)} mm`;});
-finish(bad, out.join('; '));
+/* pairs of triangles of one surface that cross each other; points in the same place are one, neighbours are left out */
+const mesh = (p, tri) => {const id = new Map(), w = Array.from({length:p.v}, (_, i) => {const k = p.u[i*8] + ',' + p.u[i*8+1] + ',' + p.u[i*8+2]; if (!id.has(k)) id.set(k, id.size); return id.get(k);}), T = []; for (let i = 0; i < tri.length; i += 3) {const n = [0, 1, 2].map(k => w[tri[i+k]]); if (new Set(n).size < 3) continue; const c = [0, 1, 2].map(k => Array.from(p.x.subarray(tri[i+k]*3, tri[i+k]*3 + 3))); T.push({n, c, lo:[0, 1, 2].map(a => Math.min(c[0][a], c[1][a], c[2][a])), hi:[0, 1, 2].map(a => Math.max(c[0][a], c[1][a], c[2][a]))});} return T;};
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], E = 1e-6;
+const pierce = (a, b) => {const e = sub(b[1], b[0]), f = sub(b[2], b[0]); return [0, 1, 2].some(i => {const d = sub(a[(i+1)%3], a[i]), h = cross(d, f), q = dot(e, h); if (Math.abs(q) < 1e-12) return false; const s = sub(a[i], b[0]), c = cross(s, e), u = dot(s, h)/q, v = dot(d, c)/q, t = dot(f, c)/q; return u > E && v > E && u + v < 1 - E && t > E && t < 1 - E;});};
+function crossings(A) {const S = 2, G = new Map(), cells = (t, f) => {for (let x = Math.floor(t.lo[0]/S); x <= Math.floor(t.hi[0]/S); x++) for (let y = Math.floor(t.lo[1]/S); y <= Math.floor(t.hi[1]/S); y++) for (let z = Math.floor(t.lo[2]/S); z <= Math.floor(t.hi[2]/S); z++) f(x + ',' + y + ',' + z);}; A.forEach((t, i) => cells(t, k => (G.get(k) || G.set(k, []).get(k)).push(i))); let n = 0;
+  A.forEach((t, i) => {const seen = new Set(); cells(t, k => {for (const j of G.get(k) || []) if (j > i && !seen.has(j)) {seen.add(j); const o = A[j]; if (t.lo.some((v, a) => v > o.hi[a]) || t.hi.some((v, a) => v < o.lo[a]) || t.n.some(v => o.n.includes(v))) continue; if (pierce(t.c, o.c) || pierce(o.c, t.c)) n++;}});}); return n;}
+for (const [id, name, light] of [['korvalehti_L', 'Korvalehti, vasen', 0], ['korvalehti_R', 'Korvalehti, oikea', 0], ['FMA52780', 'Korvat', 16]]) { // light: the light shape of Korvat has always had 16
+  const p = P.find(p => p.id === id); for (const [tri, lim, what] of [[p.tri, 0, 'tarkka'], [p.tri1, light, 'kevyt']]) {const n = crossings(mesh(p, tri)); if (n > lim) bad.push(`${name}: ${what} muoto leikkaa itseään ${n} kohdassa (raja ${lim})`);}}
+finish(bad, out.join('; ') + '; korvat eivät taitu itsensä läpi');
