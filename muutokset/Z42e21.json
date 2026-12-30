@@ -1,0 +1,14 @@
+{
+ "muoto": 1,
+ "id": "Z42e21",
+ "nimi": "Käsivarren ulompi iholaskimo R",
+ "uusi": false,
+ "pohja": {
+  "tiedot": {
+   "n": "Pinnallinen värttinälaskimo"
+  }
+ },
+ "tiedot": {
+  "n": "Käsivarren ulompi iholaskimo"
+ }
+}
