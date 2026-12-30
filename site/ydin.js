@@ -848,6 +848,18 @@ export class Gap {
   bares(b) {if (!this.any) return false; if (this.all) return true; const o = outline(b, this.m, this.pad); if (!o) return true; const [x0, x1] = this.span(o, 0), [y0, y1] = this.span(o, 1); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.z[y*this.n + x] < o[5]) return true; return false;}
 }
 
+/* Every part as an object of one and the same form, with all the fields that anybody writes later there from the start. The files leave out what a part does not have, which made over fifty forms
+   of object: the browser then has to search for every field of every part, thousands of times in each picture. What a part does not have is undefined, as before. */
+class Part {
+  constructor(p) {
+    this.k = p.k; this.m = p.m; this.id = p.id; this.s = p.s; this.en = p.en; this.kind = p.kind; this.hot = p.hot; this.box = p.box; this.off = p.off; this.to = p.to; this.c = p.c; this.rc = p.rc; this.glass = p.glass; this.ham = p.ham; this.taso = p.taso; this.kuori = p.kuori; this.suku = p.suku; this.out = p.out;
+    this.f = p.f; this.f1 = p.f1; this.i0 = p.i0; this.i1 = p.i1; this.runs = p.runs; this.runl = p.runl; this.vis = p.vis; this.lit = p.lit; this.lt = p.lt; this.sub = p.sub; this.dom = p.dom; this.rbox = p.rbox; this.near = p.near; this.e = p.e; this.n = p.n; this.l = p.l; this.d = p.d; this.r = p.r; this.v = p.v; this.x = p.x; this.g = p.g; this.o = p.o; this.b = p.b;
+    this.v0 = p.v0; this.fine = p.fine; this.full = p.full; this.next = p.next; this.ax = p.ax; this.len = p.len; this.wide = p.wide; this.slim = p.slim; this.k_ = p.k_; this.k2 = p.k2; this.c3 = p.c3; this.mid = p.mid; this.lab = p.lab; this.q = p.q; this.twin = p.twin; this.trunk = p.trunk; this.lside = p.lside; this.lm = p.lm; this.aivot = p.aivot;
+    this.lr = p.lr; this.lid = p.lid; this.ont = p.ont; this.lum = p.lum; this.vol = p.vol; this.mo = p.mo; this.mi = p.mi; this.lah = p.lah; this.silta = p.silta; this.vertailu = p.vertailu; this.kuopat = p.kuopat; this.auki = p.auki; this.lonkka = p.lonkka; this.korva = p.korva; for (const k in p) if (!(k in this)) this[k] = p[k];
+  }
+}
+export const alike = L => L.map(p => new Part(p));
+
 export class Core {
   constructor(gl, scene, man, groups, lite) { // lite: only the light meshes, for a phone that ran out of memory. 1: the skin and the eyes stay true, because the light lids would cover the eye
     this.gl = gl; this.scene = scene; this.P = man.parts; const P = this.P; let V = 0, I = 0;
@@ -971,9 +983,14 @@ export class Core {
     return true;
   }
   faces(p, x, y, z, r) { // can p be seen from the way (x, y, z)? r: its radius, which widens the way of looking; 0 for the light
+    if (r || U.uElo.value) return this.scan(p, x, y, z, r); const S = this.seen; if (p.k >= S.parts) return true; // the light on a body in the scanned pose stays the same from picture to picture: each part is looked up once for each direction of the light
+    let M = this.sunny; if (M?.S !== S || M.x !== x || M.y !== y || M.z !== z) M = this.sunny = {S, x, y, z, a:new Int8Array(S.parts)}; return (M.a[p.k] ||= this.scan(p, x, y, z, 0) ? 1 : -1) > 0;
+  }
+  scan(p, x, y, z, r) {
     const S = this.seen; if (p.k >= S.parts) return true; const D = Math.sqrt(x*x + y*y + z*z); if (D <= r) return true; const still = !U.uElo.value, a = Math.asin(r/D) + (still ? r ? .24 : .15 : .42); if (a > 3) return true;
     if (!still) {const m = this.bd, o = p.dom*12, X = m[o]*x + m[o+4]*y + m[o+8]*z, Y = m[o+1]*x + m[o+5]*y + m[o+9]*z; z = m[o+2]*x + m[o+6]*y + m[o+10]*z; x = X; y = Y;} // seen from the bone that carries it
-    const lim = Math.cos(a)*D, d = S.dir, b = still ? S.a : this.quick ? S.c : S.b, w = S.w; for (let j = 0, o = p.k*w; j < w; j++) {let v = b[o + j]; for (let i = j*24; v; v >>= 1, i += 3) if (v & 1 && d[i]*x + d[i+1]*y + d[i+2]*z > lim) return true;} return false;
+    const lim = Math.cos(a)*D, d = S.dir, b = still ? S.a : this.quick ? S.c : S.b, w = S.w, o = p.k*w, H = r ? this.hintE ||= new Uint8Array(S.parts) : this.hintL ||= new Uint8Array(S.parts), t = H[p.k], T = t*3; if (b[o + (t >> 3)] >> (t & 7) & 1 && d[T]*x + d[T+1]*y + d[T+2]*z > lim) return true; // the direction that showed it in the last picture nearly always shows it again: the answer is the same whichever is met first
+    for (let j = 0; j < w; j++) for (let v = b[o + j]; v; v &= v - 1) {const n = j*8 + 31 - Math.clz32(v & -v), i = n*3; if (d[i]*x + d[i+1]*y + d[i+2]*z > lim) {H[p.k] = n; return true;}} return false; // only the bits that are set
   }
   lens(p, b, cut) {return !!p.glass && !!cut && /^Mykiö/.test(p.n) && this.side(p, b) === 0;} // a lens that the cut goes through is solid
   // choose what to draw: st(p) -> 0 hidden, 1 see-through, 2 solid. Off-screen parts are skipped, small ones use the light mesh.
