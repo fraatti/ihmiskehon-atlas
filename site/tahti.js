@@ -16,6 +16,9 @@ export function strength({cores = 0, mem = 0, gpu = '', ms = 0, cpu = 0, phone =
 /* The real time between the pictures of a short change, in seconds, however slow the pictures are. The first one counts as an ordinary picture (dt): before it the screen may have stood still for minutes. */
 export function lapse() {let at = null; return (now, on, dt) => {const s = !on ? 0 : at === null ? dt : Math.max(0, now - at)/1000; at = on ? now : null; return s;};}
 
+/* How far a picture moves on the screen between two places of the camera, at most about, in points. a, b: the matrices of the camera, r: its distance to what it looks at, px: the points in one radian */
+export const drift = (a, b, r, px) => {let m = 0; for (let i = 0; i < 16; i++) m = Math.max(m, Math.abs(a[i] - b[i])/(i > 11 ? r : 1)); return m*px;};
+
 export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved = null, light = false} = {}) { // light: a processor so slow that the lightest picture comes first
   light ||= !power;
   let T = 1000/60, q, fps, base, pending, hold, good, wait, tryUp, skip, win, sum, late, slots = 0, prev = 0, drawn = 0, calm = 0, moving = false, bank = 0, quick = 0, haste = 0, lapse = false, stuck = 0, load = 0, cost = 0, done = 0, was = false, full = 0, eased = -1;
@@ -30,6 +33,7 @@ export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved =
   }
   reset(mode);
   const EASY = SOFT + 2, guess = n => full*(.36*(ratioAt(n)/rest)**2 + .64*(n > SOFT ? .5 : 1)); // ms: about a third of the time goes by the sharpness and most of the rest to the hairs (measured on a MacBook Air M1, 28.12.2026)
+  const heavy = () => power ? load : Math.max(cost, load);
   const every = () => Math.max(1, Math.round(1000/fps/T));
   // The beat read at rest may be wrong in motion: a phone screen changes it by itself (83 Hz at rest, 60 when drawing, iPhone 17 Pro 29.12.2026). So a picture is also due when its time has passed, and none is late that keeps to the goal.
   function start() { // a movement or a turn begins: the only time when the sharpness may change unseen
@@ -66,7 +70,7 @@ export function pacer({mode = 'auto', power = 3, max = 2, phone = false, saved =
       if (!on && !was && n > 2 && raw > 3 && raw < 60) {idle.push(raw); if (idle.length > 15) idle.shift(); if (idle.length > 8) {const m = [...idle].sort((a, b) => a - b)[idle.length >> 1]; T = m < 6 ? 6 : Math.min(34, m);}} // the beat of the screen itself, seen when nothing is drawn
       if (raw > 3 && raw < T*.75) {haste += raw; if (++quick > 5) {T = Math.max(6, haste/quick); quick = haste = 0; clear();}} else quick = haste = 0; was = false; // six short ones in a row: single ones only catch up after a late picture
       if (on && !moving) {lapse = true; if (now - this.off > 700) start();} if (moving && !on) this.off = now; moving = on;
-      slots += Math.max(1, Math.round(raw/T)); if (slots < every() && now - drawn < 1000/fps - 2.5 || Math.max(cost, load) > 60 && now - done < Math.max(cost, load)*.5) return false; // a very slow machine leaves time for the buttons
+      slots += Math.max(1, Math.round(raw/T)); if (slots < every() && now - drawn < 1000/fps - 2.5 || heavy() > 60 && now - done < heavy()*.5) return false; // a machine whose processor draws, or is this slow itself, leaves time for the buttons. A graphics card does not need it: the buttons answer while it works, and the pause halved the pictures close to a surface
       slots = 0; const iv = drawn ? now - drawn : T; drawn = now; let k = iv; const near = Math.max(1, Math.round(iv/T))*T; if (Math.abs(iv - near) < T*.3) {k = near; bank += iv - near; const b = Math.max(-T*.3, Math.min(T*.3, bank*.1)); k += b; bank -= b;} else bank = 0; this.dt = k; this.iv = iv;
       return true;
     },
