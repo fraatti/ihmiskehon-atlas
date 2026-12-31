@@ -8,7 +8,7 @@ h=.3
 for i in ids:
     v0,f0=V[i],F[i];lo=v0.min(0)-3.5;n=np.ceil((v0.max(0)+3.5-lo)/h).astype(np.int64);hi=lo+n*h;A=_vox(v0,f0,lo,h,n);vol0=A.sum();BL=np.zeros_like(A);BO=np.zeros_like(A)
     for m in M:
-        if m['id']==i or m['s'] in('skin','iho') or m['v']==0 or 'iho' in m['n'].lower() and m['s'] not in('muscle','bone'): continue
+        if m['s'] in os.environ.get('OHITA','').split(',') or m['id']==i or m['s'] in('skin','iho') or m['v']==0 or 'iho' in m['n'].lower() and m['s'] not in('muscle','bone'): continue
         if m['id']==L[(B[i]['n'],'L')]: continue
         x,t=shape(m);o1=OFF['hand' if v0[:,2].mean()>500 else 'foot']
         for sd,x1 in((0,x),(1,(x+o1)*MIR)): # the twin's neighbours too, as the left muscle is the mirror image
@@ -38,6 +38,8 @@ for i in ids:
         s=s&~BL|(ST if RO else False);A=s;print('  kierros',ps+1,'%.2f'%(A.sum()*h**3/1000),end='')
         if A.sum()>.985*vol0: break
     print()
+    if os.environ.get('PUOLI'): # only the side seen from outside changes, the deep side with its vessels stays
+        A0=_vox(v0,f0,lo,h,n);ix=np.arange(n[0])[:,None,None];c=A0.sum(0).astype(float);md=G_((A0*ix).sum(0),3/h)/np.maximum(G_(c,3/h),1e-3);md=np.where(G_(c,3/h)>.5,md,n[0]);s=np.where(ix>md[None]+float(os.environ['PUOLI'])/h,s,A0);print('puoli',A0.sum()*h**3/1000,s.sum()*h**3/1000)
     s&=~BL;l,k=label(s);sz=np.bincount(l.ravel());s&=np.isin(l,[c for c in range(1,k+1) if sz[c]*h**3>(150 if RO else 8) and (not RO or (ST&(l==c)).sum()*h**3>5)])
     p,t,_,_=marching_cubes(np.pad(G_(s.astype(np.float32),.8),1),.5);v=lo+(p-1+.5)*h;t=t.astype(int)
     E=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);D=sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(v),)*2).tocsr();D=((D+D.T)>0).astype(float);D=sp.diags(1/np.asarray(D.sum(1)).ravel())@D
