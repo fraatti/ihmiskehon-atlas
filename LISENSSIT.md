@@ -6,7 +6,7 @@
 - **Havelková ym. 2020**, käden ja olkavarren lihasten lähtö- ja kiinnityspinnat, CC BY 4.0, siirretty tämän mallin luihin. https://doi.org/10.5281/zenodo.4485931
 - **van Beesel ym. 2025**, ison liereälihaksen kiinnitysalue, CC BY 4.0, siirretty tämän mallin olkaluuhun. https://doi.org/10.5281/zenodo.14063538
 - **Visible Human Female**, U.S. National Library of Medicine. Courtesy of the U.S. National Library of Medicine. Aineisto ei välttämättä ole uusin versio, eikä NLM ole hyväksynyt tätä työtä. https://www.nlm.nih.gov/research/visible/visible_human.html
-- **VHP-WholeBody-Volumes** (Fedorov, Imaging Data Commons), CC BY 4.0. https://doi.org/10.5281/zenodo.24544425
+- **VHP-WholeBody-Volumes** (Fedorov, Imaging Data Commons), CC BY 4.0. Miehen leikekuvista (Visible Human Male) on rajattu käden ja jalkaterän omien lihasten rajat, joiden mukaan näiden lihasten muoto ja paikka on sovitettu. https://doi.org/10.5281/zenodo.24544425
 - **Andreassen ym. 2023**, University of Denver, naisen luut ja lihakset, CC BY 4.0, kevennetty ja siirretty. https://doi.org/10.1038/s41597-022-01905-2, aineisto https://doi.org/10.56902/COB.vh.2022.0
 - **Andreassen ym. 2023**, miehen ja naisen reisien lihakset ja reisiluut, CC BY 4.0, kevennetty. Reiden lihasten paikka ja muoto on sovitettu niiden mukaan, ja ne ovat kansiossa `tyokalut/lihaskoot/`. Samat osoitteet kuin edellä.
 - **CT COLONOGRAPHY** (ACRIN 6664), Smith ym. 2015, The Cancer Imaging Archive, viiden miehen pakaralihakset selällään ja vatsallaan, CC BY 3.0, rajattu kuvista ja keskiarvoistettu. Pakaralihasten muoto on sovitettu niiden mukaan. https://doi.org/10.7937/K9/TCIA.2015.NWTESAY1

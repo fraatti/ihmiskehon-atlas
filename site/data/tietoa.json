@@ -1493,7 +1493,7 @@
    "n": "Mitä mallissa on vielä puutteellista",
    "t": [
     "Mallin osat tulevat eri lähteistä, ja osa niistä menee vielä toistensa sisään. Luut, rustot, nivelsiteet, aivot ja useimmat sisäelimet on käyty läpi, mutta osa niistäkin tarkistetaan uudelleen, koska korjaus jätti joihinkin ohuisiin osiin epätasaisia reunoja. Eniten virheitä on lihaksissa sekä raajojen ja lantion suonissa ja hermoissa. Osa suonista ja hermoista loppuu kesken tai on hieman irti rungostaan.",
-    "Lihasten keskinäiset koot eivät ole vielä kaikkialla oikein. Reisi ja pakara on korjattu. Kun mallia verrattiin 49 miehen magneettikuviin, iso rintalihas oli liian iso ja syvät selkälihakset olivat liian pieniä. Lihaksia korjataan alue kerrallaan.",
+    "Lihasten keskinäiset koot eivät ole vielä kaikkialla oikein. Reisi ja pakara sekä käden ja jalkaterän omat lihakset on korjattu. Käden lihasten koot ovat arvioita, koska ne on mitattu vain vainajilta, ja pikkuvarpaan loitontaja on noin puolet mitatusta, koska mallissa ei ole sille enempää tilaa. Kun mallia verrattiin 49 miehen magneettikuviin, iso rintalihas oli liian iso ja syvät selkälihakset olivat liian pieniä. Lihaksia korjataan alue kerrallaan.",
     "Nivelrusto on raajojen suurissa nivelissä, käden ja ranteen nivelissä, leukanivelessä, jalkaterän takaosan ja keskiosan nivelissä sekä kaularangan ja lannerangan pikkunivelissä. Se on paikoin mitattua ohuempi, koska mallin nivelraot ovat ahtaita. Rintarangan pikkunivelistä ja isovarpaan tyvinivelestä se puuttuu, koska paksuudesta ei löytynyt mittausta. Solisluun nivelistä, muista varpaiden nivelistä ja osasta ranneluiden välejä se puuttuu, koska mallin nivelraot ovat niissä liian kapeita. Raajojen ja lantion nivelsiteet ovat erillisiä osia. Sormien sagittaalisiteiden leveydelle ei löytynyt mittausta, joten ne ovat kämmenlevyn pituisia. Peukalon jännetupen rengasside A0 puuttuu, koska sen mittoja ei löytynyt. Ranteen ojentajajänteiden lokeroiden 4–5 ja 5–6 väliset seinät puuttuvat, koska niiden mittoja tai kiinnityskohtaa ei voitu varmistaa. Oikea korva on peilikuva vasemmasta.",
     "Hampaiden sisus on mitattu toisten ihmisten hampaista ja sovitettu tämän kehon hampaisiin. Ohuimpien juurikanavien päät on mallinnettu.",
     "Kun keho liikkuu, osat voivat mennä enemmän toistensa sisään kuin paikallaan. Joissakin asennoissa ihon läpi voi vilkkua pieni kohta lihasta, suonta tai nivelkapselia, esimerkiksi kainalossa ja olkapäässä. Nämä ovat mallin virheitä, eivät anatomiaa.",
@@ -1590,6 +1590,34 @@
     {
      "t": "Riem ym. 2026, reiden ja pakaran lihasten koot, 49 miestä",
      "u": "https://doi.org/10.1152/japplphysiol.00772.2025"
+    },
+    {
+     "t": "Visible Human Male, U.S. National Library of Medicine, ja VHP-WholeBody-Volumes, käden ja jalkaterän lihasten rajat leikekuvista, CC BY 4.0",
+     "u": "https://doi.org/10.5281/zenodo.24544425"
+    },
+    {
+     "t": "Kusagawa ym. 2022, jalkaterän lihasten koot, 17 miestä",
+     "u": "https://doi.org/10.1186/s13047-022-00532-9"
+    },
+    {
+     "t": "Franettovich Smith ym. 2021, jalkaterän lihasten koot, yksi nainen",
+     "u": "https://doi.org/10.1186/s12891-020-03926-7"
+    },
+    {
+     "t": "Kura ym. 1997, jalkaterän lihasten koot, 11 vainajan jalkaa",
+     "u": "https://pubmed.ncbi.nlm.nih.gov/9294659/"
+    },
+    {
+     "t": "Jacobson ym. 1992, käden lihasten koot, vainajat",
+     "u": "https://doi.org/10.1016/0363-5023(92)90446-v"
+    },
+    {
+     "t": "Mirakhorlo ym. 2016, käden lihasten koot, yksi vainaja",
+     "u": "https://doi.org/10.1080/23335432.2016.1191373"
+    },
+    {
+     "t": "Kerkhof ym. 2018, käden lihasten koot, yksi vainaja",
+     "u": "https://doi.org/10.1111/joa.12877"
     },
     {
      "t": "HuBMAP Human Reference Atlas, naisen elimiä, CC BY 4.0, siirretty",
