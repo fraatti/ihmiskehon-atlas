@@ -39,6 +39,13 @@ sh $D/viimeistele.sh "$W" site 10
 ENINTAAN=.0001 python3 $D/sileaksi.py "$W" Räätälinlihas=128.6 "Keskimmäinen pakaralihas=276.3" Harjannelihas=53.4 Hoikkalihas=83.3 "Pitkä lähentäjälihas=137" "Puolijänteinen lihas=171" "Sisempi reisilihas=391" "Lyhyt lähentäjälihas=79" "Puolikalvoinen lihas=211" # the sizes only
 VAIN_KIINNI=1 python3 $D/paat.py "$W"
 python3 $D/solmukkeet.py "$W"
+# the round buttock, and the hollows between the muscles (issue #186)
+cp "$W/x1" "$W/x_ennen"
+python3 $D/reunat.py "$W"
+python3 $D/kolot.py "$W" x 4
+python3 $D/muoto/paikaksi.py "$W" x1 testit/taso/muoto.json x_ennen
+python3 $D/vaisto.py "$W" x1 8 && python3 $D/vaisto.py "$W" x1 8 suonet
+sh $D/viimeistele.sh "$W" site 8
 python3 $D/painot.py "$W"
 node $D/kirjoita.mjs site "$W"
 node tyokalut/sukuelimet/asenna.mjs site "$W/osat"

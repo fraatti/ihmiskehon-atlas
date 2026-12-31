@@ -23,11 +23,14 @@ Ympäristö: `ATLAS_NPM` on kansio, johon on asennettu `meshoptimizer`. Python t
 - `putket_pyoreiksi.py`: palauttaa litistyneen suonen tai hermon pyöreäksi.
 - `tayta.py`: täyttää raot nelipäisen reisilihaksen osien väliin polven yläpuolelle.
 - `muoto/suorista.py`: poistaa lihaksen pinnasta taitteet ja repeämät (sama mittari kuin testissä `testit/muoto.mjs`).
+- `muoto/paikaksi.py`: poistaa taitteet vain niistä kohdista, joissa niitä on. Muu pinta pysyy paikallaan.
 - `sileaksi.py`: siloittaa lihaksen pinnan ja vie koon annettuun lukuun. `ENINTAAN=.0001` korjaa vain koon.
 - `muoto/mitta.py`: testin `testit/muoto.mjs` taitteiden mittaus Pythonilla, käyttää `suorista.py`.
 - `liitokset.py`: ohentaa taittuneet kohdat lihasten liitoksissa. Aja vain kerran: toinen ajo litistää pitkän lähentäjälihaksen.
 - `paat.py`: sulattaa terävät jänteenpäät ja vie lihaksen kiinnitysalueelleen luuhun. `VAIN_KIINNI=1` tekee vain jälkimmäisen.
 - `suonet_loiviksi.py`: tasoittaa suonten ja hermojen siirtymän loivaksi, ettei niihin jää mutkia.
+- `reunat.py` (issue #186): laskee ison pakaralihaksen alareunan istuinkyhmyn päälle ja pyöristää takapinnan, jonka makuulla otetut kuvat litistivät. Lihas pysyy täyteläisempänä kuin mitattu tavoite. Muutos vanhaan malliin tasoitetaan pintaa pitkin, joten pintaan ei jää särmiä eikä poimuja, ja leveän peitinkalvon jännittäjän alapää on taas kiinni reidessä.
+- `kolot.py` (issue #186): sulkee lihasten väliin jääneet kolot paikoissa, jotka ovat tiedostossa `kolot.json` (testistä `testit/kolot.mjs`). Kolo jaetaan ympärillä oleville lihaksille, jotka kasvavat siinä hieman. Vertaa malliin, jossa on vanhat lihakset. Sen jälkeen ajetaan `muoto/paikaksi.py`, `vaisto.py` ja `viimeistele.sh`.
 - `solmukkeet.py`: vie polvitaipeen imusolmukkeet lähimpään vapaaseen paikkaan ja palauttaa vasemman reisilaskimon liitoskohdan.
 - `uudelle.py`: siirtää valmiin tuloksen uudemman mainin päälle, kun muut osat ovat muuttuneet. Laskentaa ei silloin tarvitse ajaa uudelleen.
 - `painot.py`: laskee siirtyneille kohdille uudelleen, mitä luita ne seuraavat liikkeessä.
@@ -36,3 +39,4 @@ Ympäristö: `ATLAS_NPM` on kansio, johon on asennettu `meshoptimizer`. Python t
 ## Milloin ajetaan uudelleen
 
 `node tyokalut/lihaskoot/vie.mjs site --tarkista` kertoo, ovatko luut, nivelsiteet tai muut paikallaan pysyvät osat muuttuneet sovituksen jälkeen. Jos ovat, aja skriptit uudelleen mallista, jossa on vanhat lihakset. Kun lihasten päällekkäisyydet on korjattu (issue #186), uusi ajo kumoaisi osan niistä korjauksista. Aja silloin vain, jos päällekkäisyydet tehdään sen jälkeen uudelleen.
+- `tasoita.py`: tasoittaa siirtymän vanhaan malliin pintaa pitkin (oletus 20 mm). Koko ja paikka säilyvät, kuhmut katoavat. Ei vielä mukana `aja.sh`:ssa: aja käsin ennen `reunat.py`:tä ja `kolot.py`:tä.
