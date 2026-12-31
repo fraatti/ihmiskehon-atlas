@@ -1,0 +1,670 @@
+{
+ "aluetieto": {"FMA22779": "rinta", "kasvot_n_accessorius_R": "kaula"},
+ "alue": "selka ja niska",
+ "z": [
+  826,
+  1530
+ ],
+ "liikkuvat_siteet": [],
+ "ryhmat": {
+  "Lapaluun kohottaja": [
+   [
+    "Lapaluun kohottaja"
+   ],
+   44.5
+  ],
+  "Iso suunnikaslihas": [
+   [
+    "Iso suunnikaslihas"
+   ],
+   62.5
+  ],
+  "Pieni suunnikaslihas": [
+   [
+    "Pieni suunnikaslihas"
+   ],
+   10.9
+  ],
+  "Pitkä selkälihas, rintaosa": [
+   [
+    "Pitkä selkälihas, rintaosa"
+   ],
+   243
+  ],
+  "Suoliluu-kylkiluulihas, lanneosa": [
+   [
+    "Suoliluu-kylkiluulihas, lanneosa"
+   ],
+   137.5
+  ],
+  "Suoliluu-kylkiluulihas, rintaosa": [
+   [
+    "Suoliluu-kylkiluulihas, rintaosa"
+   ],
+   43.6
+  ],
+  "Okahaarakelihas, rintaosa": [
+   [
+    "Okahaarakelihas, rintaosa"
+   ],
+   18.3
+  ],
+  "Monihalkoinen selkälihas": [
+   [
+    "Monihalkoinen selkälihas"
+   ],
+   141
+  ],
+  "Puoliokalihas, rintaosa": [
+   [
+    "Puoliokalihas, rintaosa"
+   ],
+   36.5
+  ],
+  "Nelikulmainen lannelihas": [
+   [
+    "Nelikulmainen lannelihas"
+   ],
+   70.4
+  ],
+  "Alempi takimmainen sahalihas": [
+   [
+    "Alempi takimmainen sahalihas"
+   ],
+   19.3
+  ],
+  "Epäkäslihas": [
+   [
+    "Epäkäslihas, yläosa",
+    "Epäkäslihas, keskiosa",
+    "Epäkäslihas, alaosa"
+   ],
+   244
+  ],
+  "Leveä selkälihas": [
+   [
+    "Leveä selkälihas"
+   ],
+   354
+  ]
+ },
+ "jakauma_z": {
+  "Lapaluun kohottaja": [
+   [
+    1325,
+    1
+   ],
+   [
+    1345,
+    2.4
+   ],
+   [
+    1362,
+    3
+   ],
+   [
+    1379,
+    3.2
+   ],
+   [
+    1393,
+    3.2
+   ],
+   [
+    1406,
+    3.1
+   ],
+   [
+    1426,
+    2.8
+   ],
+   [
+    1450,
+    1.9
+   ],
+   [
+    1478,
+    0.7
+   ]
+  ],
+  "Pitkä selkälihas, rintaosa": [
+   [
+    858,
+    1
+   ],
+   [
+    880,
+    2
+   ],
+   [
+    938,
+    3
+   ],
+   [
+    970,
+    7
+   ],
+   [
+    998,
+    9
+   ],
+   [
+    1027,
+    9.5
+   ],
+   [
+    1055,
+    9
+   ],
+   [
+    1090,
+    7.5
+   ],
+   [
+    1119,
+    6
+   ],
+   [
+    1146,
+    4.5
+   ],
+   [
+    1203,
+    3.5
+   ],
+   [
+    1291,
+    2.5
+   ],
+   [
+    1341,
+    1.5
+   ],
+   [
+    1392,
+    0.4
+   ]
+  ],
+  "Suoliluu-kylkiluulihas, lanneosa": [
+   [
+    842,
+    0.6
+   ],
+   [
+    938,
+    2
+   ],
+   [
+    970,
+    5.5
+   ],
+   [
+    998,
+    7.5
+   ],
+   [
+    1027,
+    7.7
+   ],
+   [
+    1055,
+    6.5
+   ],
+   [
+    1090,
+    5
+   ],
+   [
+    1119,
+    3.5
+   ],
+   [
+    1146,
+    2
+   ],
+   [
+    1176,
+    1.3
+   ],
+   [
+    1222,
+    0.3
+   ]
+  ],
+  "Monihalkoinen selkälihas": [
+   [
+    850,
+    2
+   ],
+   [
+    870,
+    5
+   ],
+   [
+    890,
+    6
+   ],
+   [
+    938,
+    7
+   ],
+   [
+    970,
+    7
+   ],
+   [
+    998,
+    6
+   ],
+   [
+    1027,
+    4.2
+   ],
+   [
+    1055,
+    3
+   ],
+   [
+    1090,
+    2.2
+   ],
+   [
+    1119,
+    1.8
+   ],
+   [
+    1200,
+    1.5
+   ],
+   [
+    1300,
+    1.3
+   ],
+   [
+    1380,
+    1.2
+   ],
+   [
+    1460,
+    0.5
+   ]
+  ],
+  "Leveä selkälihas": [
+   [
+    887,
+    0.8
+   ],
+   [
+    938,
+    1.5
+   ],
+   [
+    970,
+    2.2
+   ],
+   [
+    998,
+    2.8
+   ],
+   [
+    1027,
+    4
+   ],
+   [
+    1055,
+    6
+   ],
+   [
+    1090,
+    8.5
+   ],
+   [
+    1119,
+    9.3
+   ],
+   [
+    1146,
+    11.0
+   ],
+   [
+    1176,
+    12.8
+   ],
+   [
+    1203,
+    13.2
+   ],
+   [
+    1232,
+    11.0
+   ],
+   [
+    1260,
+    9
+   ],
+   [
+    1288,
+    5
+   ]
+  ]
+ },
+ "jakauman_osuus": 0.8,
+ "paikallaan": [
+  "Alahuulen alasvetäjä",
+  "Alaleuan hammashermo",
+  "Alaleuka-kieliluulihas",
+  "Alaleukahermo",
+  "Alaonttolaskimo",
+  "Alempi lapalihas",
+  "Alempi pakaravaltimo",
+  "Alempi suolilievelaskimo haaroineen",
+  "Alempi suolilievevaltimo haaroineen",
+  "Alempi vino päänlihas",
+  "Aortan kaari",
+  "Aortan viereiset imusolmukkeet",
+  "Etummainen kylkiluunkannattajalihas",
+  "Etummainen sahalihas",
+  "Etummainen selkäydinvaltimo",
+  "Etummainen suora päänlihas",
+  "Etummaiset sydänlaskimot",
+  "Etusormen ojentaja",
+  "Haiman ja pohjukaissuolen valtimot",
+  "Hartialihas, lapaluuosa",
+  "Hartialihas, olkalisäkeosa",
+  "Hartialihas, solisluuosa",
+  "Hartiapunos",
+  "Hauislihas, lyhyt pää",
+  "Hauislihas, pitkä pää",
+  "Häntäluulihas",
+  "Häpyhermo",
+  "Ihonalainen rasva, alaraaja",
+  "Iskiashermo",
+  "Iso lannelihas",
+  "Iso liereälihas",
+  "Iso pakaralihas",
+  "Iso poskiluulihas",
+  "Iso rintalihas, rintalastaosa",
+  "Iso rintalihas, solisluuosa",
+  "Iso rintalihas, vatsaosa",
+  "Iso sydänlaskimo",
+  "Iso takimmainen suora päänlihas",
+  "Kainalohermo",
+  "Kainalolaskimo",
+  "Kainalon imusolmukkeet",
+  "Kainalovaltimo",
+  "Kainalovaltimon rinta- ja lapahaarat",
+  "Kaksirunkoinen leukalihas, etuosa",
+  "Kaksirunkoinen leukalihas, takaosa",
+  "Kallonpohjavaltimo",
+  "Kallonsisäiset veriviemärit",
+  "Kasvohermo ohimoluussa",
+  "Kasvohermon haarat",
+  "Kasvohermon juuri",
+  "Kasvolaskimo",
+  "Kasvovaltimo",
+  "Kaulan etummaiset poikkihaarakevälilihakset",
+  "Kaulan imusolmukkeet",
+  "Kaulan ohjaslihas",
+  "Kaulan okahaarakevälilihakset",
+  "Kaulan takimmaiset poikkihaarakevälilihakset",
+  "Kaularangan kiertäjälihakset",
+  "Keskihermo",
+  "Keskimmäinen aivovaltimo haaroineen",
+  "Keskimmäinen kylkiluunkannattajalihas",
+  "Keskimmäinen pakaralihas",
+  "Keskimmäinen sydänlaskimo",
+  "Keuhkolaskimot haaroineen",
+  "Keuhkoputkivaltimot",
+  "Keuhkovaltimo haaroineen",
+  "Keuhkovaltimorunko",
+  "Kielen liikehermo",
+  "Kielen ulkoiset lihakset",
+  "Kieli-kitahermo",
+  "Kielihermo",
+  "Kiertäjähermo",
+  "Kilpirusto-kieliluulihas",
+  "Kiveslaskimo",
+  "Kivesvaltimo",
+  "Kolmipäinen olkalihas, pitkä pää",
+  "Kolmipäinen olkalihas, sisempi pää",
+  "Kolmipäinen olkalihas, ulompi pää",
+  "Kolmoishermon juuri ja hermosolmu",
+  "Korppilisäke-olkaluulihas",
+  "Korva-ohimohermo",
+  "Korvantakavaltimo",
+  "Kurkunpään lihakset",
+  "Kuulo-tasapainohermo",
+  "Kuulo-tasapainohermon juuri",
+  "Kylkiluiden lyhyet kohottajat",
+  "Kylkiluiden pitkät kohottajat",
+  "Kyynärhermo",
+  "Kyynärlaskimot",
+  "Kyynärlihas",
+  "Kyynärnivelen valtimoverkko",
+  "Kyynärtaipeen ja olkavarren imusolmukkeet",
+  "Kyynärtaipeen keskilaskimo",
+  "Kyynärvaltimo",
+  "Kyynärvarren luuvälivaltimot",
+  "Käden laskimot",
+  "Käden valtimot ja kämmenkaaret",
+  "Käsivarren ja pään laskimo",
+  "Käsivarren ja pään valtimorunko",
+  "Käsivarren sisemmät ihohermot",
+  "Käsivarren sisempi iholaskimo",
+  "Käsivarren ulompi iholaskimo",
+  "Lanne-ristipunos",
+  "Lannerangan kiertäjälihakset",
+  "Lanteen okahaarakevälilihakset",
+  "Lanteen sisemmät poikkihaarakevälilihakset",
+  "Lanteen ulommat poikkihaarakevälilihakset",
+  "Lapa-kieliluulihas",
+  "Lavanaluslihas",
+  "Leuanalusimusolmukkeet",
+  "Leuka-kieliluulihas",
+  "Leukalihas",
+  "Leukavaltimo",
+  "Leveä kaulalihas",
+  "Leveän peitinkalvon jännittäjä",
+  "Liereä sisäänkiertäjä, kyynärluupää",
+  "Liereä sisäänkiertäjä, olkaluupää",
+  "Lihas-ihohermo",
+  "Lisämunuaisen ja pallean laskimot",
+  "Lisämunuaisvaltimot",
+  "Mahalaukun laskimot",
+  "Mahalaukun valtimot",
+  "Maksalaskimot",
+  "Maksavaltimo haaroineen",
+  "Munuaislaskimo",
+  "Munuaisvaltimo",
+  "Naurulihas",
+  "Nelikulmainen sisäänkiertäjä",
+  "Nenälihas",
+  "Nenän väliseinän alasvetäjä",
+  "Nielun kohottajalihakset",
+  "Nielun kurojalihakset",
+  "Nikamavaltimo",
+  "Nivusimusolmukkeet",
+  "Nouseva aortta",
+  "Ohimo-päälakilihas",
+  "Ohimolihas",
+  "Oikea sepelvaltimo, runko",
+  "Oikean sepelvaltimon reunahaara",
+  "Oikean sepelvaltimon takasivuhaara",
+  "Oikean sepelvaltimon takimmainen laskeva haara",
+  "Oikean sepelvaltimon väliseinähaarat",
+  "Okahaarakelihas, kaulaosa",
+  "Olka-värttinäluulihas",
+  "Olkalihas",
+  "Olkaluuta kiertävät valtimot",
+  "Olkavarsilaskimot",
+  "Olkavarsivaltimo",
+  "Pakarahermot",
+  "Pallea",
+  "Palleahermo",
+  "Palleavaltimo",
+  "Pariton ja puolipariton laskimo",
+  "Pehmeän suulaen lihakset",
+  "Peittyneen aukon hermo",
+  "Peittyneen aukon valtimo",
+  "Pernalaskimo",
+  "Pernavaltimo",
+  "Peukalon lyhyt ojentaja",
+  "Peukalon pitkä koukistaja",
+  "Peukalon pitkä loitontaja",
+  "Peukalon pitkä ojentaja",
+  "Pieni liereälihas",
+  "Pieni pakaralihas",
+  "Pieni poskiluulihas",
+  "Pieni rintalihas",
+  "Pieni takimmainen suora päänlihas",
+  "Pikkuaivovaltimot",
+  "Pikkusormen ojentaja",
+  "Pinnallisen ohimovaltimon haarat",
+  "Pitkä kaulalihas, alempi vino osa",
+  "Pitkä kaulalihas, pystysuora osa",
+  "Pitkä kaulalihas, ylempi vino osa",
+  "Pitkä kämmenlihas",
+  "Pitkä päänlihas",
+  "Pitkä selkälihas, kaulaosa",
+  "Pitkä selkälihas, pään osa",
+  "Poikittainen rintalihas",
+  "Poikittainen vatsalihas",
+  "Porttilaskimo haaroineen",
+  "Poskilihas",
+  "Puikkolisäke-kieliluulihas",
+  "Puoliokalihas, kaulaosa",
+  "Puoliokalihas, pään osa",
+  "Puremalihaksen hermo",
+  "Puremalihas, pinnallinen osa",
+  "Puremalihas, syvä osa",
+  "Pyramidilihas",
+  "Pään imusolmukkeet",
+  "Pään ohjaslihas",
+  "Päännyökkääjälihas",
+  "Päärynälihas",
+  "Ranteen kyynärluunpuoleinen koukistaja, kyynärluupää",
+  "Ranteen kyynärluunpuoleinen koukistaja, olkaluupää",
+  "Ranteen kyynärluunpuoleinen ojentaja, kyynärluupää",
+  "Ranteen kyynärluunpuoleinen ojentaja, olkaluupää",
+  "Ranteen lyhyt värttinäluunpuoleinen ojentaja",
+  "Ranteen pitkä värttinäluunpuoleinen ojentaja",
+  "Ranteen värttinäluunpuoleinen koukistaja",
+  "Reiden ulompi ihohermo",
+  "Reisihermo",
+  "Reisilaskimo",
+  "Reisivaltimo",
+  "Rinta-aortta",
+  "Rintalasta-kieliluulihas",
+  "Rintalasta-kilpirustolihas",
+  "Rintarangan kiertäjälihakset",
+  "Rintarangan okahaarakevälilihakset",
+  "Rintatiehyt",
+  "Ruokatorven valtimot",
+  "Räätälinlihas",
+  "Safeenushermo",
+  "Selkäydinhermojen juuret",
+  "Selkäytimen häntä",
+  "Sepelpoukama",
+  "Silmähermo haaroineen",
+  "Silmälaskimot",
+  "Silmän kehälihas, luomiosa",
+  "Silmän kehälihas, silmäkuoppaosa",
+  "Silmän liikehermo",
+  "Silmän liikelihakset",
+  "Silmän loitontajahermo",
+  "Sisemmän siipilihaksen hermo",
+  "Sisemmät kylkivälilihakset",
+  "Sisempi häpyvaltimo",
+  "Sisempi kaulalaskimo",
+  "Sisempi kaulavaltimo",
+  "Sisempi lonkkalaskimo haaroineen",
+  "Sisempi lonkkavaltimo haaroineen",
+  "Sisempi peittäjälihas",
+  "Sisempi rintavaltimo",
+  "Sisempi siipilihas",
+  "Sisempi vino vatsalihas",
+  "Sisimmät kylkivälilihakset",
+  "Sisusvaltimorunko",
+  "Solislaskimo",
+  "Solislihas",
+  "Solisvaltimo",
+  "Sormien ojentaja",
+  "Sormien pinnallinen koukistaja, olka-kyynärluupää",
+  "Sormien pinnallinen koukistaja, värttinäluupää",
+  "Sormien syvä koukistaja",
+  "Suoliliepeen imusolmukkeet",
+  "Suoliluu-häntäluulihas",
+  "Suoliluu-kylkiluulihas, kaulaosa",
+  "Suoliluulihas",
+  "Suora reisilihas",
+  "Suora vatsalihas",
+  "Suun kehälihas",
+  "Suupielen alasvetäjä",
+  "Suupielen kohottaja",
+  "Syvä olkavarsivaltimo",
+  "Syvä reisilaskimo",
+  "Syvä reisivaltimo haaroineen",
+  "Syvät ohimohermot",
+  "Takaraivolihas",
+  "Takimmainen aivovaltimo haaroineen",
+  "Takimmainen kylkiluunkannattajalihas",
+  "Täryjouhen jatko kielihermoon",
+  "Täryjouhi",
+  "Ulomman siipilihaksen hermo",
+  "Ulommat kylkivälilihakset",
+  "Ulommat lonkkaimusolmukkeet ja peittyneen aukon solmukkeet",
+  "Ulompi kaulalaskimo",
+  "Ulompi kaulavaltimo",
+  "Ulompi lonkkalaskimo",
+  "Ulompi lonkkavaltimo",
+  "Ulompi siipilihas, alempi pää",
+  "Ulompi siipilihas, ylempi pää",
+  "Ulompi suora päänlihas",
+  "Ulompi vino vatsalihas",
+  "Uloskiertäjälihas",
+  "V. retromandibularis",
+  "Vartalon seinämän laskimot",
+  "Vasemman kammion takimmaiset laskimot",
+  "Vasemman sepelvaltimon kiertävä haara",
+  "Vasemman sepelvaltimon laskeva haara",
+  "Vasemman sepelvaltimon väliseinähaarat",
+  "Vasen sepelvaltimo, runko",
+  "Vatsa-aortta",
+  "Vatsanseinämävaltimot",
+  "Välikarsinan imusolmukkeet",
+  "Värttinähermo",
+  "Värttinälaskimot",
+  "Värttinävaltimo",
+  "Yhteinen kaulavaltimo",
+  "Yhteinen lonkkalaskimo",
+  "Yhteinen lonkkavaltimo",
+  "Yhteiset ja sisemmät lonkkaimusolmukkeet",
+  "Ylempi kaksoislihas",
+  "Ylempi lapalihas",
+  "Ylempi pakaravaltimo",
+  "Ylempi suolilievelaskimo haaroineen",
+  "Ylempi suolilievevaltimo haaroineen",
+  "Ylempi vino päänlihas",
+  "Ylähuulen ja sieraimen kohottaja",
+  "Ylähuulen kohottaja",
+  "Yläleuan hammashermot",
+  "Yläleukahermo",
+  "Yläonttolaskimo"
+ ],
+ "y_raja": -95,
+ "sovittu": {
+  "Lapaluun kohottaja": 37,
+  "Iso suunnikaslihas": 60,
+  "Pieni suunnikaslihas": 10,
+  "Pitkä selkälihas, rintaosa": 215,
+  "Suoliluu-kylkiluulihas, lanneosa": 125,
+  "Suoliluu-kylkiluulihas, rintaosa": 42,
+  "Okahaarakelihas, rintaosa": 16,
+  "Monihalkoinen selkälihas": 115,
+  "Puoliokalihas, rintaosa": 32,
+  "Nelikulmainen lannelihas": 68,
+  "Alempi takimmainen sahalihas": 20,
+  "Epäkäslihas": 225,
+  "Leveä selkälihas": 350
+ }
+}
