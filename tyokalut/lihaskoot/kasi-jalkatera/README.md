@@ -4,7 +4,7 @@ Skriptit, joilla 25 lihasta molemmin puolin sovitettiin mitattuun kokoon ja oike
 
 **Ajoa ei voi toistaa yhdellä komennolla.** Viimeistely tehtiin kierroksina testien tulosten ja kuvien mukaan, joten uusi ajo ei anna täsmälleen samoja pintoja. Valmiin tuloksen siirtää uudemman mallin päälle `siirra_uuteen.py`.
 
-Ympäristö: `W` on työkansio (`m0/` = malli skriptin `../vie.mjs` viemänä, `site0/` = kopio mallista, `osat/` = tulos), `REPO` on tämän repon juuri ja `ATLAS_NPM` kansio, johon on asennettu `meshoptimizer`. Python: numpy, scipy, numba, scikit-image, scikit-fmm, fast-simplification, trimesh, rtree, pillow. Aja skriptit työkansiosta, johon ne on kopioitu.
+Ympäristö: `W` on työkansio (`m0/` = malli vietynä komennolla `ALUE=kasijalka node ../vie.mjs <site> $W/m0` ja sen jälkeen `raw.mjs`, `site0/` = kopio mallista, `osat/` = tulos), `REPO` on tämän repon juuri ja `ATLAS_NPM` kansio, johon on asennettu `meshoptimizer`. Python: numpy, scipy, numba, scikit-image, scikit-fmm, fast-simplification, trimesh, rtree, pillow. Aja skriptit työkansiosta, johon ne on kopioitu.
 
 ## Vaiheet
 

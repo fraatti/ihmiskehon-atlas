@@ -1,0 +1,2 @@
+process.argv.push('--sivusto',process.env.W+'/site0'); const {parts}=await import('../../../testit/apu.mjs'); const fs=await import('node:fs');const {P,m}=await parts();
+const J=JSON.parse(fs.readFileSync(''+process.env.W+'/m0/osat.json')),n=new Map(P.map(p=>[p.id,p]));fs.writeFileSync(''+process.env.W+'/m0/raw',Buffer.concat(J.map(q=>Buffer.from(n.get(q.id).u.buffer,n.get(q.id).u.byteOffset,q.v*16))));fs.writeFileSync(''+process.env.W+'/m0/lo.json',JSON.stringify({lo:m.lo,sc:m.sc}));
