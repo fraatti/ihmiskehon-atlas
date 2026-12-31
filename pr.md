@@ -57,12 +57,12 @@ Mittaukset (`kerros.mjs`), ennen ja nyt:
 | Kerros | Tarkistettavia | Yli 3 mm |
 |---|---|---|
 | 1 luut, 2 rustot ja nivelsiteet | 0 ja 0 | 0 ja 0 |
-| 3 lihakset ja jänteet | 808 ja 827 | 270 ja 261 |
-| 5 sisäelimet | 34 ja 32 | 5 ja 3 |
-| 6 valtimot ja laskimot | 888 ja 910 | 59 ja 58 |
-| 7 hermot ja imukudos | 478 ja 498 | 15 ja 13 |
+| 3 lihakset ja jänteet | 810 ja 828 | 272 ja 262 |
+| 5 sisäelimet | 35 ja 33 | 5 ja 3 |
+| 6 valtimot ja laskimot | 889 ja 911 | 60 ja 59 |
+| 7 hermot ja imukudos | 480 ja 500 | 15 ja 13 |
 
-Pieniä kohtia tuli siis hieman lisää, mutta syviä on vähemmän. Irti olevia suonten ja hermojen päitä on vähemmän kuin ennen (36 ja 35 sekä 170 ja 157). Uudet tasot (`testit/taso/`) on hyväksytty lihas kerrallaan, ja syyt ovat tiedostoissa.
+Pieniä kohtia tuli siis hieman lisää, mutta syviä on vähemmän. Irti olevia suonten ja hermojen päitä on vähemmän kuin ennen (35 ja 34 sekä 170 ja 157). Uudet tasot (`testit/taso/`) on hyväksytty lihas kerrallaan, ja syyt ovat tiedostoissa.
 
 <details><summary>Muuttuneet osat</summary>
 
@@ -182,7 +182,7 @@ Pieniä kohtia tuli siis hieman lisää, mutta syviä on vähemmän. Irti olevia
 
 - **Vertailuihmisiä on vähän:** reiden muoto tulee yhdestä miehestä ja yhdestä naisesta, pakaran viidestä miehestä. Koot tulevat 49 miehestä.
 - **Lihasten välissä on enemmän tyhjää.** Takaa näkyy ura kaksipäisen reisilihaksen ja puolijänteisen lihaksen välissä, ja sen pohjalla näkyy iso lähentäjälihas. Myös ison pakaralihaksen alareunan alla on rako. Ihmisellä näissä kohdissa on rasvaa, mutta mallissa sitä ei ole lihasten välissä.
-- **Päällekkäin menee yhä:** ulompi ja keskimmäinen reisilihas syvimmillään 9 mm (ennen alle 1 mm), sisempi reisilihas ja lyhyt lähentäjälihas 5 mm (ennen 1 mm) sekä sisempi reisilihas ja iso lähentäjälihas 4 mm (ennen 1 mm). Kokeilin erottaa ne, mutta silloin lihakset painuivat reisiluuhun ja irtosivat kiinnityskohdistaan, joten jätin kohdat kerroksen 3 päällekkäisyyksien korjaukseen. Ne eivät näy pinnalle.
+- **Päällekkäin menee yhä:** ulompi ja keskimmäinen reisilihas syvimmillään 9 mm (ennen alle 1 mm), sisempi reisilihas ja lyhyt lähentäjälihas 5 mm (ennen 1 mm) sekä sisempi reisilihas ja iso lähentäjälihas 4 mm (ennen 1 mm). Kokeilin erottaa ne, mutta silloin lihakset painuivat reisiluuhun ja irtosivat kiinnityskohdistaan, joten jätin kohdat kerroksen 3 päällekkäisyyksien korjaukseen. Ne eivät näy pinnalle. Vasemman polvilumpion uusi sisempi tukikalvo (#253) on 0,35 mm syvemmällä sisemmässä reisilihaksessa kuin ennen (4,85 mm).
 - **Suonet ja hermot** väistävät vasta karkeasti. Yli 1,5 mm syviä kohtia on `suonet.mjs`:n mukaan 286 (ennen 255). Uusia tai syventyneitä kohtia on myös päärungoissa: reisivaltimo on sisemmässä reisilihaksessa 4–5 mm, reiden syvä laskimo räätälinlihaksessa 5 mm ja oikea iskiashermo takareiden lihaksissa 5–6 mm (ennen 3 mm). Reisihermon ja peittyneen hermon haaroja on 5–12 mm lihaksen sisällä. Iskiashermon tilavuus on 12–13 % pienempi, koska se on litistynyt. Nämä kuuluvat kerroksiin 6 ja 7.
 - **Ääriasennot:** vasen pitkä lähentäjälihas työntyy tanssin yhdessä kuvassa 38 mm (ennen 6 mm) ja vasen hoikkalihas maastavedon alussa 15 mm (ennen 7 mm) ihon nivuspoimun läpi. Katsotuissa kuvissa kumpikaan ei näy. Lisäksi oikea puolijänteinen lihas ja oikea reisivaltimo ylittävät rajan niukasti (2,5 ja 2,2 mm). Kaikki on kirjattu tasoon `testit/taso/lapi.json`.
 - **Pinta menee itsensä läpi useammassa kohdassa:** iso lähentäjälihas 155 oikealla ja 112 vasemmalla (ennen 4 ja 0, jänteessä polven lähellä), oikea räätälinlihas 99 (ennen 27, yläpäässä), oikea sisempi reisilihas 56 (ennen 35) ja oikea keskimmäinen reisilihas 43 (ennen 25).
