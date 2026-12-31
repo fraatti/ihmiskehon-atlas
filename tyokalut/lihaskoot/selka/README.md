@@ -13,3 +13,10 @@ Samaa menetelmää kuin reidessä ja pakarassa (`../README.md`), mutta selän om
 Python tarvitsee paketit numpy, scipy, numba, scikit-image, manifold3d ja fast-simplification.
 
 Tavoitteiden lähteet (vain mitat, ei aineistoa eikä taulukoita): koot Riem ym. 2026 (https://doi.org/10.1152/japplphysiol.00772.2025), Izumoto ym. 2019 (https://doi.org/10.1371/journal.pone.0214752), Krkoška ym. 2024 (https://doi.org/10.21037/qims-23-1796) ja Akgün ym. 2024 (https://doi.org/10.1177/03635465241233706). Selän ojentajien ja leveän selkälihaksen poikkipinnat nikamittain Anderson ym. 2012 (https://doi.org/10.1016/j.jbiomech.2011.10.004). Alempi takimmainen sahalihas on arvioitu mitoista Loukas ym. 2008 mukaan (mitat vainajista, pituus x leveys x paksuus, https://doi.org/10.1007/s00276-008-0305-x). `ryhmat` on laskennan välitavoite, joka on tahallaan suurempi, koska lihakset pienenevät erotettaessa. Varsinainen tavoite on `sovittu`.
+
+## Pinta sileäksi (sileys/)
+
+1. `tasoita.py W <vanha malli> 20` tasoittaa muutoksen vanhaan malliin pintaa pitkin (lihakset, joiden kolmiot ovat ennallaan, `tavoite.json`).
+2. `VAIHE=lihakset vaisto.py`, jotta lihakset eivät mene toistensa sisään.
+3. `sekoita.py W <taitteeton muoto> <silotettu muoto> x1 <muoto.mjs:n ja naapurit.mjs:n tuloste> [osat, jotka palaavat kokonaan]` palauttaa taitteettoman muodon taitteiden, terävien särmien ja irronneiden kiinnitysten kohdalle. Ilman tätä ohuisiin ja paljon kasvaneisiin lihaksiin jää satoja taitteita.
+4. `korjaa.py` ja `peru_poimut.py` vuorotellen, kunnes `kerros.mjs`, `suonet.mjs` ja `puolet.mjs` menevät läpi, sitten `tyokalut/varjostus/savyt.py --lihakset`.
