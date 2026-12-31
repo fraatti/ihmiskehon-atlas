@@ -755,5 +755,6 @@
    "kohde": "^varvas5_tyvi_kapseli_[LR]\\|reuna$",
    "syy": "Kapselin reuna on irti luusta kuin kupin reuna. Kapselit korjataan nivel kerrallaan (issue 226)"
   }
- ]
+ ],
+ "muoto": []
 }
