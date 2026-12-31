@@ -517,16 +517,6 @@
   },
   {
    "laji": "luonnollinen",
-   "kohde": "^jalkapohjan_jannekalvo_L\\|varvas1_tyvi_sisa_L\\|puoli$",
-   "syy": "Osat eivät kiinnity toisiinsa, joten niiden väli saa erota puolittain. Siteiden omat päät ovat kiinni, ne mittaa kerros.mjs (issue 185)"
-  },
-  {
-   "laji": "luonnollinen",
-   "kohde": "^FMA24512\\|varvas2_tyvi_kapseli_L\\|puoli$",
-   "syy": "Osat eivät kiinnity toisiinsa, joten niiden väli saa erota puolittain. Siteiden omat päät ovat kiinni, ne mittaa kerros.mjs (issue 185)"
-  },
-  {
-   "laji": "luonnollinen",
    "kohde": "^FMA24512\\|varvas2_tyvi_ulko_L\\|puoli$",
    "syy": "Osat eivät kiinnity toisiinsa, joten niiden väli saa erota puolittain. Siteiden omat päät ovat kiinni, ne mittaa kerros.mjs (issue 185)"
   },
@@ -749,6 +739,21 @@
    "laji": "luonnollinen",
    "kohde": "^Z230d6\\|peukalo_tyvi_kyynar_R\\|puoli$",
    "syy": "Osat eivät kiinnity toisiinsa, joten niiden väli saa erota puolittain. Siteiden omat päät ovat kiinni, ne mittaa kerros.mjs (issue 185)"
+  },
+  {
+   "laji": "vika",
+   "kohde": "^varvas3_tyvi_kapseli_[LR]\\|reuna$",
+   "syy": "Kapselin reuna on irti luusta kuin kupin reuna. Kapselit korjataan nivel kerrallaan (issue 226)"
+  },
+  {
+   "laji": "vika",
+   "kohde": "^varvas4_tyvi_kapseli_[LR]\\|reuna$",
+   "syy": "Kapselin reuna on irti luusta kuin kupin reuna. Kapselit korjataan nivel kerrallaan (issue 226)"
+  },
+  {
+   "laji": "vika",
+   "kohde": "^varvas5_tyvi_kapseli_[LR]\\|reuna$",
+   "syy": "Kapselin reuna on irti luusta kuin kupin reuna. Kapselit korjataan nivel kerrallaan (issue 226)"
   }
  ]
 }
