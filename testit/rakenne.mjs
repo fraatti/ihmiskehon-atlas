@@ -67,6 +67,19 @@ for (const [title, S] of [['hermot', ['nerve', 'nervep']], ['valtimot', ['artery
   }
 }
 
+/* ---------- the capsules of the base joints of the toes go around the joint: at the joint, all the way round, the capsule lies outside the bones (issue #185) ---------- */
+{
+  const TOE = ['Isovarpaan', '2. varpaan', '3. varpaan', '4. varpaan', 'Pikkuvarpaan'], pts = p => Array.from({length:p.v}, (_, i) => [p.x[i*3], p.x[i*3+1], p.x[i*3+2]]), mean = L => [0, 1, 2].map(c => L.reduce((s, q) => s + q[c], 0)/L.length), dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  const near = (A, B) => mean(A.map(q => [Math.min(...B.map(r => dist(q, r))), q]).sort((a, b) => a[0] - b[0]).slice(0, 25).map(a => a[1])), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], sub = (a, b) => a.map((v, k) => v - b[k]), unit = a => a.map(v => v/Math.hypot(...a));
+  const far = (p, o, d) => {let m = 0; for (let i = 0; i < p.f; i += 3) {const [a, b, c] = [0, 1, 2].map(k => {const j = p.tri[i+k]*3; return [p.x[j], p.x[j+1], p.x[j+2]];}), e = sub(b, a), f = sub(c, a), h = cross(d, f), g = dot(e, h); if (Math.abs(g) < 1e-9) continue; const s = sub(o, a), u = dot(s, h)/g, q = cross(s, e), v = dot(d, q)/g; if (u >= 0 && v >= 0 && u + v <= 1) m = Math.max(m, dot(f, q)/g);} return m;}; // the outermost surface in the direction d
+  for (const e of ['L', 'R']) for (let t = 0; t < 5; t++) {
+    const id = `varvas${t+1}_tyvi_kapseli_${e}`, c = byId.get(id), a = X.find(p => p.s === 'bone' && p.e === e && p.n === `${t+1}. jalkapöydänluu`), b = X.find(p => p.s === 'bone' && p.e === e && p.n === `${TOE[t]} tyvijäsen`); if (!c?.x || !a || !b) {bad.push(`${id}: nivelkapseli tai sen luu puuttuu`); continue;}
+    const A = pts(a), B = pts(b), j = mean([near(A, B), near(B, A)]), ax = unit(sub(mean(B), mean(A))), u = unit(cross(ax, [0, 0, 1])), w = cross(ax, u); let worst = 0;
+    for (const s of [-2, 0, 2]) {const o = j.map((v, k) => v + ax[k]*s); let bare = 0; for (let i = 0; i < 48; i++) {const r = i/24*Math.PI, d = u.map((v, k) => v*Math.cos(r) + w[k]*Math.sin(r)); if (far(c, o, d) < Math.max(far(a, o, d), far(b, o, d))) bare++;} worst = Math.max(worst, bare/48);}
+    if (worst > .1) bad.push(`${id} ${c.n}: kapseli ei peitä luuta nivelen kohdalla, paljaana ${Math.round(worst*100)} % ympäryksestä, raja 10 %`);
+  }
+}
+
 /* ---------- the skin as a closed body for the X-ray: every ray that goes in must come out (an open hole made one eye socket dark, 29.12.2026) ---------- */
 {
   const src = text('kuvaus.js'), i = src.indexOf('export function seal'), p = X.find(p => p.id === 'FMA7163'); if (i < 0 || !p) bad.push('röntgenin ihon sulkeva seal() tai iho puuttuu'); else {
