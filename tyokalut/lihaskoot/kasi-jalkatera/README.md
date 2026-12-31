@@ -14,7 +14,8 @@ Ympäristö: `W` on työkansio (`m0/` = malli vietynä komennolla `ALUE=kasijalk
 4. `verkot.py`: tekee pinnat, painot, varjostuksen ja säikeiden suunnat. Vasen puoli on oikean peilikuva.
 5. `suoni.py` ja `suoni_n.py`: siirtävät suonet ja hermot lihasten väliin. `suoni_ulos.py` vie yhden suonen ulos lihaksesta, ja `py.sh` palauttaa putket pyöreiksi.
 6. Viimeistely: `kohdille.py` (lihakset kiinnitysalueilleen), `siloita.py` (itsensä läpi menevä pinta uudeksi), `ohenna.py` (nelikulmaisen jalkapohjalihaksen kantapään päät), `kapselista.py` (päät ulos nivelkapselista), `tasoita.py` (ylimääräiset kielekkeet ja lihasvatsojen väliset sillat pois), `oikaise.py` (pieni taite auki), `siisti2.py` (korjaa testin `kerros.mjs` löytämät kohdat), `vika.py` (irronnut naapuri takaisin kiinni).
-7. `sulje.sh`, `../../varjostus/savyt.py --lihakset --ilman` (kämmenen ja jalkapohjan jännekalvot), `putki_f1.py` ja `tekstit.py`: lopullinen malli, varjostus, suonten ja hermojen kevyt pinta ennalleen ja kuvaukset. `putki_f1.py` tarvitsee kansion `raw_b/`, johon vanha malli on purettu skriptillä `../../sukuelimet/pura.mjs --kaikki`. Ilman sitä ohuet hermot näkyvät kaukaa katkonaisina.
+7. Pinta sileäksi: `yhdessa.py` tasoittaa peukalon ja pikkusormen tyven lihakset yhdessä, `sovita.py` vie vanhan pinnan hienon muodon uudelle koolle ja paikalle, ja `liita.py` tekee siitä yhden ehjän pinnan, joka ei mene luiden, siteiden eikä naapurilihasten sisään (`kaikki.txt` = lihakset kahdessa ryhmässä). `liita.py` lukee kansiot `varm/osat24` (ennen tasoitusta), `varm/osat25` (tasoituksen jälkeen) ja `varm/osat26` (`sovita.py`:n tulos). Sen jälkeen `siisti2.py` uudelleen, ja `veda.py` tuo jänteen pään takaisin luun viereen.
+8. `sulje.sh`, `../../varjostus/savyt.py --lihakset --ilman` (kämmenen ja jalkapohjan jännekalvot), `putki_f1.py` ja `tekstit.py`: lopullinen malli, varjostus, suonten ja hermojen kevyt pinta ennalleen ja kuvaukset. `putki_f1.py` tarvitsee kansion `raw_b/`, johon vanha malli on purettu skriptillä `../../sukuelimet/pura.mjs --kaikki`. Ilman sitä ohuet hermot näkyvät kaukaa katkonaisina.
 
 Tarkistus: `m.sh` (testit muoto, naapurit ja kerros), `kpl.py` (katkesiko ohut jänne), `raot_kj.py` (aukot lihasten välissä), `katso.py` (jokainen lihas yksinään ennen ja nyt).
 
@@ -26,4 +27,4 @@ Tarkistus: `m.sh` (testit muoto, naapurit ja kerros), `kpl.py` (katkesiko ohut j
 
 ## Vajaaksi jäivät
 
-Tila loppuu, kun luut, siteet, jännekalvot ja iho pysyvät paikallaan (cm³, nyt / tavoite): pikkuvarpaan loitontaja 6,3 / 12 (mitattu 16), kämmenenpuoleiset luuvälilihakset 2,3 / 4,2, peukalon lyhyt loitontaja 2,3 / 3,5, pikkusormen vasta-asettaja 2,2 / 3,8, peukalon vasta-asettaja 3,5 / 4,0.
+Tila loppuu, kun luut, siteet, jännekalvot ja iho pysyvät paikallaan (cm³, nyt / tavoite): pikkuvarpaan loitontaja 5,8 / 12 (mitattu 16), kämmenenpuoleiset luuvälilihakset 2,0 / 4,2, peukalon lyhyt loitontaja 2,2 / 3,5, pikkusormen vasta-asettaja 2,0 / 3,8, peukalon vasta-asettaja 3,2 / 4,0. Pinnan tasoitus pienensi lihaksia muutaman prosentin, koska sileä muoto on tärkeämpi kuin viimeinen kuutiosentti.
