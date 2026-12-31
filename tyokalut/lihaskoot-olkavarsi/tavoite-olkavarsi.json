@@ -1,0 +1,225 @@
+{
+ "alue": "olkavarsi ja hartia",
+ "selite": "Lihasten tavoitekoot yhdellä puolella, cm³. Lähtökohta Riem ym. 2026 (https://doi.org/10.1152/japplphysiol.00772.2025), tarkistettu toisesta aineistosta (https://doi.org/10.1177/03635465241233706, https://doi.org/10.1016/j.jbiomech.2006.11.011). Paksuuden jakauma: Visible Human -mies ja -nainen, omat rajaukset leikekuvista.",
+ "z": [
+  952,
+  1420
+ ],
+ "leveys": 300,
+ "viiteluu": "Olkaluu",
+ "ryhmat": {
+  "Hartialihas, solisluuosa": [
+   [
+    "Hartialihas, solisluuosa"
+   ],
+   88
+  ],
+  "Hartialihas, olkalisäkeosa": [
+   [
+    "Hartialihas, olkalisäkeosa"
+   ],
+   96
+  ],
+  "Hartialihas, lapaluuosa": [
+   [
+    "Hartialihas, lapaluuosa"
+   ],
+   149
+  ],
+  "Ylempi lapalihas": [
+   [
+    "Ylempi lapalihas"
+   ],
+   42
+  ],
+  "Alempi lapalihas": [
+   [
+    "Alempi lapalihas"
+   ],
+   113
+  ],
+  "Pieni liereälihas": [
+   [
+    "Pieni liereälihas"
+   ],
+   31
+  ],
+  "Lavanaluslihas": [
+   [
+    "Lavanaluslihas"
+   ],
+   35.5
+  ],
+  "Iso liereälihas": [
+   [
+    "Iso liereälihas"
+   ],
+   33
+  ],
+  "Hauislihas": [
+   [
+    "Hauislihas, pitkä pää",
+    "Hauislihas, lyhyt pää"
+   ],
+   150
+  ],
+  "Olkalihas": [
+   [
+    "Olkalihas"
+   ],
+   113
+  ],
+  "Korppilisäke-olkaluulihas": [
+   [
+    "Korppilisäke-olkaluulihas"
+   ],
+   25
+  ],
+  "Kolmipäinen olkalihas, pitkä pää": [
+   [
+    "Kolmipäinen olkalihas, pitkä pää"
+   ],
+   136
+  ],
+  "Kolmipäinen olkalihas, ulompi pää": [
+   [
+    "Kolmipäinen olkalihas, ulompi pää"
+   ],
+   146
+  ],
+  "Kolmipäinen olkalihas, sisempi pää": [
+   [
+    "Kolmipäinen olkalihas, sisempi pää"
+   ],
+   70
+  ]
+ },
+ "pyoristys": {
+  "Hauislihas, lyhyt pää": 35,
+  "Hauislihas, pitkä pää": 25,
+  "Kolmipäinen olkalihas, pitkä pää": 25,
+  "Hartialihas, lapaluuosa": 35,
+  "Olkalihas": 25,
+  "Iso liereälihas": 30
+ },
+ "pyoristyksen_sade": 4,
+ "jakauma": {
+  "Kolmipäinen olkalihas, pitkä pää": [
+   0,
+   6,
+   16,
+   16,
+   16,
+   22,
+   34,
+   52,
+   66,
+   80,
+   92,
+   97,
+   98,
+   95,
+   90,
+   78,
+   45,
+   12,
+   0,
+   0,
+   0
+  ],
+  "Hauislihas, pitkä pää": [
+   0,
+   2,
+   10,
+   41,
+   65,
+   84,
+   92,
+   97,
+   99,
+   88,
+   85,
+   76,
+   60,
+   38,
+   20,
+   8,
+   3,
+   2,
+   0,
+   0,
+   0
+  ],
+  "Hauislihas, lyhyt pää": [
+   0,
+   2,
+   10,
+   41,
+   65,
+   84,
+   92,
+   97,
+   99,
+   88,
+   85,
+   76,
+   60,
+   38,
+   20,
+   8,
+   3,
+   2,
+   0,
+   0,
+   0
+  ]
+ },
+ "jakauman_osuus": 0.8,
+ "liikkuvat_siteet": [],
+ "vapaat_naapurit": [
+  "Iso rintalihas, solisluuosa",
+  "Olka-värttinäluulihas"
+ ],
+ "putket_paikallaan": [
+  72,
+  150,
+  30
+ ],
+ "putkien_jaykkyys": 3,
+ "eri_puolet_lopussa": 1,
+ "alaraja": [
+  1042,
+  24
+ ],
+ "imusolmuke_vara": 0.03,
+ "kainalo": [
+  100,
+  195,
+  1190,
+  1345
+ ],
+ "jakauman_raja": 1.0,
+ "jakauman_osuudet": {
+  "Hauislihas, pitkä pää": 1.9,
+  "Hauislihas, lyhyt pää": 1.9
+ },
+ "paiden_rako": 2.3,
+ "tunnettu_vara": -0.15,
+ "paiden_paino": 8.0,
+ "ylimitta": {
+  "Hartialihas, solisluuosa": 1.18,
+  "Hartialihas, olkalisäkeosa": 1.05,
+  "Hartialihas, lapaluuosa": 1.03,
+  "Ylempi lapalihas": 1.1,
+  "Alempi lapalihas": 1.02,
+  "Pieni liereälihas": 1.03,
+  "Lavanaluslihas": 1.02,
+  "Hauislihas": 1.08,
+  "Olkalihas": 1.2,
+  "Korppilisäke-olkaluulihas": 1.1,
+  "Kolmipäinen olkalihas, pitkä pää": 1.03,
+  "Kolmipäinen olkalihas, ulompi pää": 1.03,
+  "Kolmipäinen olkalihas, sisempi pää": 1.03
+ },
+ "ihon_vali": 5.0
+}
